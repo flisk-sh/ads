@@ -46,8 +46,7 @@ Same "Sponsored" card and the same edge endpoint as ranker and grow, one placeme
 - [ ] [flisk-tools](https://github.com/flisk-sh/flisk-tools) (tools.flisk.si): a sponsored tool card in the store list, matched to the tool's category.
 - [ ] [studio](https://github.com/flisk-sh/studio) (studio.flisk.si): one quiet card after a batch finishes, never during the work.
 - [ ] [readme-score](https://github.com/flisk-sh/readme-score) (readme.flisk.si): a sponsored tip next to the score, for dev tools that fix a miss.
-- [ ] [flisk-labs](https://github.com/flisk-sh/flisk-labs) (practice.flisk.si): a sponsored card at the end of a lab.
-- [ ] [learn.flisk.si](https://learn.flisk.si/): a sponsored card beside lessons, for courses and tools for learners.
+- [ ] [learn.flisk.si](https://learn.flisk.si/): a sponsored card beside lessons and at the end of a lab, for courses and tools for learners.
 - [ ] Advertisers pick any of these in the placement list; stats split per site.
 
 ## Paid ad networks: Coming soon

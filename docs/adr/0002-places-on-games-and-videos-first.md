@@ -7,7 +7,7 @@ Status: Accepted by the owner (2026-12-25), who also named the first two sites.
 - One card in a list on Flisk Games and one on Flisk Videos.
 - It looks like the cards around it, and has a label.
 - Never inside a game, and never beside or over somebody's video.
-- The site asks ads.flisk.si for its cards at most once an hour, so a view costs nothing.
+- The sites ask ads.flisk.si for all visitors together, so a view costs nothing.
 
 ## Decision
 
@@ -35,11 +35,11 @@ It is text and one picture. A partner's code never runs on a Flisk site. The lin
 ### 3. How a site gets it
 
 1. `GET https://ads.flisk.si/api/place/<place>` answers with up to 20 cards that may show there. It is the same answer for everybody and says nothing about the visitor. It may be kept for an hour.
-2. **Games** is a static page, so the visitor's browser asks, once an hour at most. It needs `https://ads.flisk.si` in `connect-src`. **Videos** is a Worker, so it asks for everybody together and keeps the answer.
+2. **Both sites have a Worker, so it asks** for all visitors together and keeps the answer: Games for an hour, Videos for ten minutes, in each Cloudflare location. On Games the card comes with `/api/me`, which every page asks for anyway. (Until 2026-12-25 each visitor's browser asked, which cost a request each.)
 3. The page picks one card at random. When there is no partner's card, it shows ours.
 4. The page waits at most one second. If ads.flisk.si does not answer, it shows no card and nothing jumps.
 
-What it costs: 1,000 visitors on Games are about 1,000 requests, or 1% of the free day. Videos adds close to none.
+What it costs: a card adds no request for a visitor on either site. The exchange gets at most 24 requests a day from each location for Games, and 144 for Videos.
 
 ### 4. Counting
 

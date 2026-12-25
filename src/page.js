@@ -2,6 +2,7 @@
 import { CATEGORIES, COURSE, courseLink, PLACES, placesFor } from './places.js';
 import { LIMITS, lookTwice } from './rules.js';
 import { MISSES } from './store.js';
+import { CSS } from './style.js';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const host = (url) => new URL(url).hostname;
@@ -9,21 +10,24 @@ const day = (t) => new Date(t).toISOString().slice(0, 16).replace('T', ' ') + ' 
 const field = (label, input, hint = '') => `<label class="field"><span>${label}</span>${input}${hint ? `<small>${hint}</small>` : ''}</label>`;
 const options = (now) => Object.entries(CATEGORIES).map(([k, v]) => `<option value="${k}"${k === now ? ' selected' : ''}>${v}</option>`).join('');
 
-export function shell(title, body, { user, reviewer, note, error } = {}) {
+export function shell(title, body, { user, reviewer, note, error, path } = {}) {
+  const link = (href, text) => `<a href="${href}"${path === href ? ' aria-current="page"' : ''}>${text}</a>`;
   const account = user
-    ? `<a href="/">My sites</a>${reviewer ? '<a href="/review">Review</a>' : ''}<form method="post" action="/auth/out"><button class="link">Sign out ${esc(user.login)}</button></form>`
+    ? `${link('/', 'My sites')}${reviewer ? link('/review', 'Review') : ''}<form method="post" action="/auth/out"><button class="link">Sign out ${esc(user.login)}</button></form>`
     : '<a href="/auth/start">Sign in</a>';
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title>
 <meta name="description" content="A free ad exchange. Show our card on your site, and your card shows on Flisk Games and Flisk Videos."><link rel="icon" href="/icon.svg">
-<link rel="stylesheet" href="https://flisk.si/assets/fonts/flisk-sans.css?v=1"><link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="https://flisk.si/assets/fonts/flisk-sans.css?v=1"><style>${CSS}</style>
 <script src="https://flisk.si/assets/bar.js" data-product="Ads" data-accent="#4f46e5" data-text="Show our card, and we show yours." defer></script><script src="https://flisk.si/assets/footer.js" defer></script>
 <script defer data-domain="ads.flisk.si" src="https://flisk.sh/a.js"></script><script defer src="/app.js"></script></head><body>
-<header><a class="logo" href="/"><img src="/icon.svg" alt="" width="28" height="28">Flisk Ads</a><nav><a href="/rules">Rules</a>${account}</nav></header>
+<header><a class="logo" href="/"><img src="/icon.svg" alt="" width="28" height="28">Flisk Ads</a><nav>${link('/rules', 'Rules')}${account}</nav></header>
 <main>${note ? `<p class="note" role="status">${esc(note)}</p>` : ''}${error ? `<p class="note bad" role="alert">${esc(error)}</p>` : ''}${body}</main></body></html>`;
 }
 
 export const cardView = ({ title, text, image, by, label = 'Partner' }) =>
   `<div class="card"><img src="${esc(image)}" alt="" width="320" height="180"><div><b>${esc(title)}</b><p>${esc(text)}</p><small>${esc(label)} · ${esc(by)}</small></div></div>`;
+const none = (title, text, more = '') => `<section class="box none"><b>${title}</b><p>${text}</p>${more}</section>`;
+const count = (list) => `<span class="count">${list.length}</span>`;
 const ours = () => cardView({ ...COURSE, by: 'learn.flisk.si', label: 'From Flisk' });
 
 export const landing = () => `<section class="hero"><div><h1>Show our card. We show yours.</h1>
@@ -88,16 +92,16 @@ ${s.looks.length ? `<ul class="looks">${s.looks.map((l) => `<li><b class="${l.ok
 <section class="box quiet"><h2>Delete this site</h2><p>Your card goes from our sites within about two hours. You can take our card off your page.</p><form method="post" action="/sites/${s.id}/delete"><label class="check"><input type="checkbox" name="sure" value="yes" required> Yes, delete ${esc(host(s.url))}</label><button class="btn plain">Delete site</button></form></section>`;
 }
 
-export const reviewPage = (waiting, running) => `<h1>Review</h1><p>Would you be happy for a child to see this card, and the site behind it? <a href="/rules">The rules</a></p>
-${waiting.map((c) => { const look = lookTwice(c.title, c.text, c.link); return `<section class="box"><div class="two"><div>${cardView({ ...c, image: picture(c), by: host(c.url) })}</div><div>
+export const reviewPage = (waiting, running) => `<h1>Review</h1><p class="lead">Would you be happy for a child to see this card, and the site behind it? <a href="/rules">The rules</a></p>
+<h2>Waiting for you${count(waiting)}</h2>${waiting.map((c) => { const look = lookTwice(c.title, c.text, c.link); return `<section class="box"><div class="two"><div>${cardView({ ...c, image: picture(c), by: host(c.url) })}</div><div>
 <p><a href="${esc(c.link)}" target="_blank" rel="noopener noreferrer nofollow">${esc(c.link)}</a><br>by ${esc(c.login)}, ${day(c.created)}</p>
 <p>${c.proved ? '<b class="good">Our card is on their page</b>' : '<b>Our card is not on their page yet.</b> A yes counts from the day it is.'}</p>${look.length ? `<p><b class="bad">Look twice:</b> ${esc(look.join(', '))}</p>` : ''}
 <form method="post" action="/review"><input type="hidden" name="card" value="${c.id}">
 ${field('Category', `<select name="category">${options(c.category)}</select>`)}${field('Reason, for a no', `<input name="reason" maxlength="${LIMITS.reason}">`)}
-<button class="btn" name="answer" value="yes">Yes, show it</button> <button class="btn plain" name="answer" value="no">No</button></form></div></div></section>`; }).join('') || '<p>No card is waiting.</p>'}
-<h2>Running</h2>${running.map((s) => `<section class="box"><div class="two"><div>${cardView({ ...s.card, image: picture(s.card), by: host(s.url) })}</div><div><p>${CATEGORIES[s.category]}, by ${esc(s.login)}${s.misses ? `, our card missing for ${s.misses} ${s.misses === 1 ? 'day' : 'days'}` : ''}</p>
+<button class="btn" name="answer" value="yes">Yes, show it</button> <button class="btn plain" name="answer" value="no">No</button></form></div></div></section>`; }).join('') || none('No card is waiting', 'When a partner sends a card, you say yes or no to it here.')}
+<h2>Running${count(running)}</h2>${running.map((s) => `<section class="box"><div class="two"><div>${cardView({ ...s.card, image: picture(s.card), by: host(s.url) })}</div><div><p>${CATEGORIES[s.category]}, by ${esc(s.login)}${s.misses ? `, our card missing for ${s.misses} ${s.misses === 1 ? 'day' : 'days'}` : ''}</p>
 ${s.reports.length ? `<p><b class="bad">Reports</b></p><ul>${s.reports.map((r) => `<li>${esc(r.reason)}</li>`).join('')}</ul>` : ''}${s.held ? `<p><b class="bad">On hold:</b> ${esc(s.held)}</p>` : ''}
-<form method="post" action="/review/hold"><input type="hidden" name="site" value="${s.id}">${s.held ? '<button class="btn">Let it run again</button>' : `${field('Reason', `<input name="reason" required maxlength="${LIMITS.reason}">`)}<button class="btn plain">Stop this card</button>`}</form></div></div></section>`).join('') || '<p>No partner is live yet.</p>'}`;
+<form method="post" action="/review/hold"><input type="hidden" name="site" value="${s.id}">${s.held ? '<button class="btn">Let it run again</button>' : `${field('Reason', `<input name="reason" required maxlength="${LIMITS.reason}">`)}<button class="btn plain">Stop this card</button>`}</form></div></div></section>`).join('') || none('No partner is live yet', 'Until then, Flisk Games and Flisk Videos show our own card:', ours())}`;
 
 export const reportPage = (id) => `<h1>Report a card</h1><p>Tell us what is wrong with it. A person reads it. The partner does not see who wrote it.</p><form method="post" action="/report"><input type="hidden" name="site" value="${esc(id)}">${field('What is wrong?', `<input name="reason" required maxlength="${LIMITS.reason}">`)}<button class="btn">Send report</button></form>`;
 

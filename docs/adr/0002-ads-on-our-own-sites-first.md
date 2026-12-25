@@ -1,6 +1,6 @@
 # 0002. Ads: our own places first, as static files
 
-Status: Proposed (2026-12-25).
+Status: Accepted for the part "Now" (2026-12-25, by the owner). The part "Later" is Proposed.
 
 ## In short
 
@@ -11,7 +11,7 @@ Status: Proposed (2026-12-25).
 
 ## Context
 
-People already visit other Flisk sites. This is the cheapest traffic we have, and it shows which words work before we pay a partner to use them.
+People already visit other Flisk sites. This is the cheapest traffic we have, and it shows which words work before we ask a partner to use them.
 
 Files that a Worker serves as static assets are [free and unlimited](https://developers.cloudflare.com/workers/platform/pricing/). An endpoint that chooses an ad for each view would use a request each time.
 
@@ -30,7 +30,7 @@ Files that a Worker serves as static assets are [free and unlimited](https://dev
 | `grow-plan` | A card in the plan on grow.flisk.si | People there want to launch something |
 | `tools-list` | A card in the list on tools.flisk.si | People there use GitHub, which the course needs |
 
-4. **The label is honest.** Our own ad says "From Flisk". A paid one says "Sponsored". Never neither.
+4. **The label is honest.** Our own ad says "From Flisk". A partner's card in an exchange (0004) says "Partner". A paid one says "Sponsored". Never neither.
 5. **An ad never breaks a page.** The site keeps its space free, waits at most one second, and shows nothing when the file is missing or wrong. Text is put in as text, never as HTML. A link must be `https`.
 6. **Clicks come from Flisk Analytics**, which already counts a click to another site and the campaign of a visit ([tracker](https://github.com/flisk-sh/analytics/blob/main/docs/tracker.md)). We do not count views of an ad, because each would cost a request. The page views of the site are the nearest number.
 

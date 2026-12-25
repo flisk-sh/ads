@@ -6,7 +6,7 @@ Status: Proposed (2026-12-25). Part 3 needs an ADR in flisk-sh/connectors first,
 
 - Every place gets a link with a **campaign code**. The code names the place and never the visitor.
 - We count four steps: visit, second lesson opened, sign-in, certificate.
-- Only the last two can cost us money, because Learn's own server sees them. Anybody can fake a click.
+- We trust the last two most, because Learn's own server sees them. Anybody can fake a click.
 
 ## Context
 
@@ -30,11 +30,11 @@ Status: Proposed (2026-12-25). Part 3 needs an ADR in flisk-sh/connectors first,
 1. Learn keeps the code in `sessionStorage` until the tab is closed.
 2. At sign-in, Learn saves the code and the date with the account. The **last** partner code before the first sign-in counts. It never changes after that.
 3. A certificate within **60 days** of that sign-in belongs to the code.
-4. A person who comes back in a new tab without the link is counted as "no partner". So our numbers are **lower than the truth**, for every partner in the same way. The page after sign-in may ask "Where did you hear about us?", as an extra number only and never for payment.
+4. A person who comes back in a new tab without the link is counted as "no partner". So our numbers are **lower than the truth**, for every partner in the same way. The page after sign-in may ask "Where did you hear about us?".
 
 ### 3. What Learn tells Ads
 
-One message for each result: the code, `sign_in` or `certificate`, the day, whether the GitHub account was at least 30 days old, and a result ID. The ID is an HMAC of the GitHub number and the result, made with a secret that only Learn has. Ads can see that an ID came twice, and cannot see who it is. No name, address or IP is sent.
+One message for each result: the code, `sign_in` or `certificate`, the day, and a result ID. The ID is an HMAC of the GitHub number and the result, made with a secret that only Learn has. Ads can see that an ID came twice, and cannot see who it is. No name, address or IP is sent.
 
 The call uses the existing signed service token ([connectors ADR 0129](https://github.com/flisk-sh/connectors/blob/main/docs/adr/0129-service-tokens-are-jwt.md)) and a service binding. If Ads does not answer, Learn keeps the message and tries again; a sign-in never waits for it.
 
@@ -44,8 +44,8 @@ The call uses the existing signed service token ([connectors ADR 0129](https://g
 | --- | --- | --- |
 | Visit | Analytics | Is the partner sending people at all? |
 | Second lesson opened | An event in Analytics | Are they readers? |
-| Sign-in | Learn's server | **Cost for each sign-in**, the main number in the first weeks |
-| Certificate | Learn's server | **Cost for each certificate**, the number that decides |
+| Sign-in | Learn's server | The main number in the first weeks |
+| Certificate | Learn's server | The number that decides |
 
 Until part 3 is built, the first two are enough to start, with a table that a person fills in each week.
 
@@ -60,7 +60,7 @@ The European data protection board says that tracking links, and it names affili
 | **A code for each place (chosen)** | Little data, and fits what Analytics promises | People who come back later are lost |
 | A click ID for each visitor | Exact, and what big affiliate networks expect | Follows a person. Breaks the promise of cookieless analytics |
 | A discount or invitation code | Works across devices | The course is free, so there is nothing to discount |
-| Ask people only | Nothing to build | Few answer, and nobody can be paid from it |
+| Ask people only | Nothing to build | Few answer |
 
 ## Consequences
 

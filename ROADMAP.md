@@ -49,14 +49,14 @@ Same "Sponsored" card and the same edge endpoint as ranker and grow, one placeme
 - [ ] [learn.flisk.si](https://learn.flisk.si/): a sponsored card beside lessons and at the end of a lab, for courses and tools for learners.
 - [ ] Advertisers pick any of these in the placement list; stats split per site.
 
-## Bringing people to Flisk: partners, not Google or Meta
+## Bringing people to Flisk: our own network first
 
-Proposed in [docs/adr](docs/adr), and not accepted yet. Partners are paid directly. Google, Meta and X are not used.
+Nothing is bought. Google, Meta and X are not used. The plan is in [docs/adr](docs/adr).
 
-- [ ] Our own ads for the [Node and React course](https://learn.flisk.si/courses/node-react) on Flisk sites ([ADR 2](docs/adr/0002-ads-on-our-own-sites-first.md)). This comes before the manager UI above.
+- [ ] Our own cards for the [Node and React course](https://learn.flisk.si/courses/node-react) on Flisk sites ([ADR 2](docs/adr/0002-ads-on-our-own-sites-first.md)). This comes before the manager UI above.
 - [ ] Links with a campaign code, and results from Learn ([ADR 3](docs/adr/0003-measure-a-campaign-not-a-person.md)).
-- [ ] Media buyer: proposes places, the owner approves, a person pays ([ADR 4](docs/adr/0004-a-media-buyer-that-proposes-and-a-person-who-pays.md)).
-- [ ] Affiliates: paid for a certificate ([ADR 5](docs/adr/0005-affiliates-are-paid-for-a-certificate.md)).
+- [ ] Media buyer: exchanges of cards with partners ([ADR 4](docs/adr/0004-partner-places-by-exchange.md)).
+- [ ] Affiliates without payouts: teachers, authors and graduates ([ADR 5](docs/adr/0005-affiliates-without-payouts.md)).
 - [ ] Growth in steps, with a gate after each ([ADR 6](docs/adr/0006-from-a-hundred-visitors-to-thousands.md)).
 
 ## Budgets and payments (with founder)

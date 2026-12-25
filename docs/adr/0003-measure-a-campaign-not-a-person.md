@@ -1,6 +1,6 @@
 # 0003. Measure a campaign, not a person
 
-Status: Proposed (2026-12-25). Part 3 needs an ADR in flisk-sh/connectors first, because one service calls another. Needs the owner's answer on the legal question below.
+Status: Proposed (2026-12-25). Only part 1, the link, is in use: we count visits as totals and keep nothing about a visitor. Parts 2 and 3 are not built. Part 3 needs an ADR in flisk-sh/connectors first, because one service calls another. Needs the owner's answer on the legal question below.
 
 ## In short
 

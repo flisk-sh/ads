@@ -1,6 +1,6 @@
 # 0002. Places for cards: Games and Videos first
 
-Status: Proposed (2026-12-25). The owner named the first two sites.
+Status: Accepted by the owner (2026-12-25), who also named the first two sites.
 
 ## In short
 

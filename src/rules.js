@@ -1,0 +1,82 @@
+// What a partner may send us. Each function gives the clean value or throws a Problem with words for the person.
+import { CATEGORIES } from './places.js';
+
+export class Problem extends Error {}
+const no = (text) => { throw new Problem(text); };
+
+export const LIMITS = { sites: 3, allSites: 500, title: 40, text: 90, reason: 300, imageBytes: 100_000, checksAnHour: 10 };
+
+const LABEL = /^(?!-)[a-z0-9-]{1,63}(?<!-)$/;
+const INTERNAL = new Set(['local', 'localhost', 'internal', 'lan', 'home', 'corp', 'test', 'example', 'invalid', 'onion', 'arpa']);
+/** A public host name: at least two labels, a real ending, no IP address, nothing internal. */
+export function publicHost(host) {
+  const labels = String(host).split('.');
+  const end = labels.at(-1);
+  return host.length <= 253 && labels.length >= 2 && labels.every((l) => LABEL.test(l)) && /^([a-z]{2,63}|xn--[a-z0-9-]+)$/.test(end) && !INTERNAL.has(end);
+}
+
+/** An https address on a public host, without a port, a user name or a #part. */
+export function address(value, what = 'The address') {
+  let u;
+  try { u = new URL(String(value ?? '').trim()); } catch { return no(`${what} must start with https://`); }
+  if (u.protocol !== 'https:') no(`${what} must start with https://`);
+  if (u.username || u.password || u.port || !publicHost(u.hostname)) no(`${what} must be a public web address.`);
+  if (u.href.length > 500) no(`${what} is too long.`);
+  u.hash = '';
+  return u;
+}
+
+export function siteAddress(value) {
+  const u = address(value, 'The page');
+  if (/(^|\.)flisk\.(si|sh)$/.test(u.hostname)) no('That is a Flisk address. Add a site of your own.');
+  return u;
+}
+
+export const category = (value) => (Object.hasOwn(CATEGORIES, String(value)) ? String(value) : no('Choose a category.'));
+
+// Control characters, and characters that turn the direction of a text or cannot be seen.
+const HIDDEN = /[\u0000-\u001f\u007f-\u009f\u00ad\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g;
+export function words(value, max, what) {
+  const s = String(value ?? '').normalize('NFC').replace(HIDDEN, ' ').replace(/\s+/g, ' ').trim();
+  if (!s) no(`${what} is empty.`);
+  if ([...s].length > max) no(`${what} can have ${max} characters. Yours has ${[...s].length}.`);
+  return s;
+}
+
+/** The link of a card goes to the partner's own site. */
+export function cardLink(value, siteUrl) {
+  const u = address(value, 'The link');
+  if (u.hostname !== new URL(siteUrl).hostname) no(`The link must go to ${new URL(siteUrl).hostname}, the site you added.`);
+  return u.href;
+}
+
+const has = (b, text, end = b.length) => find(b, text, end) >= 0;
+function find(b, text, end) {
+  const want = [...text].map((c) => c.charCodeAt(0));
+  outer: for (let i = 0; i + want.length <= end; i++) {
+    for (let j = 0; j < want.length; j++) if (b[i + j] !== want[j]) continue outer;
+    return i;
+  }
+  return -1;
+}
+const starts = (b, at, ...want) => want.every((v, i) => b[at + i] === v);
+
+/** PNG, JPEG or WebP by its own first bytes, small and not moving. @param {Uint8Array} b */
+export function picture(b) {
+  if (!b.length) no('Choose a picture.');
+  if (b.length > LIMITS.imageBytes) no('The picture can have 100 KB.');
+  let type = null;
+  if (starts(b, 0, 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)) type = 'image/png';
+  else if (starts(b, 0, 0xff, 0xd8, 0xff)) type = 'image/jpeg';
+  else if (starts(b, 0, 0x52, 0x49, 0x46, 0x46) && starts(b, 8, 0x57, 0x45, 0x42, 0x50)) type = 'image/webp';
+  if (!type) no('The picture must be a PNG, a JPEG or a WebP.');
+  if ((type === 'image/png' && has(b, 'acTL')) || (type === 'image/webp' && has(b, 'ANIM', 64))) no('The picture must not move.');
+  return type;
+}
+
+// Words that need a careful look (docs/adr/0007). They never refuse a card: they are shown to the person who decides.
+const LOOK = ['casino', 'bet', 'betting', 'poker', 'slots', 'lottery', 'crypto', 'bitcoin', 'token', 'nft', 'forex', 'loan', 'rich', 'earn', 'profit', 'sex', 'sexy', 'porn', 'xxx', 'adult', 'nude', 'vape', 'beer', 'wine', 'vodka', 'gun', 'guns', 'weapon', 'cannabis', 'cure', 'weight', 'vote', 'election', 'download', 'install', 'virus', 'warning', 'free money'];
+export const lookTwice = (...texts) => {
+  const said = ` ${texts.join(' ').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ')} `;
+  return LOOK.filter((w) => said.includes(` ${w} `));
+};

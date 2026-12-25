@@ -5,7 +5,7 @@ First placements: **ranker** (ranker.flisk.si) and **grow** (grow.flisk.si).
 
 ## How it is built (same shape as founder)
 
-- Cloudflare Worker (`src/index.js`) with a D1 database `ads`; schema in `schema.sql`, applied by hand (the user's call).
+- Cloudflare Worker (`src/index.js`) with one Durable Object for the data. Not D1: all 10 databases of the free plan are used ([ADR 1](docs/adr/0001-one-home-for-ads-media-buying-and-affiliates.md)).
 - The page: React + Vite in `web/`, built with Astryx and the **chocolate** theme, embedded into the Worker (`scripts/embed-web.mjs` -> `src/app.generated.js`).
 - The shared Flisk top bar (`https://flisk.si/assets/bar.js`, product "Ads").
 - Sign-in through login.flisk.si (public key only) and a signed session cookie; `/auth/dev` only on localhost.
@@ -49,10 +49,16 @@ Same "Sponsored" card and the same edge endpoint as ranker and grow, one placeme
 - [ ] [learn.flisk.si](https://learn.flisk.si/): a sponsored card beside lessons and at the end of a lab, for courses and tools for learners.
 - [ ] Advertisers pick any of these in the placement list; stats split per site.
 
-## Paid ad networks: Coming soon
+## First: the ad exchange
 
-- [ ] Google, Meta and X show in the list as "Coming soon" (with their logos), not clickable yet.
-- [ ] When added, they use the same budget caps and the same yes before any spend.
+This comes before everything else on this page. A partner shows our card, we show theirs, and nobody pays. Google, Meta and X are not used. The build order with its ICE scores is in [ADR 1](docs/adr/0001-one-home-for-ads-media-buying-and-affiliates.md), and waits for the owner's yes.
+
+- [ ] Places on Flisk Games and Flisk Videos ([ADR 2](docs/adr/0002-places-on-games-and-videos-first.md)).
+- [ ] A platform that partners use themselves, without email ([ADR 4](docs/adr/0004-an-exchange-that-partners-run-themselves.md)).
+- [ ] Categories, and what we refuse ([ADR 7](docs/adr/0007-categories-and-what-we-refuse.md)).
+- [ ] Links with a campaign code, and results from Learn ([ADR 3](docs/adr/0003-measure-a-campaign-not-a-person.md)).
+- [ ] Growth in steps, with a gate after each ([ADR 6](docs/adr/0006-from-a-hundred-visitors-to-thousands.md)).
+- [ ] Later: affiliates, without payouts ([ADR 5](docs/adr/0005-affiliates-wait.md)).
 
 ## Budgets and payments (with founder)
 

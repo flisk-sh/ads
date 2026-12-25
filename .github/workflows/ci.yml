@@ -42,3 +42,23 @@ jobs:
           if [ -f package.json ]; then
             bun test
           fi
+
+  # The partner's whole path in Cloudflare's own runtime and the Chrome that GitHub's machine has. It opens nothing on the internet.
+  partner-path:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: latest
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: bun build src/index.js --outfile=e2e/out/index.js
+      - run: npm ci --ignore-scripts
+        working-directory: e2e
+      - run: npm test
+        working-directory: e2e

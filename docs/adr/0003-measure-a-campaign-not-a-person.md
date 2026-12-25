@@ -20,7 +20,7 @@ Status: Proposed (2026-12-25). Part 3 needs an ADR in flisk-sh/connectors first,
 
 `https://learn.flisk.si/courses/node-react?utm_source=<partner>&utm_medium=partner&utm_campaign=<code>`
 
-- `<code>` is one place on one date, for example `nw-0114-a`: up to 40 characters from `a-z 0-9 -`.
+- `<code>` is one site in the exchange, or one place on a Flisk site, for example `games-list` or `koi-pond-1`: up to 40 characters from `a-z 0-9 -`.
 - It goes **straight to Learn**. We have no redirect address in between: it would cost a request, and a course link would stop when ads.flisk.si stops.
 - The same code is never used for two places, or for one person.
 - We refuse a partner who needs a click ID for each visitor or a pixel on our page.

@@ -1,69 +1,76 @@
-# 0001. One home for ads, media buying and affiliates
+# 0001. One repository, and the exchange comes first
 
-Status: Proposed (2026-12-25). The owner has decided one part: **nothing is bought. Flisk's own network and the quality of the course bring people first** (2026-12-25).
+Status: Proposed (2026-12-25). The owner has decided the direction: partners show our ads and we show theirs, on a platform and without email, starting on Flisk Games and Flisk Videos. Nothing is bought.
 
 ## In short
 
-- This repository holds three parts of one system: **Ads** (cards on our own sites), the **Media buyer** (places on partners' sites, by exchange) and **Affiliates** (people who recommend us).
-- All three work without spending anything. Buying places and paying affiliates are written down as later options, and are off.
-- Google, Meta and X are out.
-- The first thing we send people to is the free course [Node and React](https://learn.flisk.si/courses/node-react).
+- We build one thing: an **ad exchange** at ads.flisk.si. A partner puts our card on their site, and their card appears on ours.
+- Partners do it all themselves: sign in, add a site, make a card, copy a snippet. No email.
+- **Three repositories are not needed.** This one is enough. A media buyer has nothing to do while nothing is bought, and affiliates can wait.
+- The first partners are close: the authors of the 72 games that are already on Flisk Games.
 
 ## Context
 
-- Before this change the repository had a README, a [roadmap](../../ROADMAP.md) and a smoke test. The roadmap describes a page where outside advertisers buy places on Flisk sites. It has no plan for bringing people **to** Flisk.
-- A search of the flisk-sh repositories on 2026-12-25 found no media buyer and no affiliate system. [analytics](https://github.com/flisk-sh/analytics) already counts visits by campaign.
-- Flisk has a network of its own: many free sites for people who build software. Each can show the course.
-- Flisk stays on the Cloudflare free plan ([connectors ADR 0144](https://github.com/flisk-sh/connectors/blob/main/docs/adr/0144-login-keeps-users-in-a-durable-object.md)). That plan has limits that change the design:
+- This repository had a README, a [roadmap](../../ROADMAP.md) and a smoke test. No repository of flisk-sh holds a media buyer or an affiliate system (searched on 2026-12-25).
+- [games.flisk.si](https://games.flisk.si) lists 72 games by other people, who host them on their own sites. [videos.flisk.si](https://videos.flisk.si) shows documentaries and open video. Neither shows ads today.
+- The first thing we send people to is the free course [Node and React](https://learn.flisk.si/courses/node-react).
+- Flisk stays on the Cloudflare free plan ([connectors ADR 0144](https://github.com/flisk-sh/connectors/blob/main/docs/adr/0144-login-keeps-users-in-a-durable-object.md)), which has limits:
 
 | Limit | State | What it means here |
 | --- | --- | --- |
-| 10 D1 databases | All used (connectors ADR 0144) | The roadmap's "D1 database `ads`" cannot be created |
-| 5 cron triggers | All used (`wrangler.toml` of founder) | No cron. A Durable Object alarm does timed work |
-| 100,000 Worker requests a day, for all sites together | Used up once, on 2026-12-21 ([learn ADR 0001](https://github.com/flisk-sh/learn/blob/main/docs/adr/0001-one-learning-site.md)) | An ad must not cost a Worker request for each view |
+| 10 D1 databases | All used (connectors ADR 0144) | The roadmap's "D1 database `ads`" cannot be created. We use a Durable Object |
+| 5 cron triggers | All used (`wrangler.toml` of founder) | Daily checks run from a Durable Object alarm |
+| 100,000 Worker requests a day, for all sites together | Used up once, on 2026-12-21 ([learn ADR 0001](https://github.com/flisk-sh/learn/blob/main/docs/adr/0001-one-learning-site.md)) | A view of an ad must not cost a request |
 
 ## Decision
 
 ```mermaid
 flowchart LR
-  A["Ads: our own sites"] --> L["One link with a campaign code"]
-  M["Media buyer: exchange with partners"] --> L
-  F["Affiliates: people who recommend us"] --> L
-  L --> C["Node and React course on Learn"]
-  C --> R["Results: sign-in, certificate"]
-  R --> P["Public certificates link back to the course"]
-  P --> C
+  P["Partner's site"] -- "shows our card" --> L["Node and React course"]
+  G["Flisk Games and Videos"] -- "show the partner's card" --> P
+  X["ads.flisk.si: sites, cards, categories, daily check"] --- P
+  X --- G
 ```
 
-1. **One repository**, `ads.flisk.si`, with three parts. Each has its own ADR: [0002 Ads](0002-ads-on-our-own-sites-first.md), [0004 Media buyer](0004-partner-places-by-exchange.md), [0005 Affiliates](0005-affiliates-without-payouts.md).
-2. **Files first.** Ads and partners' cards are files in this repository, and the site is static. When something must be stored, it goes into one Durable Object with SQLite, not D1.
-3. **This repository is public.** Contacts and private talks with partners are never put in a file, an issue or a pull request.
-4. **Good neighbours only.** No pop-ups, push notifications, forced redirects, paid-to-click, bought followers or mass messages. Those visits do not become learners, and they harm the name of a certificate.
-5. **Nothing here can spend.** There is no card, no payment code and no payout. Adding any needs a new ADR that the owner accepts.
+| Part | Now | ADR |
+| --- | --- | --- |
+| **Exchange** | Built first | [0004](0004-an-exchange-that-partners-run-themselves.md) |
+| **Places on our sites** | Games and Videos | [0002](0002-places-on-games-and-videos-first.md) |
+| **Categories** | Decide which card fits which site | [0007](0007-categories-and-what-we-refuse.md) |
+| Affiliates | Wait until the exchange works | [0005](0005-affiliates-wait.md) |
+| Media buyer | Not built. It needs something to buy | A new ADR, if that day comes |
 
-## Build order
+1. **One Worker** with one Durable Object (SQLite) in this repository.
+2. **Nothing here can spend.** No card, no payment code, no payout.
+3. **This repository is public.** Nothing about a partner that they did not put on their public card goes into a file, an issue or a pull request.
 
-ICE = Impact x Confidence x Ease, each from 1 to 10, as on the [Learn roadmap](https://github.com/flisk-sh/learn/blob/main/docs/roadmap.md). These are estimates to argue with.
+## Build order, for the owner to review
 
-| Order | What | I | C | E | ICE | ADR |
+ICE = Impact x Confidence x Ease, each from 1 to 10, as on the [Learn roadmap](https://github.com/flisk-sh/learn/blob/main/docs/roadmap.md). The scores are estimates. Steps 1 to 4 are the smallest thing that works.
+
+| Step | What | I | C | E | ICE | Done when |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Tagged links and a weekly table | 7 | 8 | 9 | 504 | 0003 |
-| 2 | Our own cards for the course on Flisk sites | 6 | 7 | 8 | 336 | 0002 |
-| 3 | A link and a class page for teachers and authors | 7 | 6 | 7 | 294 | 0005 |
-| 4 | Learn reports sign-ins and certificates for each campaign | 8 | 7 | 5 | 280 | 0003 |
-| 5 | Exchange cards with the first three partners | 6 | 5 | 7 | 210 | 0004 |
-| Later | Outside advertisers buy places on Flisk sites | 4 | 4 | 3 | 48 | 0002 |
+| 1 | A card for the course on Games and Videos, served by ads.flisk.si | 7 | 8 | 8 | 448 | The card shows on both sites, and a visit from it is seen in Analytics |
+| 2 | Sign in, add a site, make a card, copy the snippet | 9 | 7 | 5 | 315 | One game author does it without help |
+| 3 | The daily check that our card is on the partner's page | 8 | 8 | 6 | 384 | Taking the snippet off stops the partner's card within a day |
+| 4 | A list where the owner says yes or no to a new card | 8 | 9 | 7 | 504 | No card shows without a yes |
+| 5 | An invitation on each game's page: "Is this your game? Get it shown" | 7 | 6 | 8 | 336 | Three authors have joined |
+| 6 | Numbers for the partner: visits sent and clicks received | 6 | 6 | 5 | 180 | A partner sees both on their page |
+| 7 | More Flisk sites: tools, ranker, readme, grow | 6 | 6 | 6 | 216 | Each has a place and its categories |
+| 8 | Affiliate links and a class page | 5 | 5 | 6 | 150 | See 0005 |
+
+The steps are in the order they can be built. Steps 2, 3 and 4 go live together: without the check there is no exchange, and without the list anybody could put anything on our sites.
 
 ## Options
 
 | Option | Good | Bad |
 | --- | --- | --- |
-| **One repository, three parts, nothing bought (chosen)** | Costs nothing, and every visitor chose to come | Grows slower than bought traffic |
-| Buy places from partners now | Visitors in days | Costs real money before we know whether visitors sign in |
-| Three repositories | Clear borders | Three copies of the partners, and calls between services that need keys |
-| An affiliate product from another company | Ready in a day | A monthly price, and its own tracking cookies |
+| **One repository, the exchange first (chosen)** | One sign-in, one list of partners, one deploy | A mistake here can stop the cards on all sites |
+| Three repositories: ads, media buyer, affiliates | Clear borders | Two of them would be empty. Later, three copies of the same partners |
+| Exchange by email and by hand | Nothing to build | The owner does not want email, and it does not grow |
+| Join a banner exchange that exists | Ready today | We cannot choose what our visitors see, and it brings its own tracking |
 
 ## Consequences
 
-- The roadmap changes with this ADR: files and a Durable Object instead of D1, our own network first, no Google, Meta or X.
-- Selling ads to others moves to the end. We first need the visitors that an advertiser would want.
+- The roadmap's advertiser page with budgets waits. The exchange uses the same pieces: brand, card, place, approval.
+- The exchange gives only as much as our sites have visitors. Games and Videos must stay good on their own.

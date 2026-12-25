@@ -17,8 +17,8 @@ Status: Proposed (2026-12-25).
 | Flisk's own sites (0002) | With every site that shows the card |
 | Search and AI answers | With each lesson that answers a question people really type |
 | Public certificates (0005) | With every graduate |
-| Teachers and classes (0005) | 20 to 30 people at a time |
-| Exchanges with partners (0004) | One partner at a time |
+| The exchange (0004) | With every partner who puts our card on their site |
+| Teachers and classes (0005), later | 20 to 30 people at a time |
 | A launch post in a developer community | Once, and only when the course is ready |
 
 **What a visitor uses.** An estimate from the code, to be measured in step 1. Someone who opens 4 pages sends about 3 messages to Analytics for each: the view, the clicks and the scroll. That is **about 12 Worker requests**. The pages themselves use none ([prices](https://developers.cloudflare.com/workers/platform/pricing/)).
@@ -46,8 +46,8 @@ The limit was used up on 2026-12-21, without any campaign. When that happens, si
 | Step | Visitors a day | What we do | Gate to the next step |
 | --- | --- | --- | --- |
 | 0. Good | None added | Finish the course as a stranger would, and fix what breaks | One person outside the team finishes and gets the certificate without help |
-| 1. Our own network | Up to 100 | Cards on Flisk sites (0002). The class page (0005) | 500 visits in total. 30% open a second lesson. 3% sign in |
-| 2. Neighbours | Up to 1,000 | Three exchanges (0004), first classes, one launch post | Ten public certificates from people outside the team. Analytics sends one message for each page |
+| 1. Our own network | Up to 100 | Our card on Games and Videos (0002) | 500 visits in total. 30% open a second lesson. 3% sign in |
+| 2. Neighbours | Up to 1,000 | The exchange with the first ten partners (0004), one launch post | Ten public certificates from people outside the team. Analytics sends one message for each page |
 | 3. Thousands | 1,000 to 5,000 | More of what worked best | Checked each month |
 
 The 30% and 3% are first guesses. Replace them with our own numbers after step 1.

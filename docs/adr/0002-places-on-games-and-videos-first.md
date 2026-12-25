@@ -1,0 +1,60 @@
+# 0002. Places for cards: Games and Videos first
+
+Status: Proposed (2026-12-25). The owner named the first two sites.
+
+## In short
+
+- One card in a list on Flisk Games and one on Flisk Videos.
+- It looks like the cards around it, and has a label.
+- Never inside a game, and never beside or over somebody's video.
+- The site asks ads.flisk.si for its cards at most once an hour, so a view costs nothing.
+
+## Decision
+
+### 1. The places
+
+| Place | Where | Where not |
+| --- | --- | --- |
+| `games-list` | One card in the list on games.flisk.si, after the first 8 games | The page where a game is played |
+| `videos-home` | One card between two rows on the home page of videos.flisk.si | The watch page. The players and films belong to others, and some players have their own rules on ads |
+
+One card for each page. More sites come after these two work (0001, step 7).
+
+### 2. The card
+
+| Part | Rule |
+| --- | --- |
+| Title | Up to 40 characters |
+| Text | Up to 90 characters |
+| Picture | 16:9, PNG, JPEG or WebP, up to 100 KB. We keep a copy, so a partner cannot change it later or count our visitors with it. No SVG and no animation |
+| Link | One `https` address on the partner's own site |
+| Label | "Partner" on a partner's card, "From Flisk" on ours |
+
+It is text and one picture. A partner's code never runs on a Flisk site. The link has `rel="sponsored noopener"`: Google counts too many exchanged links as [spam](https://developers.google.com/search/docs/essentials/spam-policies) unless they are marked.
+
+### 3. How a site gets it
+
+1. `GET https://ads.flisk.si/api/place/<place>` answers with up to 20 cards that may show there. It is the same answer for everybody and says nothing about the visitor. It may be kept for an hour.
+2. **Games** is a static page, so the visitor's browser asks, once an hour at most. It needs `https://ads.flisk.si` in `connect-src`. **Videos** is a Worker, so it asks for everybody together and keeps the answer.
+3. The page picks one card at random. When there is no partner's card, it shows ours.
+4. The page waits at most one second. If ads.flisk.si does not answer, it shows no card and nothing jumps.
+
+What it costs: 1,000 visitors on Games are about 1,000 requests, or 1% of the free day. Videos adds close to none.
+
+### 4. Counting
+
+Flisk Analytics already counts clicks to other sites. We do not count views of a card, because each would cost a request.
+
+## Options
+
+| Option | Good | Bad |
+| --- | --- | --- |
+| **A card in the list (chosen)** | Fits the page, works on a phone | One place, so few cards show at a time |
+| A banner at the top or bottom | Seen more | People learn to look past it, and it pushes the games down |
+| A video ad before a film, or an ad between levels | Seen most | Annoys people, and the films and games are not ours |
+| A script for each site that draws the card | Change it in one place | One mistake there breaks every site |
+
+## Consequences
+
+- Games and Videos each need one small pull request.
+- A partner's card is a way out of our site. That is the exchange.

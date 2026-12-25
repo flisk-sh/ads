@@ -1,0 +1,12 @@
+{
+  "name": "flisk-ads-e2e",
+  "private": true,
+  "type": "module",
+  "description": "The partner's path in Cloudflare's own runtime and a real browser. Apart from the Worker, which has no dependencies.",
+  "license": "MIT",
+  "scripts": { "test": "node partner-path.mjs" },
+  "devDependencies": {
+    "miniflare": "5.20261217.1",
+    "playwright-core": "1.66.1"
+  }
+}

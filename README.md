@@ -21,6 +21,9 @@ Why it is built this way: [docs/adr](docs/adr), from [ADR 1](docs/adr/0001-one-h
 bun scripts/dev.mjs   # http://localhost:8817, sign in at /dev-login?as=ada&id=1
 bun test
 bun run check         # builds the Worker without sending it
+
+# a partner's whole path, in Cloudflare's runtime and Chrome
+bun build src/index.js --outfile=e2e/out/index.js && cd e2e && npm ci && npm test
 ```
 
-One Cloudflare Worker with one Durable Object (SQLite), and no dependencies. A push to `main` deploys it. The GitHub numbers of the people who may say yes are in `REVIEWERS` in [wrangler.toml](wrangler.toml).
+One Cloudflare Worker with one Durable Object (SQLite), and no dependencies. Only the test in `e2e/` has two. A push to `main` deploys it. The GitHub numbers of the people who may say yes are in `REVIEWERS` in [wrangler.toml](wrangler.toml).

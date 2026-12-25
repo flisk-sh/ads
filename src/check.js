@@ -62,7 +62,7 @@ export function hasCard(html, code) {
       const u = new URL(decode(m?.[1] ?? m?.[2] ?? m?.[3] ?? ''));
       const style = attr(tag, 'style');
       const css = (style?.[1] ?? style?.[2] ?? '').replace(/\s/g, '').toLowerCase();
-      const hidden = /\shidden[\s=]|\shidden$/i.test(tag) || /display:none|visibility:hidden|opacity:0(;|$)|font-size:0/.test(css);
+      const hidden = /\shidden(?:[\s=]|$)/i.test(tag) || /display:none|visibility:hidden|opacity:0(;|$)|font-size:0/.test(css);
       if (u.protocol === 'https:' && u.host === course.host && u.pathname === course.pathname && u.searchParams.get('utm_campaign') === code && !hidden) return true;
     } catch { /* not an address */ }
   }

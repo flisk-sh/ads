@@ -112,7 +112,7 @@ export async function handle(request, env, ctx) {
 
   const user = await auth.read(request, site);
   const reviewer = !!user && String(env.REVIEWERS || '').split(',').map((x) => x.trim()).includes(String(user.id));
-  const see = (title, body, extra = {}, status = 200) => html(page.shell(title, body, { user, reviewer, note: Object.hasOwn(DONE, url.searchParams.get('done') ?? '') ? DONE[url.searchParams.get('done')] : '', ...extra }), status);
+  const see = (title, body, extra = {}, status = 200) => html(page.shell(title, body, { user, reviewer, path, note: Object.hasOwn(DONE, url.searchParams.get('done') ?? '') ? DONE[url.searchParams.get('done')] : '', ...extra }), status);
   const missing = () => see('Not found · Flisk Ads', '<h1>This page does not exist.</h1><p><a href="/">To the start</a></p>', {}, 404);
 
   if (!get) {

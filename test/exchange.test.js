@@ -195,3 +195,25 @@ test('the pages open, with the security headers', async () => {
   expect((await s.send('/review')).headers.get('location')).toStartWith('/auth/start?next=');
   expect((await s.send('/', { method: 'DELETE' })).status).toBe(405);
 });
+
+describe('how the pages look', () => {
+  test('every page carries its own styles, and the policy allows them', async () => {
+    const s = site();
+    const id = await s.live(1);
+    for (const [path, as] of [['/'], ['/rules'], ['/nothing-here'], ['/', 1], ['/review', 1], [`/sites/${id}`, 1], [`/report?card=${id}`, 1]]) {
+      const res = await s.send(path, { as });
+      const html = await res.text();
+      expect(html, path).toContain('<style>:root{');
+      expect(html.match(/rel="stylesheet" href="([^"]+)"/g), path).toEqual(['rel="stylesheet" href="https://flisk.si/assets/fonts/flisk-sans.css?v=1"']);
+      expect(res.headers.get('content-security-policy'), path).toMatch(/style-src [^;]*'unsafe-inline'/);
+      const css = html.slice(html.indexOf('<style>'), html.indexOf('</style>'));
+      const used = new Set([...html.slice(html.indexOf('<body>')).matchAll(/ class="([^"]+)"/g)].flatMap((m) => m[1].trim().split(/\s+/)));
+      expect([...used].filter((c) => !css.includes(`.${c}`)), path).toEqual([]);
+    }
+  });
+  test('an empty review page is laid out, says what will come, and shows where you are', async () => {
+    const html = await (await site().send('/review', { as: 1 })).text();
+    expect(html.match(/<section class="box none">/g)).toHaveLength(2);
+    expect(html).toContain('<a href="/review" aria-current="page">Review</a>');
+  });
+});

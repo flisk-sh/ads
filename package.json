@@ -1,0 +1,13 @@
+{
+  "name": "flisk-ads",
+  "private": true,
+  "type": "module",
+  "description": "An ad exchange: partners show our card and we show theirs. No money, no tracking.",
+  "repository": { "type": "git", "url": "git+https://github.com/flisk-sh/ads.git" },
+  "license": "MIT",
+  "scripts": {
+    "dev": "bun scripts/dev.mjs",
+    "test": "bun test",
+    "check": "bunx wrangler@4 deploy --dry-run --outdir /tmp/flisk-ads-dry-run"
+  }
+}

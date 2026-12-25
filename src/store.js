@@ -1,0 +1,177 @@
+// Everything the exchange keeps, in the SQLite of one Durable Object. `sql(query, ...values)` gives rows, so the tests run it on Bun's SQLite.
+import { LIMITS, Problem } from './rules.js';
+import { PLACES } from './places.js';
+
+const HOUR = 3600_000;
+const DAY = 24 * HOUR;
+export const MISSES = 2; // days in a row without our card, after which theirs stops
+const GIVE_UP = 30; // days in a row after which we stop opening the page by ourselves
+
+const SCHEMA = [
+  'CREATE TABLE IF NOT EXISTS setting (name TEXT PRIMARY KEY, value TEXT NOT NULL)',
+  `CREATE TABLE IF NOT EXISTS site (
+    id TEXT PRIMARY KEY, owner INTEGER NOT NULL, login TEXT NOT NULL, url TEXT NOT NULL, category TEXT NOT NULL, code TEXT NOT NULL UNIQUE,
+    created INTEGER NOT NULL, proved INTEGER, checked INTEGER, misses INTEGER NOT NULL DEFAULT 0, held TEXT)`,
+  'CREATE INDEX IF NOT EXISTS site_owner ON site (owner)',
+  `CREATE TABLE IF NOT EXISTS card (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, site TEXT NOT NULL, title TEXT NOT NULL, text TEXT NOT NULL, link TEXT NOT NULL, image TEXT NOT NULL,
+    state TEXT NOT NULL, reason TEXT, decided_by TEXT, decided INTEGER, created INTEGER NOT NULL)`,
+  'CREATE INDEX IF NOT EXISTS card_site ON card (site, id)',
+  'CREATE TABLE IF NOT EXISTS image (id TEXT PRIMARY KEY, type TEXT NOT NULL, bytes BLOB NOT NULL)',
+  'CREATE TABLE IF NOT EXISTS look (id INTEGER PRIMARY KEY AUTOINCREMENT, site TEXT NOT NULL, at INTEGER NOT NULL, ok INTEGER NOT NULL, note TEXT NOT NULL, asked INTEGER NOT NULL)',
+  'CREATE INDEX IF NOT EXISTS look_site ON look (site, id)',
+  'CREATE TABLE IF NOT EXISTS report (site TEXT NOT NULL, by INTEGER NOT NULL, reason TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (site, by))',
+];
+
+const random = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join('');
+const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+
+export class Store {
+  constructor(sql, now = Date.now) {
+    this.sql = sql;
+    this.now = now;
+    for (const q of SCHEMA) sql(q);
+  }
+  one(q, ...v) { return this.sql(q, ...v)[0] ?? null; }
+
+  /** The key for the session cookies, made once. */
+  secret() {
+    this.sql('INSERT OR IGNORE INTO setting (name, value) VALUES (?, ?)', 'session', hex(crypto.getRandomValues(new Uint8Array(32))));
+    return this.one('SELECT value FROM setting WHERE name = ?', 'session').value;
+  }
+
+  addSite({ owner, login, url, category }) {
+    if (this.one('SELECT count(*) n FROM site WHERE owner = ?', owner).n >= LIMITS.sites) throw new Problem(`You can have ${LIMITS.sites} sites. Delete one first.`);
+    if (this.one('SELECT count(*) n FROM site').n >= LIMITS.allSites) throw new Problem('The exchange is full for now. Please come back later.');
+    if (this.one('SELECT 1 x FROM site WHERE owner = ? AND url = ?', owner, url)) throw new Problem('You have this site already.');
+    const id = random(10);
+    this.sql('INSERT INTO site (id, owner, login, url, category, code, created) VALUES (?, ?, ?, ?, ?, ?, ?)', id, owner, login, url, category, `x-${random(10)}`, this.now());
+    return { id };
+  }
+
+  /** The site when it belongs to this person, else null. */
+  mine({ id, owner }) {
+    const site = this.one('SELECT * FROM site WHERE id = ? AND owner = ?', id, owner);
+    if (!site) return null;
+    return { ...site, live: this.live(id), last: this.one('SELECT * FROM card WHERE site = ? ORDER BY id DESC LIMIT 1', id), looks: this.sql('SELECT at, ok, note FROM look WHERE site = ? ORDER BY id DESC LIMIT 5', id) };
+  }
+  live(site) { return this.one("SELECT * FROM card WHERE site = ? AND state = 'yes' ORDER BY id DESC LIMIT 1", site); }
+  sitesOf({ owner }) { return this.sql('SELECT id FROM site WHERE owner = ? ORDER BY created', owner).map((s) => this.mine({ id: s.id, owner })); }
+
+  async saveCard({ id, owner, title, text, link, image }) {
+    if (!this.one('SELECT 1 x FROM site WHERE id = ? AND owner = ?', id, owner)) return null;
+    let picture = this.one('SELECT image FROM card WHERE site = ? ORDER BY id DESC LIMIT 1', id)?.image;
+    if (image) {
+      const bytes = Uint8Array.from(atob(image.base64), (c) => c.charCodeAt(0));
+      picture = hex(await crypto.subtle.digest('SHA-256', bytes)).slice(0, 32);
+      this.sql('INSERT OR IGNORE INTO image (id, type, bytes) VALUES (?, ?, ?)', picture, image.type, bytes.buffer);
+    }
+    if (!picture) throw new Problem('Choose a picture.');
+    // Only the newest version waits. The one that was accepted keeps showing until a person has said yes to the new one.
+    this.sql("DELETE FROM card WHERE site = ? AND state = 'waiting'", id);
+    this.sql("INSERT INTO card (site, title, text, link, image, state, created) VALUES (?, ?, ?, ?, ?, 'waiting', ?)", id, title, text, link, picture, this.now());
+    this.dropImages();
+    return { ok: true };
+  }
+  dropImages() { this.sql('DELETE FROM image WHERE id NOT IN (SELECT image FROM card)'); }
+
+  /** May this person press Check now? Counts the press. */
+  mayCheck({ id, owner }) {
+    const site = this.one('SELECT id, url, code FROM site WHERE id = ? AND owner = ?', id, owner);
+    if (!site) return null;
+    const n = this.one('SELECT count(*) n FROM look WHERE site = ? AND asked = 1 AND at > ?', id, this.now() - HOUR).n;
+    if (n >= LIMITS.checksAnHour) throw new Problem(`You can check ${LIMITS.checksAnHour} times an hour. Please wait a little.`);
+    return site;
+  }
+
+  looked({ id, ok, note, asked = false }) {
+    const site = this.one('SELECT * FROM site WHERE id = ?', id);
+    if (!site) return null;
+    const now = this.now();
+    this.sql('INSERT INTO look (site, at, ok, note, asked) VALUES (?, ?, ?, ?, ?)', id, now, ok ? 1 : 0, note, asked ? 1 : 0);
+    this.sql('DELETE FROM look WHERE site = ? AND id NOT IN (SELECT id FROM look WHERE site = ? ORDER BY id DESC LIMIT 30)', id, id);
+    if (ok) this.sql('UPDATE site SET proved = coalesce(proved, ?), checked = ?, misses = 0 WHERE id = ?', now, now, id);
+    // A press on Check that fails is no missed day: only the daily look counts.
+    else if (!asked) this.sql('UPDATE site SET checked = ?, misses = misses + 1 WHERE id = ?', now, id);
+    return { ok: true };
+  }
+
+  /** Sites whose daily look is due, and when the next one is. */
+  due({ limit }) {
+    const before = this.now() - DAY;
+    const where = 'proved IS NOT NULL AND misses < ?';
+    return {
+      sites: this.sql(`SELECT id, url, code FROM site WHERE ${where} AND checked <= ? ORDER BY checked LIMIT ?`, GIVE_UP, before, limit),
+      next: (this.one(`SELECT min(checked) t FROM site WHERE ${where}`, GIVE_UP).t ?? null),
+    };
+  }
+
+  waiting() {
+    return this.sql(`SELECT card.*, site.url, site.category, site.login, site.proved, site.misses, site.held FROM card JOIN site ON site.id = card.site
+      WHERE card.state = 'waiting' ORDER BY (site.proved IS NULL), card.id LIMIT 50`);
+  }
+  running() {
+    return this.sql("SELECT id, url, category, login, misses, held FROM site WHERE proved IS NOT NULL ORDER BY (held IS NULL), created DESC LIMIT 200")
+      .map((s) => ({ ...s, card: this.live(s.id), reports: this.sql('SELECT reason, at FROM report WHERE site = ?', s.id) })).filter((s) => s.card);
+  }
+
+  decide({ card, yes, reason, by, category }) {
+    const row = this.one("SELECT id, site FROM card WHERE id = ? AND state = 'waiting'", card);
+    if (!row) throw new Problem('That card is not waiting any more. Its owner may have changed it.');
+    if (!yes && !reason) throw new Problem('Say why, so the partner knows what to change.');
+    this.sql('UPDATE card SET state = ?, reason = ?, decided_by = ?, decided = ? WHERE id = ?', yes ? 'yes' : 'no', reason || null, by, this.now(), card);
+    if (category) this.sql('UPDATE site SET category = ? WHERE id = ?', category, row.site);
+    // Older versions go. The last accepted one stays, because it is the one that shows after a no.
+    const live = this.live(row.site)?.id ?? 0;
+    this.sql('DELETE FROM card WHERE site = ? AND id NOT IN (?, ?)', row.site, card, live);
+    this.dropImages();
+    return { ok: true };
+  }
+
+  /** A person stops a card that runs, or lets it run again. Its reports are settled with that. */
+  hold({ id, reason }) {
+    this.sql('UPDATE site SET held = ? WHERE id = ?', reason || null, id);
+    this.sql('DELETE FROM report WHERE site = ?', id);
+    return { ok: true };
+  }
+
+  report({ id, by, reason }) {
+    if (!this.one('SELECT 1 x FROM site WHERE id = ?', id)) return null;
+    this.sql('INSERT OR REPLACE INTO report (site, by, reason, at) VALUES (?, ?, ?, ?)', id, by, reason, this.now());
+    if (this.one('SELECT count(*) n FROM report WHERE site = ?', id).n >= 3) this.sql('UPDATE site SET held = coalesce(held, ?) WHERE id = ?', 'Three people reported this card. A person will look at it.', id);
+    return { ok: true };
+  }
+
+  /** Up to 20 cards for a place, in an order that changes each day, so that everybody has the same chance. */
+  cards({ place }) {
+    const takes = PLACES[place].takes;
+    const day = Math.floor(this.now() / DAY);
+    const rank = (id) => { let h = day; for (const c of id) h = (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0; return Math.imul(h, 2654435761) >>> 0; };
+    return this.sql(`SELECT id, url, category FROM site WHERE proved IS NOT NULL AND misses < ? AND held IS NULL AND category IN (${takes.map(() => '?').join(',')})`, MISSES, ...takes)
+      .map((s) => ({ ...s, card: this.live(s.id) })).filter((s) => s.card)
+      .sort((a, b) => rank(a.id) - rank(b.id)).slice(0, 20)
+      .map(({ id, url, card }) => ({ id, title: card.title, text: card.text, link: card.link, image: card.image, by: new URL(url).hostname }));
+  }
+
+  picture({ id }) {
+    const row = this.one('SELECT type, bytes FROM image WHERE id = ?', id);
+    if (!row) return null;
+    let s = '';
+    for (const b of new Uint8Array(row.bytes)) s += String.fromCharCode(b);
+    return { type: row.type, base64: btoa(s) };
+  }
+
+  remove({ id, owner }) {
+    if (!this.one('SELECT 1 x FROM site WHERE id = ? AND owner = ?', id, owner)) return null;
+    for (const t of ['card', 'look', 'report']) this.sql(`DELETE FROM ${t} WHERE site = ?`, id);
+    this.sql('DELETE FROM site WHERE id = ?', id);
+    this.dropImages();
+    return { ok: true };
+  }
+  /** Everything about a person: their sites, and the reports they sent. */
+  forget({ owner }) {
+    for (const s of this.sql('SELECT id FROM site WHERE owner = ?', owner)) this.remove({ id: s.id, owner });
+    this.sql('DELETE FROM report WHERE by = ?', owner);
+    return { ok: true };
+  }
+}

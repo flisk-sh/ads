@@ -1,0 +1,43 @@
+import worker from '../src/index.js';
+import { fliskSession } from '../src/flisk-session.js';
+import { memoryExchange } from '../scripts/memory.mjs';
+
+export const ORIGIN = 'https://ads.flisk.si';
+export const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
+export const DAY = 24 * 3600_000;
+
+// The whole site on a pretend clock. `pages` are the partners' pages: address -> html, or a function that answers.
+export function site() {
+  const clock = { t: Date.UTC(2026, 11, 25) };
+  const pages = {}, opened = [];
+  const fetchPage = async (url) => { opened.push(String(url)); const p = pages[url]; return typeof p === 'function' ? p() : p === undefined ? new Response('gone', { status: 404 }) : new Response(p, { headers: { 'content-type': 'text/html' } }); };
+  const { object, storage, binding } = memoryExchange({ fetch: fetchPage, now: () => clock.t });
+  const env = { PUBLIC_ORIGIN: ORIGIN, REVIEWERS: '1', EXCHANGE: binding };
+  const auth = fliskSession({ slug: 'ads' });
+  const cookieFor = async (id, login = `user${id}`) => (await auth.cookie({ ...env, SESSION_SECRET: await key() }, { login, id })).split(';')[0];
+  // The Worker keeps the key it saw first, so all sites of one test run share it.
+  const key = async () => { object.store.sql('INSERT OR REPLACE INTO setting (name, value) VALUES (?, ?)', 'session', 'k'.repeat(64)); return 'k'.repeat(64); };
+  const send = async (path, { as, form, origin = ORIGIN, method } = {}) => {
+    await key();
+    const headers = { ...(as && { cookie: await cookieFor(as) }), ...(form && origin && { origin }) };
+    let body;
+    if (form) { body = new FormData(); for (const [k, v] of Object.entries(form)) body.set(k, v instanceof Uint8Array ? new File([v], 'p') : v); }
+    return worker.fetch(new Request(ORIGIN + path, { method: method ?? (form ? 'POST' : 'GET'), headers, body }), env, {});
+  };
+  const addSite = async (as, url = 'https://game.example.com/', category = 'games') => (await send('/sites', { as, form: { url, category } })).headers.get('location')?.split('/').pop();
+  const card = (over = {}) => ({ title: 'Koi Pond', text: 'A quiet village to walk in', link: 'https://game.example.com/play', image: PNG, ...over });
+  const row = (id) => object.store.one('SELECT * FROM site WHERE id = ?', id);
+  const place = async (name = 'games-list') => (await (await send(`/api/place/${name}`)).json()).cards;
+  const snippet = (id) => `<main><a href="https://learn.flisk.si/courses/node-react?utm_source=x&amp;utm_medium=partner&amp;utm_campaign=${row(id).code}">course</a></main>`;
+  const yes = (more = {}) => { const c = object.store.waiting()[0]; return send('/review', { as: 1, form: { card: String(c.id), answer: 'yes', category: c.category, ...more } }); };
+  // A partner who is live.
+  const live = async (as = 2, url, category) => {
+    const id = await addSite(as, url, category);
+    await send(`/sites/${id}/card`, { as, form: card({ link: row(id).url }) });
+    pages[row(id).url] = snippet(id);
+    await send(`/sites/${id}/check`, { as, form: {} });
+    await yes();
+    return id;
+  };
+  return { send, addSite, card, row, place, snippet, yes, live, pages, opened, clock, object, storage };
+}

@@ -40,5 +40,5 @@ jobs:
       - name: Test
         run: |
           if [ -f package.json ]; then
-            bun test || true
+            bun test
           fi

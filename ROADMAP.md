@@ -51,11 +51,11 @@ Same "Sponsored" card and the same edge endpoint as ranker and grow, one placeme
 
 ## First: the ad exchange
 
-This comes before everything else on this page. A partner shows our card, we show theirs, and nobody pays. Google, Meta and X are not used. The build order with its ICE scores is in [ADR 1](docs/adr/0001-one-home-for-ads-media-buying-and-affiliates.md), and waits for the owner's yes.
+This comes before everything else on this page. A partner shows our card, we show theirs, and nobody pays. Google, Meta and X are not used. The build order with its ICE scores is in [ADR 1](docs/adr/0001-one-home-for-ads-media-buying-and-affiliates.md). The owner said yes to steps 1 to 4.
 
 - [ ] Places on Flisk Games and Flisk Videos ([ADR 2](docs/adr/0002-places-on-games-and-videos-first.md)).
-- [ ] A platform that partners use themselves, without email ([ADR 4](docs/adr/0004-an-exchange-that-partners-run-themselves.md)).
-- [ ] Categories, and what we refuse ([ADR 7](docs/adr/0007-categories-and-what-we-refuse.md)).
+- [x] A platform that partners use themselves, without email ([ADR 4](docs/adr/0004-an-exchange-that-partners-run-themselves.md)).
+- [x] Categories, and what we refuse ([ADR 7](docs/adr/0007-categories-and-what-we-refuse.md)).
 - [ ] Links with a campaign code, and results from Learn ([ADR 3](docs/adr/0003-measure-a-campaign-not-a-person.md)).
 - [ ] Growth in steps, with a gate after each ([ADR 6](docs/adr/0006-from-a-hundred-visitors-to-thousands.md)).
 - [ ] Later: affiliates, without payouts ([ADR 5](docs/adr/0005-affiliates-wait.md)).

@@ -1,0 +1,31 @@
+name = "flisk-ads"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+routes = [{ pattern = "ads.flisk.si", custom_domain = true }]
+
+# Static files are answered by Cloudflare itself and do not count as Worker requests. The picture in a partner's snippet is one of them.
+[assets]
+directory = "./public"
+
+# Everything the exchange keeps, in one object: all 10 D1 databases of the free plan are used (docs/adr/0001).
+[[durable_objects.bindings]]
+name = "EXCHANGE"
+class_name = "Exchange"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Exchange"]
+
+# No secrets. The key that signs the session cookie is made by the object the first time it is needed and never leaves the Worker.
+[vars]
+PUBLIC_ORIGIN = "https://ads.flisk.si"
+# The public half of login.flisk.si's signing key (https://login.flisk.si/key). Not a secret.
+LOGIN_PUBLIC_KEY = "g_3cGlqaMDf4mM4Bgfv8EO6js7yW_bcSW7cOUpSwLc0"
+# GitHub numbers, comma separated, of the people who say yes or no to a new card.
+REVIEWERS = "24225497"
+
+# Stored logs: errors and console lines, not a record of every request (invocation_logs).
+[observability.logs]
+enabled = true
+invocation_logs = false

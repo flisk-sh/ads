@@ -1,7 +1,26 @@
 # ads
 
-UI for managing ads on https://ads.flisk.si: create a campaign, pick where it shows (Flisk Games and Flisk Videos first), see what it brought.
+An ad exchange at https://ads.flisk.si. A partner puts our card on their site, and their card shows on [Flisk Games](https://games.flisk.si) and [Flisk Videos](https://videos.flisk.si). No money and no tracking.
 
-See [ROADMAP.md](ROADMAP.md).
+## How it works
 
-Status: nothing is built yet. The plan is an ad exchange: partners show our card and we show theirs. It is in [docs/adr](docs/adr); start with [ADR 1](docs/adr/0001-one-home-for-ads-media-buying-and-affiliates.md).
+1. A partner signs in with GitHub, adds a site and makes a card.
+2. They paste one piece of plain HTML into their page and press Check.
+3. The owner says yes or no at `/review`.
+4. The card is live while ours is on their page. We look once a day; missing two days in a row stops it.
+
+Why it is built this way: [docs/adr](docs/adr), from [ADR 1](docs/adr/0001-one-home-for-ads-media-buying-and-affiliates.md). What comes next: [ROADMAP.md](ROADMAP.md).
+
+## Cards for a Flisk site
+
+`GET https://ads.flisk.si/api/place/<place>` answers with `cards` (partners, up to 20) and `own` (ours, for when there is none). It is the same for every visitor and may be kept for an hour. Places and their categories are in [src/places.js](src/places.js).
+
+## Work on it
+
+```sh
+bun scripts/dev.mjs   # http://localhost:8817, sign in at /dev-login?as=ada&id=1
+bun test
+bun run check         # builds the Worker without sending it
+```
+
+One Cloudflare Worker with one Durable Object (SQLite), and no dependencies. A push to `main` deploys it. The GitHub numbers of the people who may say yes are in `REVIEWERS` in [wrangler.toml](wrangler.toml).

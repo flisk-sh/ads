@@ -1,6 +1,6 @@
 # 0004. An exchange that partners run themselves
 
-Status: Proposed (2026-12-25).
+Status: Accepted by the owner (2026-12-25).
 
 ## In short
 
@@ -34,7 +34,7 @@ Every live card gets **the same share**. It does not matter how many visitors a 
 
 ### 3. The daily check
 
-- A Durable Object alarm opens each partner's page once a day, at most 40 in one run, because the free plan allows [50 outgoing requests](https://developers.cloudflare.com/workers/platform/limits/) for each run.
+- A Durable Object alarm opens each partner's page once a day, at most 12 in one run, because the free plan allows [50 outgoing requests](https://developers.cloudflare.com/workers/platform/limits/) for each run and one look can need four. When more are due, the next run starts a minute later. After 30 days without our card we stop looking until the partner presses Check.
 - The snippet must be in the HTML that the server sends, and must be visible: not in a comment and not with `hidden`. We cannot find every trick. A person can report a site.
 - Missing once: the partner's page says so. Missing two days in a row: their card stops. It starts again by itself when the snippet is back.
 - **Safety:** only `https`, only a normal host name, never an IP address. At most three redirects, each checked again. 1 MB and 10 seconds at most.
@@ -52,9 +52,9 @@ Every live card gets **the same share**. It does not matter how many visitors a 
 | --- | --- |
 | GitHub name and number of the partner | Until they delete their account here |
 | Site, category, card, and the results of the last 30 checks | Until they delete the site |
-| Who said yes or no, when and why | 12 months |
+| Who said yes or no, when and why | Until they delete the site |
 
-"Delete my site" stops the card at once. A privacy page says all this before the first partner can sign in.
+"Delete my site" removes the card from ads.flisk.si at once, and from our sites within about two hours, because they keep the answer. A privacy page says all this before the first partner can sign in.
 
 ## Options
 

@@ -1,0 +1,7 @@
+/*
+  x-content-type-options: nosniff
+  strict-transport-security: max-age=31536000; includeSubDomains
+  referrer-policy: strict-origin-when-cross-origin
+/course.png
+  cross-origin-resource-policy: cross-origin
+  cache-control: public, max-age=86400

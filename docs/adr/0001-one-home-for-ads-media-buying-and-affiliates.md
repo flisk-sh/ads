@@ -1,6 +1,6 @@
 # 0001. One repository, and the exchange comes first
 
-Status: Proposed (2026-12-25). The owner has decided the direction: partners show our ads and we show theirs, on a platform and without email, starting on Flisk Games and Flisk Videos. Nothing is bought.
+Status: Accepted by the owner (2026-12-25), build steps 1 to 4. Steps 5 to 8 are proposals. The direction: partners show our ads and we show theirs, on a platform and without email, starting on Flisk Games and Flisk Videos. Nothing is bought.
 
 ## In short
 
@@ -44,7 +44,7 @@ flowchart LR
 2. **Nothing here can spend.** No card, no payment code, no payout.
 3. **This repository is public.** Nothing about a partner that they did not put on their public card goes into a file, an issue or a pull request.
 
-## Build order, for the owner to review
+## Build order
 
 ICE = Impact x Confidence x Ease, each from 1 to 10, as on the [Learn roadmap](https://github.com/flisk-sh/learn/blob/main/docs/roadmap.md). The scores are estimates. Steps 1 to 4 are the smallest thing that works.
 

@@ -43,6 +43,7 @@ Every live card gets **the same share**. It does not matter how many visitors a 
 
 - A new card, and any change of its words, picture or link, waits for the owner. The old version stays until then.
 - The owner sees the card, the site and what the automatic check found, and presses Yes or No with a reason.
+- **The owner is told** (proposed 2026-12-25). `/api/todo` gives two numbers: cards that wait and have our card on their page, and cards that were reported. A GitHub Action reads them every three hours, opens one issue in this repository for the owner, and closes it when nothing waits. GitHub sends the notice. The issue is public, so it never names a partner.
 - Every card has a "Report" link. A reported card stays up until a person looks, except when three different signed-in people report it.
 - One person can have 3 sites and one card for each.
 
@@ -64,10 +65,12 @@ Every live card gets **the same share**. It does not matter how many visitors a 
 | Points: one view given is one view earned | Fair by size | Each view costs a request, and false views are easy to make |
 | One click for one click | Fair by result | Invites false clicks, and arguments |
 | A script on the partner's site that changes our card | We can change the card at any time | Partners must trust our code on their page. Look again when partners ask |
+| Tell the owner by a GitHub issue (chosen) | Free, and no new service or address | Up to three hours late, more when GitHub is busy. Everybody can see how many wait |
+| Tell the owner by email from the Worker | At once | Needs a mail service and an address to keep |
 | Accept cards without a person | Nobody waits | One bad picture on Games is one too many |
 
 ## Consequences
 
-- The owner has a small job: look at new cards. When nobody does it, partners wait and leave.
+- The owner has a small job: look at new cards. When nobody does it, partners wait and leave, so the owner is told.
 - A page that is built only in the browser fails the check, because we read the HTML from the server. The page says so and shows where the snippet can go, such as `index.html`.
 - Partners without a GitHub account cannot join yet.

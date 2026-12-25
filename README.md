@@ -6,7 +6,7 @@ An ad exchange at https://ads.flisk.si. A partner puts our card on their site, a
 
 1. A partner signs in with GitHub, adds a site and makes a card.
 2. They paste one piece of plain HTML into their page and press Check.
-3. The owner says yes or no at `/review`.
+3. The owner says yes or no at `/review`. An issue here tells them when something waits ([tell-owner.yml](.github/workflows/tell-owner.yml)).
 4. The card is live while ours is on their page. We look once a day; missing two days in a row stops it.
 
 Why it is built this way: [docs/adr](docs/adr), from [ADR 1](docs/adr/0001-one-home-for-ads-media-buying-and-affiliates.md). What comes next: [ROADMAP.md](ROADMAP.md).

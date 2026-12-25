@@ -1,6 +1,6 @@
 # 0003. Measure a campaign, not a person
 
-Status: Proposed (2026-12-25). Only part 1, the link, is in use: we count visits as totals and keep nothing about a visitor. Parts 2 and 3 are not built. Part 3 needs an ADR in flisk-sh/connectors first, because one service calls another. Needs the owner's answer on the legal question below.
+Status: Proposed (2026-12-25). Only part 1, the link, is in use: we count visits as totals and keep nothing about a visitor. **Parts 2 and 3 wait**, see "When to look again". Part 3 also needs an ADR in flisk-sh/connectors first, because one service calls another.
 
 ## In short
 
@@ -52,6 +52,14 @@ Until part 3 is built, the first two are enough to start, with a table that a pe
 ## The legal question
 
 The European data protection board says that tracking links, and it names affiliate marketing, fall under the cookie rule, Article 5(3) ([Guidelines 2/2023](https://edpb.europa.eu/system/files/2024-10/edpb_guidelines_202302_technical_scope_art_53_eprivacydirective_v2_en_0.pdf), paragraphs 49 to 51). Our code names a place and not a person. That lowers the risk but may not remove the need for consent, above all for keeping the code in `sessionStorage`. This is our reading and not legal advice. Before part 2 goes live for visitors from the EU, somebody qualified must answer it. [Learn's privacy page](https://github.com/flisk-sh/learn/blob/main/PRIVACY.md) must change in the same pull request.
+
+## When to look again
+
+Parts 2 and 3 compare partners by their results. That is worth building when three partners are live and 500 visits have come through their links. Until then:
+
+- Learn keeps no code in `sessionStorage` and saves none with an account, so this plan stores nothing on a visitor's device.
+- The totals in Analytics answer the first question: does anybody come at all?
+- The legal question has no deadline. It must be answered before part 2 is built, by somebody qualified, and the owner decides whom to ask.
 
 ## Options
 

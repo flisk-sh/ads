@@ -6,7 +6,7 @@ import { checkPage } from './check.js';
 const DAY = 24 * 3600_000;
 // The free plan allows 50 outgoing requests in one run, and one look can need 4 of them (three redirects).
 const IN_ONE_RUN = 12;
-const METHODS = new Set(['secret', 'addSite', 'mine', 'sitesOf', 'saveCard', 'waiting', 'running', 'decide', 'hold', 'report', 'cards', 'picture', 'remove', 'forget']);
+const METHODS = new Set(['secret', 'addSite', 'mine', 'sitesOf', 'saveCard', 'waiting', 'todo', 'running', 'decide', 'hold', 'report', 'cards', 'picture', 'remove', 'forget']);
 
 export class Exchange {
   constructor(state, env, deps = {}) {

@@ -110,6 +110,13 @@ export class Store {
     return this.sql(`SELECT card.*, site.url, site.category, site.login, site.proved, site.misses, site.held FROM card JOIN site ON site.id = card.site
       WHERE card.state = 'waiting' ORDER BY (site.proved IS NULL), card.id LIMIT 50`);
   }
+  /** How much waits for the owner. Numbers only: this answer is public. A card counts once its partner has put ours up. */
+  todo() {
+    return {
+      cards: this.one("SELECT count(*) n FROM card JOIN site ON site.id = card.site WHERE card.state = 'waiting' AND site.proved IS NOT NULL").n,
+      reported: this.one('SELECT count(DISTINCT site) n FROM report').n,
+    };
+  }
   running() {
     return this.sql("SELECT id, url, category, login, misses, held FROM site WHERE proved IS NOT NULL ORDER BY (held IS NULL), created DESC LIMIT 200")
       .map((s) => ({ ...s, card: this.live(s.id), reports: this.sql('SELECT reason, at FROM report WHERE site = ?', s.id) })).filter((s) => s.card);

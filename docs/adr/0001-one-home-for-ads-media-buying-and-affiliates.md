@@ -1,6 +1,6 @@
 # 0001. One repository, and the exchange comes first
 
-Status: Accepted by the owner (2026-12-25), build steps 1 to 4. Steps 5 to 8 are proposals. The direction: partners show our ads and we show theirs, on a platform and without email, starting on Flisk Games and Flisk Videos. Nothing is bought.
+Status: Accepted by the owner (2026-12-25), build steps 1 to 4, which are live. Step 5 is live too. The rest of the list, scored again the same day, is a proposal. The direction: partners show our ads and we show theirs, on a platform and without email, starting on Flisk Games and Flisk Videos. Nothing is bought.
 
 ## In short
 
@@ -46,20 +46,32 @@ flowchart LR
 
 ## Build order
 
-ICE = Impact x Confidence x Ease, each from 1 to 10, as on the [Learn roadmap](https://github.com/flisk-sh/learn/blob/main/docs/roadmap.md). The scores are estimates. Steps 1 to 4 are the smallest thing that works.
+ICE = Impact x Confidence x Ease, each from 1 to 10, as on the [Learn roadmap](https://github.com/flisk-sh/learn/blob/main/docs/roadmap.md). The scores are estimates.
 
-| Step | What | I | C | E | ICE | Done when |
+**Live since 2026-12-25**
+
+| Step | What | ICE | Done when | Is it? |
+| --- | --- | --- | --- | --- |
+| 1 | A card for the course on Games and Videos | 448 | A visit from it is seen in Analytics | The cards show. The visit is step 11 |
+| 2 | Sign in, add a site, make a card, copy the snippet | 315 | One game author does it without help | No partner yet: step 10 |
+| 3 | The daily check that our card is on the partner's page | 384 | Taking the snippet off stops the card | In tests. No partner yet |
+| 4 | The owner says yes or no to a new card | 504 | No card shows without a yes | Yes |
+| 5 | "Is this your game?" on each game's page | 336 | Three authors have joined | Nobody yet |
+
+**Next, best first.** There is no partner yet, so what only helps partners we already have scores low.
+
+| Step | What | I | C | E | ICE | Now or later |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | A card for the course on Games and Videos, served by ads.flisk.si | 7 | 8 | 8 | 448 | The card shows on both sites, and a visit from it is seen in Analytics |
-| 2 | Sign in, add a site, make a card, copy the snippet | 9 | 7 | 5 | 315 | One game author does it without help |
-| 3 | The daily check that our card is on the partner's page | 8 | 8 | 6 | 384 | Taking the snippet off stops the partner's card within a day |
-| 4 | A list where the owner says yes or no to a new card | 8 | 9 | 7 | 504 | No card shows without a yes |
-| 5 | An invitation on each game's page: "Is this your game? Get it shown" | 7 | 6 | 8 | 336 | Three authors have joined |
-| 6 | Numbers for the partner: visits sent and clicks received | 6 | 6 | 5 | 180 | A partner sees both on their page |
-| 7 | More Flisk sites: tools, ranker, readme, grow | 6 | 6 | 6 | 216 | Each has a place and its categories |
-| 8 | Affiliate links and a class page | 5 | 5 | 6 | 150 | See 0005 |
+| 9 | Tell the owner when a card or a report waits ([0004](0004-an-exchange-that-partners-run-themselves.md), part 4) | 8 | 8 | 8 | 512 | Now. Without it the first partner waits for a yes that nobody knows about |
+| 10 | One real page outside Flisk goes through all steps, on the live site | 8 | 7 | 8 | 448 | Now. It needs a person with a GitHub account and a page |
+| 11 | Read in Analytics how many visits our own card brings to the course | 7 | 7 | 9 | 441 | Now. The first gate of [0006](0006-from-a-hundred-visitors-to-thousands.md) needs it |
+| 12 | The same path as a test, in Cloudflare's own runtime and a browser, on each pull request | 6 | 8 | 6 | 288 | After step 10, which shows what the test must cover |
+| 7 | More Flisk sites: tools, ranker, readme, grow | 6 | 6 | 6 | 216 | After step 11: it says if a card is worth a place |
+| 6 | Numbers for the partner | 3 | 6 | 5 | 90 | Later: at three partners. Was 180 |
+| 8 | Affiliate links and a class page | 3 | 4 | 6 | 72 | Later: when [0005](0005-affiliates-wait.md) says so. Was 150 |
+| 13 | Follow a code from the visit to the certificate ([0003](0003-measure-a-campaign-not-a-person.md), parts 2 and 3) | 3 | 4 | 3 | 36 | Not now: too few visits to compare, and the consent question is open |
 
-The steps are in the order they can be built. Steps 2, 3 and 4 go live together: without the check there is no exchange, and without the list anybody could put anything on our sites.
+On 2026-12-25 the whole path was walked on a computer, in Cloudflare's runtime with a pretend partner page: sign in, card, paste, check, yes, and the card in the answer for Games. What is still unproven is the live site with a page that somebody else hosts.
 
 ## Options
 

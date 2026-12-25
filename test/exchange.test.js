@@ -147,6 +147,22 @@ describe('who may do what', () => {
   });
 });
 
+test('the owner can be told how much waits, in two numbers that say nothing about a partner', async () => {
+  const s = site();
+  const todo = async () => (await s.send('/api/todo')).json();
+  const id = await s.addSite(2);
+  await s.send(`/sites/${id}/card`, { as: 2, form: s.card() });
+  expect(await todo()).toEqual({ cards: 0, reported: 0 }); // the partner is not ready yet
+  s.pages['https://game.example.com/'] = s.snippet(id);
+  await s.send(`/sites/${id}/check`, { as: 2, form: {} });
+  expect(await todo()).toEqual({ cards: 1, reported: 0 });
+  await s.yes();
+  for (const as of [5, 6]) await s.send('/report', { as, form: { site: id, reason: 'Bad' } });
+  expect(await todo()).toEqual({ cards: 0, reported: 1 });
+  await s.send('/review/hold', { as: 1, form: { site: id } });
+  expect(await todo()).toEqual({ cards: 0, reported: 0 });
+});
+
 test('deleting leaves nothing behind', async () => {
   const s = site();
   const id = await s.live();

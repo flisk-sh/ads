@@ -1,5 +1,6 @@
 // ads.flisk.si: an ad exchange. Partners show our card, we show theirs (docs/adr/0004).
 //   GET  /api/place/<place>   the cards for a place on a Flisk site; the same answer for everybody
+//   GET  /api/todo             how many cards and reports wait for the owner, as two numbers
 //   GET  /i/<id>              a partner's picture
 //   GET  /  /rules  /privacy  /sites/<id>  /review  /report?card=<id>    pages
 //   POST /sites  /sites/<id>/card|check|delete  /review  /review/hold  /report  /forget    forms, only from our own pages
@@ -98,6 +99,7 @@ export async function handle(request, env, ctx) {
     if (path === '/healthz') return new Response('ok');
     const place = path.startsWith('/api/place/') ? path.slice(11) : null;
     if (place !== null) return Object.hasOwn(PLACES, place) ? cached(request, ctx, () => placeAnswer(place, env, call)) : Response.json({ error: 'No such place.' }, { status: 404 });
+    if (path === '/api/todo') return cached(request, ctx, async () => Response.json(await call('todo'), { headers: { 'cache-control': 'public, max-age=300' } }));
     const img = /^\/i\/([a-f0-9]{32})$/.exec(path);
     if (img) return cached(request, ctx, () => image(img[1], call));
   }

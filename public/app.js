@@ -2,9 +2,16 @@
 // Without this file the form still works, with a picture of at most 100 KB.
 const form = document.querySelector('[data-card]');
 if (form) {
-  const box = document.querySelector('[data-preview]');
-  const show = (sel, name, empty) => { box.querySelector(sel).textContent = form.elements[name].value || empty; };
-  const words = () => { show('b', 'title', 'Your title'); show('p', 'text', 'Your text'); };
+  form.classList.add('js'); // the file field becomes a place to drop a picture
+  const each = (name, fn) => document.querySelectorAll(`[data-p=${name}]`).forEach(fn);
+  const show = (name, empty) => {
+    const field = form.elements[name];
+    each(name, (el) => { el.textContent = field.value || empty; });
+    form.querySelector(`[data-left=${name}]`).textContent = `${[...field.value].length}/${field.maxLength}`;
+  };
+  const words = () => { show('title', 'Your title'); show('text', 'Your text'); };
+  const drop = form.querySelector('.drop');
+  for (const [type, on] of [['dragover', true], ['dragleave', false], ['drop', false]]) drop.addEventListener(type, () => drop.classList.toggle('over', on));
   form.addEventListener('input', words);
   addEventListener('pageshow', words); // the browser may have put back what was typed
   form.elements.image.addEventListener('change', async (e) => {
@@ -23,7 +30,9 @@ if (form) {
       const files = new DataTransfer();
       files.items.add(new File([small], 'card.jpg', { type: 'image/jpeg' }));
       input.files = files.files;
-      box.querySelector('img').src = URL.createObjectURL(small);
+      const url = URL.createObjectURL(small);
+      each('image', (el) => { el.src = url; });
+      form.querySelector('[data-file]').textContent = `${file.name} is ready. Drop another to change it.`;
       input.setCustomValidity('');
     } catch {
       input.setCustomValidity('This file is not a picture that your browser can open.');
@@ -61,13 +70,26 @@ if (picker) {
     const box = boxes.find((b) => b.value === chip.dataset.pick);
     if (box && (box.checked || !box.disabled)) { box.checked = !box.checked; box.closest('details').open = true; refresh(); }
   });
+  const find = picker.querySelector('[data-find]');
+  find.hidden = false;
+  find.addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); }); // it looks, it does not save
+  find.addEventListener('input', () => {
+    const want = find.value.trim().toLowerCase();
+    for (const d of picker.querySelectorAll('.dive details')) {
+      const group = d.querySelector('summary span').textContent.toLowerCase().includes(want);
+      let hits = 0;
+      for (const t of d.querySelectorAll('.topic')) { t.hidden = !group && !t.querySelector('span').textContent.toLowerCase().includes(want); hits += !t.hidden; }
+      d.hidden = !hits;
+      d.open = want ? hits > 0 : !!d.querySelector('input:checked');
+    }
+  });
   addEventListener('pageshow', refresh);
   refresh();
 }
 
 // Forms send themselves without leaving the page, so a no from us or a press on Check never throws away what somebody typed.
 // data-stay: go on when it worked, or say here what is wrong. data-stay="here": stay also when it worked, and renew the parts that changed.
-const unsaved = (f) => !!f && [...f.elements].some((e) => (e.type === 'file' ? e.files.length > 0 : e.type === 'checkbox' ? e.checked !== e.defaultChecked : 'defaultValue' in e && e.value !== e.defaultValue));
+const unsaved = (f) => !!f && [...f.elements].some((e) => e.name && (e.type === 'file' ? e.files.length > 0 : e.type === 'checkbox' ? e.checked !== e.defaultChecked : 'defaultValue' in e && e.value !== e.defaultValue));
 // Leaving with an unsaved card asks first. Not after a press on a button that is meant to leave, such as Delete site.
 let leaving = false;
 addEventListener('beforeunload', (e) => { if (!leaving && unsaved(document.querySelector('[data-card]'))) e.preventDefault(); });

@@ -19,7 +19,9 @@ export function publicHost(host) {
 /** An https address on a public host, without a port, a user name or a #part. */
 export function address(value, what = 'The address') {
   let u;
-  try { u = new URL(String(value ?? '').trim()); } catch { return no(`${what} must start with https://`); }
+  const typed = String(value ?? '').trim();
+  // People paste an address without https://. Anything else before a colon (http, javascript, a port) is still refused below.
+  try { u = new URL(typed && !/^[a-z][a-z0-9+.-]*:/i.test(typed) ? `https://${typed}` : typed); } catch { return no(`${what} must start with https://`); }
   if (u.protocol !== 'https:') no(`${what} must start with https://`);
   if (u.username || u.password || u.port || !publicHost(u.hostname)) no(`${what} must be a public web address.`);
   if (u.href.length > 500) no(`${what} is too long.`);
@@ -48,10 +50,14 @@ export function words(value, max, what) {
   return s;
 }
 
+/** With and without www is one site. */
+export const plainHost = (url) => new URL(url).hostname.replace(/^www\./, '');
+export const sameSite = (a, b) => plainHost(a) === plainHost(b) && new URL(a).pathname === new URL(b).pathname && new URL(a).search === new URL(b).search;
+
 /** The link of a card goes to the partner's own site. */
 export function cardLink(value, siteUrl) {
   const u = address(value, 'The link');
-  if (u.hostname !== new URL(siteUrl).hostname) no(`The link must go to ${new URL(siteUrl).hostname}, the site you added.`);
+  if (plainHost(u.href) !== plainHost(siteUrl)) no(`The link must go to ${new URL(siteUrl).hostname}, the site you added.`);
   return u.href;
 }
 

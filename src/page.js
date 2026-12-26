@@ -45,6 +45,8 @@ const STATES = {
 export function stateOf(s) {
   if (s.held) return 'held';
   if (!s.last) return 'card';
+  // A no comes first: with a card that is refused, nobody should have to put ours up to hear it.
+  if (s.last.state === 'no' && !s.live) return 'no';
   if (!s.proved) return 'snippet';
   if (s.misses >= MISSES && s.live) return 'stopped';
   if (s.live) return placesFor(s.category).length ? 'live' : 'category';
@@ -54,9 +56,9 @@ const badge = (s) => { const [text, kind] = STATES[stateOf(s)]; return `<span cl
 
 export const mySites = (sites) => `<h1>My sites</h1>${sites.map((s) => `<a class="row" href="/sites/${s.id}"><b>${esc(host(s.url))}</b><span>${CATEGORIES[s.category]}</span>${badge(s)}</a>`).join('') || '<p>You have no site here yet. Add the first one.</p>'}
 ${sites.length < LIMITS.sites ? `<section class="box"><h2>Add a site</h2><form method="post" action="/sites" data-stay>
-${field('The page that will show our card', '<input name="url" type="url" required placeholder="https://your-site.com/" maxlength="500">', 'Your home page is the best one. We open this page to check. An app on Ship is fine too: use its address that ends in .app.flisk.si.')}
-${field('What it is about', `<select name="category" required><option value="">Choose</option>${options()}</select>`)}
-<button class="btn">Add site</button></form></section>` : ''}
+${field('The page that will show our card', '<input name="url" type="text" inputmode="url" autocapitalize="none" autocomplete="url" spellcheck="false" required placeholder="https://your-site.com/" maxlength="500">', 'Your home page is the best one. We open this page to check. An app on Ship is fine too: use its address that ends in .app.flisk.si.')}
+${field('What it is about', `<select name="category" required><option value="">Choose</option>${options()}</select>`, 'It decides where your card can show: <a href="/rules">see the table</a>. "Something else" shows nowhere until we find a place for it.')}
+<button class="btn">Add site</button></form></section>` : `<p>You have ${LIMITS.sites} sites, the most one person can have. Delete one to add another.</p>`}
 <section class="box quiet"><h2>Leave</h2><p>Deletes your sites, your cards and the reports you sent.</p><form method="post" action="/forget"><label class="check"><input type="checkbox" name="sure" value="yes" required> Yes, delete everything about me here</label><button class="btn plain">Delete everything</button></form></section>`;
 
 export const snippet = (site) => {
@@ -76,7 +78,7 @@ const keywordList = (c) => { const ids = JSON.parse(c?.topics || '[]'); return i
 const usesKeywords = (category) => Object.entries(PLACES).filter(([, p]) => p.keywords && (!category || p.takes.includes(category)));
 export function keywordsToday(category) {
   if (!usesKeywords().length) return '<b>No site uses keywords yet.</b> You can pick them now and we keep them with your card, but today they do not change where or how often it shows. Flisk Videos comes first.';
-  if (category && !usesKeywords(category).length) return `<b>Keywords do nothing for your card today.</b> They work on ${usesKeywords().map(([, p]) => p.site).join(' and ')}, which does not show your category.`;
+  if (category && !usesKeywords(category).length) return `<b>Keywords do nothing for your card today.</b> They work on ${usesKeywords().map(([, p]) => p.site).join(' and ')}, and those do not show your category.`;
   const words = {
     'games-list': '<b>On Flisk Games</b> your card can also show in the list of a kind you pick, for example Racing. Only cards with that keyword show there.',
     'videos-home': '<b>On Flisk Videos</b> the home page has a film of the day. When cards have a subject of that film as a keyword, one of those cards shows that day. When none has, every card has the same chance.',
@@ -104,6 +106,7 @@ export function picker(site, chosen, trends) {
     : trends?.state === 'old' ? 'The numbers from Flisk Trends are too old, so we show none. You can still pick keywords.'
       : 'We have no numbers from Flisk Trends right now. You can still pick keywords.';
   return `<fieldset class="picker" data-picker data-most="${MOST}"><legend>Keywords <small>up to ${MOST}, optional</small></legend>
+<details class="all"><summary><span>Choose keywords</span><small data-total>${chosen.length ? chosen.map((id) => esc(label(id))).join(', ') : 'None picked'}</small></summary>
 <p class="hint">${keywordsToday(site.category)} A keyword is never about the visitor. A person looks at your keywords with your card.</p>
 ${rising.length ? `<p class="rising"><b>Up this week</b> ${rising.map(([id, n]) => `<button type="button" class="chip" data-pick="${esc(id)}">${esc(label(id))} <small>${n.people}</small></button>`).join('')}</p>` : ''}
 <div class="dive">${groupsFor(places).map((g) => {
@@ -111,7 +114,7 @@ ${rising.length ? `<p class="rising"><b>Up this week</b> ${rising.map(([id, n]) 
     return `<details${picked ? ' open' : ''} class="${g.place === 'games-list' ? 'play' : g.place === 'videos-home' ? 'watch' : 'both'}"><summary><span>${esc(g.label)}</span><small data-count>${picked ? `${picked} picked` : `${Object.keys(g.topics).length} ${Object.keys(g.topics).length === 1 ? 'topic' : 'topics'}`}</small></summary>
 <div class="topics">${Object.entries(g.topics).map(([id, name]) => `<label class="topic"><input type="checkbox" name="topic" value="${esc(id)}"${on.has(id) ? ' checked' : ''}><span>${esc(name)}</span>${line(id)}</label>`).join('')}</div></details>`;
   }).join('')}</div>
-<p class="hint" data-status>${status} A busy topic is a hint, not a promise of views.</p></fieldset>`;
+<p class="hint" data-status>${status} A busy topic is a hint, not a promise of views.</p></details></fieldset>`;
 }
 
 export function sitePage(s, trends) {
@@ -121,14 +124,14 @@ export function sitePage(s, trends) {
     live: `Your card shows on ${new Intl.ListFormat('en-GB').format(placesFor(s.category))} while our card is on your page.${c?.state === 'waiting' ? ' Your change is waiting for a person. The card that was accepted shows until then.' : ''}${c?.state === 'no' ? ` Your last change was not accepted: ${c.reason}` : ''}`,
     waiting: 'You are done. A person looks at every new card. You see the answer here.',
     no: `${c?.reason ?? ''} Change the card and save it, and we look again.`,
-    card: 'Start with step 1.', snippet: 'Your card is saved. Now step 2.', held: s.held,
+    card: 'Start with step 1.', snippet: 'Your card is saved. Now step 2.', held: `We stopped your card: ${s.held} Put it right, then change your card and save it, and a person looks again.`,
     stopped: 'Put our card back and press Check. Yours starts again at once.', category: 'A person will move your site to a category that has a place, or tell you why not.',
   }[state];
   return `<p><a href="/">My sites</a></p><div data-part="state"><h1>${esc(host(s.url))} ${badge(s)}</h1><p>${esc(says)}</p></div>
 <section class="box"><h2>1. Your card</h2><div class="two"><form method="post" action="/sites/${s.id}/card" enctype="multipart/form-data" data-card data-stay>
 ${field('Title', `<input name="title" required maxlength="${LIMITS.title}" value="${esc(c?.title)}">`, `Up to ${LIMITS.title} characters`)}
 ${field('Text', `<input name="text" required maxlength="${LIMITS.text}" value="${esc(c?.text)}">`, `Up to ${LIMITS.text} characters`)}
-${field('Link', `<input name="link" type="url" required maxlength="500" value="${esc(c?.link ?? s.url)}">`, `A page on ${esc(host(s.url))}`)}
+${field('Link', `<input name="link" type="text" inputmode="url" autocapitalize="none" spellcheck="false" required maxlength="500" value="${esc(c?.link ?? s.url)}">`, `A page on ${esc(host(s.url))}`)}
 ${field(c ? 'New picture' : 'Picture', `<input name="image" type="file" accept="image/png,image/jpeg,image/webp"${c ? '' : ' required'}>`, 'Wide, 16:9. We make it smaller for you. No moving pictures.')}
 ${picker(s, JSON.parse(c?.topics || '[]'), trends)}
 <button class="btn">${c ? 'Save changes' : 'Save card'}</button></form>
@@ -141,12 +144,14 @@ ${picker(s, JSON.parse(c?.topics || '[]'), trends)}
 <section class="box quiet"><h2>Delete this site</h2><p>Your card goes from our sites within about two hours. You can take our card off your page.</p><form method="post" action="/sites/${s.id}/delete"><label class="check"><input type="checkbox" name="sure" value="yes" required> Yes, delete ${esc(host(s.url))}</label><button class="btn plain">Delete site</button></form></section>`;
 }
 
+// The first button of a form is the one that Enter presses. In the form for a yes or a no it is switched off, so a reason and Enter never says yes.
 export const reviewPage = (waiting, running) => `<h1>Review</h1><p class="lead">Would you be happy for a child to see this card, and the site behind it? <a href="/rules">The rules</a></p>
 <h2>Waiting for you${count(waiting)}</h2>${waiting.map((c) => { const look = lookTwice(c.title, c.text, c.link); return `<section class="box"><div class="two"><div>${cardView({ ...c, image: picture(c), by: host(c.url) })}</div><div>
 <p><a href="${esc(c.link)}" target="_blank" rel="noopener noreferrer nofollow">${esc(c.link)}</a><br>by ${esc(c.login)}, ${day(c.created)}</p>
 <p>Keywords: ${keywordList(c) || 'none'}. A no stops the card with them.</p>
 <p>${c.proved ? '<b class="good">Our card is on their page</b>' : '<b>Our card is not on their page yet.</b> A yes counts from the day it is.'}</p>${look.length ? `<p><b class="bad">Look twice:</b> ${esc(look.join(', '))}</p>` : ''}
-<form method="post" action="/review"><input type="hidden" name="card" value="${c.id}">
+${c.held ? `<p><b class="bad">On hold:</b> ${esc(c.held)} A yes lets the card run again.</p>` : ''}
+<form method="post" action="/review"><button disabled hidden></button><input type="hidden" name="card" value="${c.id}">
 ${field('Category', `<select name="category">${options(c.category)}</select>`)}${field('Reason, for a no', `<input name="reason" maxlength="${LIMITS.reason}">`)}
 <button class="btn" name="answer" value="yes">Yes, show it</button> <button class="btn plain" name="answer" value="no">No</button></form></div></div></section>`; }).join('') || none('No card is waiting', 'When a partner sends a card, you say yes or no to it here.')}
 <h2>Running${count(running)}</h2>${running.map((s) => `<section class="box"><div class="two"><div>${cardView({ ...s.card, image: picture(s.card), by: host(s.url) })}</div><div><p>${CATEGORIES[s.category]}${keywordList(s.card) ? `, keywords: ${keywordList(s.card)}` : ''}, by ${esc(s.login)}${s.misses ? `, our card missing for ${s.misses} ${s.misses === 1 ? 'day' : 'days'}` : ''}</p>

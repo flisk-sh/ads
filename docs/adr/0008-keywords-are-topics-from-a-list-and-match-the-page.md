@@ -4,7 +4,7 @@ Status: Accepted (2026-12-26). The owner asked for keywords that follow Flisk Tr
 
 ## In short
 
-- A partner may give a card up to **3 keywords**. A keyword is a **topic from a fixed list** that Flisk Trends also uses (for example `kind:racing`, `about:sea`, `film:documentary`). Never free text, never a raw search.
+- A partner may give a card up to **3 keywords**. A keyword is a **topic from a fixed list** that Flisk Trends also uses (for example `kind:racing`, `about:sea`, `watch:space-moon`). Never free text, never a raw search.
 - A keyword says **which page** the card likes to sit on: the kind or subject of the game or film on screen. It never says anything about the visitor.
 - A keyword only **moves a card up** on a page that matches. It never keeps a card off any page, and never gives a card a place its category does not have.
 - Every version of a card, with its keywords, is still looked at by a person ([ADR 4](0004-an-exchange-that-partners-run-themselves.md), [ADR 7](0007-categories-and-what-we-refuse.md)).
@@ -21,7 +21,7 @@ Rules that stay as they are:
 
 ## Decision
 
-1. **What a keyword is.** An id from `src/topics.js`: a list we write, in this repository, that follows the topic ids of Trends and the labels of the games catalogue. Each topic belongs to one place (a kind of game is for `games-list`, a kind of film for `videos-home`); a subject such as `about:sea` fits both. The server accepts only ids that are in the list. Nothing a partner types ever becomes a keyword.
+1. **What a keyword is.** An id from `src/topics.js`: a list we write, in this repository, that follows the topic ids of Trends and the labels of the games catalogue. Each topic belongs to one place (a kind of game is for `games-list`, a subject of films for `videos-home`); a subject such as `about:sea` fits both. The server accepts only ids that are in the list. Nothing a partner types ever becomes a keyword.
 2. **Up to 3 per card.** Chosen on the card form, saved with the card, so a change waits for a person like any other change to the card. The card that was accepted keeps its keywords until then.
 3. **How it chooses where a card shows.** `GET /api/place/<place>` stays one cached answer for everybody. Flisk Games and Flisk Videos may add `?about=<topic id>` with the kind or subject of the game or film on screen. The Worker answers with the cards of that place, **matching cards first**, then the others, in the same daily order as today ([`cards()`](../../src/store.js)). An id that is not in the list is ignored, so the cache holds at most one answer per topic and place, which is a number we choose. The site picks the page's topic, not the visitor's: two people on the same game page see the same cards. If a site passes no topic, nothing changes from today.
 4. **No extra request.** The sites already ask once per place. The topic is a part of that address, not a second call. The cache key includes the topic.

@@ -11,7 +11,7 @@ const code = () => object.store.one('SELECT code FROM site ORDER BY created DESC
 const pretend = async () => new Response(`<a href="https://learn.flisk.si/courses/node-react?utm_campaign=${code()}">x</a>`, { headers: { 'content-type': 'text/html' } });
 const { object, binding } = memoryExchange({ fetch: process.env.LIVE ? undefined : pretend });
 // No Trends file is read from the internet here. SAMPLE_TRENDS=1 gives made-up numbers, to see how the picker looks with data.
-const sample = () => Response.json({ version: 1, updated: new Date().toISOString(), topics: [{ id: 'kind:racing', people: 12, before: 9 }, { id: 'kind:puzzle', people: 8, before: 8 }, { id: 'kind:tower-defence', people: 7, before: 5 }, { id: 'kind:flying', people: 6, before: 11 }, { id: 'about:sea', people: 5, before: null }, { id: 'film:documentary', people: 24, before: 19 }] });
+const sample = () => Response.json([{ day: '2026-01-01', people: { 'play-driving-racing': 9, 'play-driving-flying': 11 } }, { day: new Date().toISOString().slice(0, 10), people: { 'play-driving-racing': 12, 'play-puzzle-merge': 8, 'play-driving-flying': 6, 'about-sea': 5, 'watch-space-moon': 24 } }]);
 const env = { PUBLIC_ORIGIN: origin, REVIEWERS: '1', LOGIN_PUBLIC_KEY: 'none', EXCHANGE: binding, TRENDS_FETCH: process.env.SAMPLE_TRENDS ? sample : async () => new Response('', { status: 404 }) };
 const auth = fliskSession({ slug: 'ads', days: 7 });
 

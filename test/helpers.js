@@ -12,7 +12,7 @@ export function site() {
   const pages = {}, opened = [];
   const fetchPage = async (url) => { opened.push(String(url)); const p = pages[url]; return typeof p === 'function' ? p() : p === undefined ? new Response('gone', { status: 404 }) : new Response(p, { headers: { 'content-type': 'text/html' } }); };
   const { object, storage, binding } = memoryExchange({ fetch: fetchPage, now: () => clock.t });
-  const env = { PUBLIC_ORIGIN: ORIGIN, REVIEWERS: '1', EXCHANGE: binding };
+  const env = { PUBLIC_ORIGIN: ORIGIN, REVIEWERS: '1', EXCHANGE: binding, TRENDS_FETCH: async () => new Response('', { status: 404 }) }; // tests never read the real Trends file
   const auth = fliskSession({ slug: 'ads' });
   const cookieFor = async (id, login = `user${id}`) => (await auth.cookie({ ...env, SESSION_SECRET: await key() }, { login, id })).split(';')[0];
   // The Worker keeps the key it saw first, so all sites of one test run share it.

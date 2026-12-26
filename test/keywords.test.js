@@ -41,7 +41,7 @@ describe('keywords on a card', () => {
     const s = site();
     const id = await s.addSite(2, 'https://news.example.com/', 'books-and-news');
     expect((await withKeywords(s, id, ['kind:racing'], { link: 'https://news.example.com/x' })).status).toBe(400);
-    expect((await withKeywords(s, id, ['film:documentary'], { link: 'https://news.example.com/x' })).status).toBe(303);
+    expect((await withKeywords(s, id, ['watch:art-animation'], { link: 'https://news.example.com/x' })).status).toBe(303);
   });
 
   test('a change to the keywords waits for a person, and the reviewer sees them', async () => {
@@ -82,41 +82,46 @@ describe('matching a page', () => {
   test('matching never gives a place the category does not have', async () => {
     const s = await two();
     const news = await s.addSite(4, 'https://news.example.com/', 'books-and-news');
-    await withKeywords(s, news, ['film:documentary'], { link: 'https://news.example.com/x' }, 4);
+    await withKeywords(s, news, ['watch:art-animation'], { link: 'https://news.example.com/x' }, 4);
     s.pages['https://news.example.com/'] = s.snippet(news);
     await s.send(`/sites/${news}/check`, { as: 4, form: {} });
     await s.yes();
-    expect(await about(s, 'film:documentary')).not.toContain('news.example.com'); // Games does not take books and news
-    expect((await about(s, 'film:documentary', 'videos-home'))[0]).toBe('news.example.com');
+    expect(await about(s, 'watch:art-animation')).not.toContain('news.example.com'); // Games does not take books and news
+    expect((await about(s, 'watch:art-animation', 'videos-home'))[0]).toBe('news.example.com');
   });
 });
 
 describe('the Trends file', () => {
   const now = Date.UTC(2026, 11, 26, 12);
-  const file = (over = {}, topics) => ({ version: 1, updated: '2026-12-26T04:00:00Z', topics: topics ?? [{ id: 'kind:racing', people: 12, before: 9 }, { id: 'about:sea', people: 6, before: null }], ...over });
-  test('keeps only what fits, and never a topic under 5 people', () => {
-    const r = readTrends(file({}, [{ id: 'kind:racing', people: 12, before: 9 }, { id: 'kind:puzzle', people: 4, before: 3 }, { id: 'search words', people: 50, before: 1 }, { id: 'about:sea', people: '7' }, { id: 'about:sky', people: 8, before: 2 }]), now);
-    expect(r.numbers).toEqual({ 'kind:racing': { people: 12, before: 9 }, 'about:sky': { people: 8, before: null } });
+  const history = (now_ = {}, old = {}) => [{ day: '2026-12-18', people: old }, { day: '2026-12-20', people: { 'play-driving-racing': 9 } }, { day: '2026-12-26', people: now_ }];
+  test('now is the last day, before is the newest day six or more days older, and ids are mapped to ours', () => {
+    const r = readTrends(history({ 'play-driving-racing': 12, 'about-space': 7, 'how-friends': 5, 'watch-space-moon': 6 }, { 'play-driving-racing': 9 }), now);
+    expect(r.numbers).toEqual({ 'kind:racing': { people: 12, before: 9 }, 'about:space': { people: 7, before: null }, 'play:friends': { people: 5, before: null }, 'watch:space-moon': { people: 6, before: null } });
+    expect(r.updated).toBe('2026-12-26');
   });
-  test('old, wrong version and broken files give no numbers', () => {
-    expect(readTrends(file({ updated: '2026-12-01T00:00:00Z' }), now)).toMatchObject({ state: 'old', numbers: {} });
-    expect(readTrends(file({ version: 2 }), now).state).toBe('none');
-    expect(readTrends(null, now).state).toBe('none');
-    expect(readTrends({ version: 1, updated: 'x', topics: [] }, now).state).toBe('none');
+  test('keeps only what is ours, and never a number under 5 or a title', () => {
+    const r = readTrends(history({ 'play-puzzle-merge': 4, 'game-koi-pond': 50, 'made-claude': 9, 'play-arcade-brick-breaker': 8, 'about-sea': '7', 'about-sky': 8 }), now);
+    expect(Object.keys(r.numbers).sort()).toEqual(['about:sky', 'kind:brick-breaker']);
   });
-  test('a failed or slow fetch is "none"', async () => {
+  test('old, empty and broken files give no numbers', () => {
+    expect(readTrends([{ day: '2026-12-01', people: { 'about-sea': 9 } }], now)).toMatchObject({ state: 'old', numbers: {} });
+    expect(readTrends([], now).state).toBe('none');
+    expect(readTrends({}, now).state).toBe('none');
+    expect(readTrends([{ day: 'x', people: {} }], now).state).toBe('none');
+  });
+  test('a failed fetch, a 404 before the site is live and a slow answer are "none"', async () => {
     expect((await loadTrends(async () => { throw new Error('down'); }, now)).state).toBe('none');
     expect((await loadTrends(async () => new Response('nope', { status: 404 }), now)).state).toBe('none');
-    expect((await loadTrends(async () => Response.json(file()), now)).state).toBe('ok');
+    expect((await loadTrends(async () => Response.json(history({ 'about-sea': 6 })), now)).state).toBe('ok');
   });
   test('the page shows the numbers and the words when the file is good', async () => {
     const s = site();
     const id = await s.addSite(2);
-    const body = JSON.stringify({ ...file(), updated: new Date().toISOString() });
-    const res = await s.send(`/sites/${id}`, { as: 2, env: { TRENDS_FETCH: async () => new Response(body) } });
-    const html = await res.text();
-    expect(html).toContain('12 people <b class="up">Up</b>');
+    const today = new Date().toISOString().slice(0, 10);
+    const body = JSON.stringify([{ day: today, people: { 'play-driving-racing': 12 } }]);
+    const html = await (await s.send(`/sites/${id}`, { as: 2, env: { TRENDS_FETCH: async () => new Response(body) } })).text();
+    expect(html).toContain('12 people <b class="new">New</b>');
     expect(html).toContain('not a promise of views');
-    expect(html).toContain('Not enough people yet'); // the topics that are not in the file
+    expect(html).toContain('Not enough people yet');
   });
 });

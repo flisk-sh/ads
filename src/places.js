@@ -13,6 +13,8 @@ export const CATEGORIES = {
 export const PLACES = {
   'games-list': { site: 'Flisk Games', url: 'https://games.flisk.si/', keywords: true, takes: ['games', 'learning', 'video-and-film', 'art-and-music', 'developer-tools'] },
   'videos-home': { site: 'Flisk Videos', url: 'https://videos.flisk.si/', keywords: true, takes: ['games', 'learning', 'video-and-film', 'art-and-music', 'books-and-news'] },
+  // Products of every kind launch on Voto, so every category fits (docs/adr/0002).
+  'voto-board': { site: 'Voto', url: 'https://voto.flisk.si/', keywords: false, takes: ['games', 'learning', 'video-and-film', 'art-and-music', 'developer-tools', 'books-and-news'] },
 };
 
 export const placesFor = (category) => Object.values(PLACES).filter((p) => p.takes.includes(category)).map((p) => p.site);

@@ -212,6 +212,14 @@ test('the pages open, with the security headers', async () => {
   expect((await s.send('/', { method: 'DELETE' })).status).toBe(405);
 });
 
+test('Voto takes every category but "other"', async () => {
+  for (const [category, n] of [['games', 1], ['developer-tools', 1], ['books-and-news', 1], ['other', 0]]) {
+    const s = site();
+    await s.live(2, undefined, category);
+    expect(await s.place('voto-board'), category).toHaveLength(n);
+  }
+});
+
 describe('how the pages look', () => {
   test('every page carries its own styles, and the policy allows them', async () => {
     const s = site();

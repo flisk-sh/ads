@@ -20,13 +20,16 @@ const CSP = "default-src 'none'; script-src 'self' https://flisk.si https://flis
 const html = (body, status = 200) => new Response(body, { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'content-security-policy': CSP } });
 const go = (to) => new Response(null, { status: 303, headers: { location: to, 'cache-control': 'no-store' } });
 
+const OPEN = new Set(['/', '/rules', '/privacy']);
 let secret; // the same for the whole life of the object, so one request for each start of the Worker
 
 const cardOf = (origin) => (c) => ({ id: c.id, title: c.title, text: c.text, link: c.link, image: `${origin}/i/${c.image}`, by: c.by, label: 'Partner', topics: c.topics, report: `${origin}/report?card=${c.id}` });
 async function placeAnswer(place, env, call) {
   const origin = env.PUBLIC_ORIGIN;
   const own = { id: 'course', title: COURSE.title, text: COURSE.text, link: courseLink('flisk', place), image: origin + COURSE.image, by: 'learn.flisk.si', label: 'From Flisk' };
-  return Response.json({ place, cards: (await call('cards', { place })).map(cardOf(origin)), own }, { headers: { 'access-control-allow-origin': '*', 'cache-control': 'public, max-age=3600' } });
+  // Without the object there are no partners' cards, and our own still shows. Asked again after a minute.
+  const cards = await call('cards', { place }).catch((e) => { console.error('no cards', e?.message); return null; });
+  return Response.json({ place, cards: (cards ?? []).map(cardOf(origin)), own }, { headers: { 'access-control-allow-origin': '*', 'cache-control': `public, max-age=${cards ? 3600 : 60}` } });
 }
 
 async function image(id, call) {
@@ -105,7 +108,14 @@ export async function handle(request, env, ctx) {
     if (img) return cached(request, ctx, () => image(img[1], call));
   }
 
-  secret ??= await call('secret');
+  // The object can be closed for hours: all objects of the account share one daily limit, and on 2026-12-26 another site used it up.
+  // A page that is the same for everybody still opens then, as for a visitor who is not signed in.
+  let closed = false;
+  try { secret ??= await call('secret'); } catch (e) {
+    if (!get || !OPEN.has(path)) throw e;
+    console.error('no sign-in', e?.message);
+    closed = true;
+  }
   const site = { ...env, SESSION_SECRET: secret };
   if (path === '/auth/start' && get) return auth.start(request, site);
   if (path === '/auth/done' && get) {
@@ -113,9 +123,9 @@ export async function handle(request, env, ctx) {
     return user ? auth.finish(site, user, next) : auth.failed(site, '/?signin=failed');
   }
 
-  const user = await auth.read(request, site);
+  const user = closed ? null : await auth.read(request, site);
   const reviewer = !!user && String(env.REVIEWERS || '').split(',').map((x) => x.trim()).includes(String(user.id));
-  const see = (title, body, extra = {}, status = 200) => html(page.shell(title, body, { user, reviewer, path, note: Object.hasOwn(DONE, url.searchParams.get('done') ?? '') ? DONE[url.searchParams.get('done')] : '', ...extra }), status);
+  const see = (title, body, extra = {}, status = 200) => html(page.shell(title, body, { user, reviewer, path, note: Object.hasOwn(DONE, url.searchParams.get('done') ?? '') ? DONE[url.searchParams.get('done')] : '', ...(closed ? { error: 'Sign-in and your sites are not available right now. Please come back later.' } : {}), ...extra }), status);
   const missing = () => see('Not found · Flisk Ads', '<h1>This page does not exist.</h1><p><a href="/">To the start</a></p>', {}, 404);
 
   if (!get) {

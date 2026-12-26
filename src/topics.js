@@ -46,3 +46,8 @@ export const isTopic = (id) => Object.hasOwn(TOPICS, id);
 /** The groups a site of this category can use: those that have a place which takes its category. */
 export const groupsFor = (places) => GROUPS.filter((g) => g.place === 'both' || places.includes(g.place));
 for (const id of Object.keys(TOPICS)) BY_TRENDS[trendsId(id)] = id;
+
+// The shared subjects that a film of Flisk Videos can have (topicsOf there). The others are only for games.
+const FILM_SUBJECTS = new Set(['space', 'computers', 'city', 'history', 'nature', 'animals', 'sea', 'food'].map((k) => `about:${k}`));
+/** Can this topic ever match at this place? */
+export const fitsPlace = (id, place) => { const t = TOPICS[id]; return Boolean(t) && (t.place === place || (t.place === 'both' && (place !== 'videos-home' || FILM_SUBJECTS.has(id)))); };

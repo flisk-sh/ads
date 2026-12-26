@@ -1,11 +1,12 @@
-import { describe, expect, test } from 'bun:test';
+import { afterEach, describe, expect, test } from 'bun:test';
+import { picker } from '../src/page.js';
+import { PLACES } from '../src/places.js';
 import { site } from './helpers.js';
 import { readTrends, loadTrends } from '../src/trends.js';
 import { GROUPS, TOPICS } from '../src/topics.js';
 import { lookTwice } from '../src/rules.js';
 
 const withKeywords = (s, id, topic, over = {}, as = 2) => s.send(`/sites/${id}/card`, { as, form: { ...s.card(), topic, ...over } });
-const about = async (s, topic, place = 'games-list') => (await (await s.send(`/api/place/${place}${topic ? `?about=${encodeURIComponent(topic)}` : ''}`)).json()).cards.map((c) => c.by);
 
 describe('the list', () => {
   test('has no label that rule 7 would stop, no id twice, and none of the left-out kinds', () => {
@@ -56,38 +57,51 @@ describe('keywords on a card', () => {
   });
 });
 
-describe('matching a page', () => {
-  async function two() {
+describe('what a site gets', () => {
+  test('each card comes with its accepted keywords, and ?about= changes nothing', async () => {
     const s = site();
-    const racing = await s.live(2, 'https://race.example.com/');
-    await withKeywords(s, racing, ['kind:racing'], { link: 'https://race.example.com/p' });
+    const id = await s.live(2);
+    expect((await s.place())[0].topics).toEqual([]);
+    await withKeywords(s, id, ['kind:racing', 'about:sea']);
+    expect((await s.place())[0].topics).toEqual([]); // waits for a person
     await s.yes();
-    const plain = await s.live(3, 'https://plain.example.com/');
-    return s;
-  }
-  test('a card with the topic comes first, the others still follow, and no topic changes nothing', async () => {
-    const s = await two();
-    const base = await about(s);
-    expect(base.sort()).toEqual(['plain.example.com', 'race.example.com']);
-    const racing = await about(s, 'kind:racing');
-    expect(racing[0]).toBe('race.example.com');
-    expect(racing).toHaveLength(2); // a match never keeps another card away
-    expect((await about(s, 'kind:puzzle')).sort()).toEqual(base); // nothing matches: the same cards as without a topic
+    expect((await s.place())[0].topics).toEqual(['kind:racing', 'about:sea']);
+    expect(await s.place('games-list?about=kind:racing')).toEqual(await s.place());
   });
-  test('the same answer for everybody, and an unknown topic is ignored', async () => {
-    const s = await two();
-    expect(await about(s, 'kind:racing')).toEqual(await about(s, 'kind:racing'));
-    expect(await about(s, 'whatever')).toEqual(await about(s, null));
-  });
-  test('matching never gives a place the category does not have', async () => {
-    const s = await two();
-    const news = await s.addSite(4, 'https://news.example.com/', 'books-and-news');
-    await withKeywords(s, news, ['watch:art-animation'], { link: 'https://news.example.com/x' }, 4);
-    s.pages['https://news.example.com/'] = s.snippet(news);
-    await s.send(`/sites/${news}/check`, { as: 4, form: {} });
+  test('a keyword gives no place that the category does not have, and one that left the list is not sent', async () => {
+    const s = site();
+    const id = await s.live(2, 'https://news.example.com/', 'books-and-news');
+    await withKeywords(s, id, ['watch:art-animation'], { link: 'https://news.example.com/x' });
     await s.yes();
-    expect(await about(s, 'watch:art-animation')).not.toContain('news.example.com'); // Games does not take books and news
-    expect((await about(s, 'watch:art-animation', 'videos-home'))[0]).toBe('news.example.com');
+    expect(await s.place('games-list')).toEqual([]);
+    expect((await s.place('videos-home'))[0].topics).toEqual(['watch:art-animation']);
+    s.object.store.sql("UPDATE card SET topics = '[\"film:documentary\"]'");
+    expect((await s.place('videos-home'))[0].topics).toEqual([]);
+  });
+});
+
+describe('what we tell partners', () => {
+  const told = async (category) => { const s = site(); const id = await s.addSite(2, undefined, category); return (await s.send(`/sites/${id}`, { as: 2 })).text(); };
+  const videos = (on) => { PLACES['videos-home'].keywords = on; };
+  const before = PLACES['videos-home'].keywords;
+  afterEach(() => videos(before));
+  test('while no site uses keywords, it says so', async () => {
+    videos(false);
+    const html = await told('games');
+    expect(html).toContain('No site uses keywords yet.');
+    expect(html).not.toMatch(/puts your card first|Keywords work on/);
+  });
+  test('when Videos does, it says where, and marks what no site uses', async () => {
+    videos(true);
+    const html = await told('games');
+    expect(html).toContain('Keywords work on Flisk Videos.');
+    expect(html).toContain('Flisk Games does not use keywords yet.');
+    const row = (id) => html.slice(html.indexOf(`value="${id}"`)).split('</label>')[0];
+    for (const id of ['kind:racing', 'play:daily', 'about:cars']) expect(row(id), id).toContain('Not used yet');
+    for (const id of ['watch:space-moon', 'about:sea']) expect(row(id), id).not.toContain('Not used yet');
+    const numbers = { state: 'ok', updated: '2026-12-26', numbers: { 'kind:racing': { people: 12, before: 9 }, 'about:sea': { people: 6, before: null } } };
+    expect([...picker({ category: 'games' }, [], numbers).matchAll(/data-pick="([^"]+)"/g)].map((m) => m[1])).toEqual(['about:sea']);
+    expect(await told('developer-tools')).toContain('Keywords do nothing for your card today.');
   });
 });
 

@@ -1,6 +1,6 @@
 // The pages of ads.flisk.si. Server-rendered, no framework. Everything a person typed goes through esc().
 import { CATEGORIES, COURSE, courseLink, PLACES, placesFor } from './places.js';
-import { groupsFor, MOST, TOPICS } from './topics.js';
+import { fitsPlace, groupsFor, MOST, TOPICS } from './topics.js';
 import { move } from './trends.js';
 import { LIMITS, lookTwice } from './rules.js';
 import { MISSES } from './store.js';
@@ -72,24 +72,35 @@ const WHEN = (t) => new Date(t).toISOString().slice(0, 10);
 const label = (id) => TOPICS[id]?.label ?? id;
 const keywordList = (c) => { const ids = JSON.parse(c?.topics || '[]'); return ids.length ? ids.map((id) => esc(label(id))).join(', ') : ''; };
 
+/** What keywords do today, in words. It follows PLACES[..].keywords, so it never says more than the sites do. */
+const usesKeywords = (category) => Object.entries(PLACES).filter(([, p]) => p.keywords && (!category || p.takes.includes(category)));
+export function keywordsToday(category) {
+  if (!usesKeywords().length) return '<b>No site uses keywords yet.</b> You can pick them now and we keep them with your card, but today they do not change where or how often it shows. Flisk Videos comes first.';
+  if (category && !usesKeywords(category).length) return `<b>Keywords do nothing for your card today.</b> They work on ${usesKeywords().map(([, p]) => p.site).join(' and ')}, which does not show your category.`;
+  const off = Object.values(PLACES).filter((p) => !p.keywords).map((p) => p.site);
+  return `<b>Keywords work on Flisk Videos.</b> Its home page has a film of the day. When cards have a subject of that film as a keyword, one of those cards shows that day. When none has, every card has the same chance.${off.length ? ` ${off.join(' and ')} does not use keywords yet.` : ''}`;
+}
+
 /** The keyword picker (docs/adr/0008 and 0009). A plain list of tick boxes; app.js adds the limit and the chips. Numbers come only from a checked Trends file. */
 export function picker(site, chosen, trends) {
   const places = placesFor(site.category).map((n) => Object.keys(PLACES).find((k) => PLACES[k].site === n));
   const on = new Set(chosen);
   const nums = trends?.numbers ?? {};
+  const live = usesKeywords(site.category);
   const line = (id) => {
     const n = nums[id];
+    if (live.length && !live.some(([place]) => fitsPlace(id, place))) return '<small class="num nodata">Not used yet</small>';
     return n ? `<small class="num">${n.people} people <b class="${move(n).toLowerCase()}">${move(n)}</b></small>` : '<small class="num nodata">Not enough people yet</small>';
   };
   const usable = new Set(groupsFor(places).map((g) => g.id));
-  const rising = Object.entries(nums).filter(([id, n]) => usable.has(TOPICS[id]?.group) && (n.before === null || n.people > n.before)).sort((a, b) => b[1].people - a[1].people).slice(0, 5);
+  const rising = Object.entries(nums).filter(([id, n]) => usable.has(TOPICS[id]?.group) && (!live.length || live.some(([place]) => fitsPlace(id, place))) && (n.before === null || n.people > n.before)).sort((a, b) => b[1].people - a[1].people).slice(0, 5);
   const status = trends?.state === 'ok' && !Object.keys(nums).length ? 'Flisk Trends is running, but no topic has reached 5 people yet. You can still pick keywords.'
     : trends?.state === 'ok'
     ? `Numbers from <a href="https://trends.flisk.si/">Flisk Trends</a>, updated ${WHEN(trends.updated)}. A topic shows a number when at least 5 people opened a game or film of it in the 7 days to that day. Numbers add up the games and films of a topic, so one person can count twice. They are not the number of different visitors.`
     : trends?.state === 'old' ? 'The numbers from Flisk Trends are too old, so we show none. You can still pick keywords.'
       : 'We have no numbers from Flisk Trends right now. You can still pick keywords.';
   return `<fieldset class="picker" data-picker data-most="${MOST}"><legend>Keywords <small>up to ${MOST}, optional</small></legend>
-<p class="hint">A keyword says which pages your card likes: the kind or subject of the game or film on the screen. It is never about the visitor. Every card still shows on every page, and a match only puts your card first. A person looks at your keywords with your card.</p>
+<p class="hint">${keywordsToday(site.category)} A keyword is never about the visitor. A person looks at your keywords with your card.</p>
 ${rising.length ? `<p class="rising"><b>Up this week</b> ${rising.map(([id, n]) => `<button type="button" class="chip" data-pick="${esc(id)}">${esc(label(id))} <small>${n.people}</small></button>`).join('')}</p>` : ''}
 <div class="dive">${groupsFor(places).map((g) => {
     const picked = Object.keys(g.topics).filter((id) => on.has(id)).length;
@@ -129,7 +140,7 @@ ${s.looks.length ? `<ul class="looks">${s.looks.map((l) => `<li><b class="${l.ok
 export const reviewPage = (waiting, running) => `<h1>Review</h1><p class="lead">Would you be happy for a child to see this card, and the site behind it? <a href="/rules">The rules</a></p>
 <h2>Waiting for you${count(waiting)}</h2>${waiting.map((c) => { const look = lookTwice(c.title, c.text, c.link); return `<section class="box"><div class="two"><div>${cardView({ ...c, image: picture(c), by: host(c.url) })}</div><div>
 <p><a href="${esc(c.link)}" target="_blank" rel="noopener noreferrer nofollow">${esc(c.link)}</a><br>by ${esc(c.login)}, ${day(c.created)}</p>
-<p>Keywords: ${keywordList(c) || 'none'}. They only put the card first on a page about that topic. A no stops the card with them.</p>
+<p>Keywords: ${keywordList(c) || 'none'}. A no stops the card with them.</p>
 <p>${c.proved ? '<b class="good">Our card is on their page</b>' : '<b>Our card is not on their page yet.</b> A yes counts from the day it is.'}</p>${look.length ? `<p><b class="bad">Look twice:</b> ${esc(look.join(', '))}</p>` : ''}
 <form method="post" action="/review"><input type="hidden" name="card" value="${c.id}">
 ${field('Category', `<select name="category">${options(c.category)}</select>`)}${field('Reason, for a no', `<input name="reason" maxlength="${LIMITS.reason}">`)}
@@ -143,7 +154,7 @@ export const reportPage = (id) => `<h1>Report a card</h1><p>Tell us what is wron
 export const rulesPage = () => `<h1>Rules</h1><p><b>Your card shows on our sites while our card shows on your page.</b> Every partner gets the same share, big or small.</p>
 <h2>Where each category shows</h2><table><tr><th>Category</th>${Object.values(PLACES).map((p) => `<th>${p.site}</th>`).join('')}</tr>${Object.entries(CATEGORIES).map(([k, v]) => `<tr><td>${v}</td>${Object.values(PLACES).map((p) => `<td>${p.takes.includes(k) ? 'Yes' : 'No'}</td>`).join('')}</tr>`).join('')}</table>
 <h2>What we do not show</h2><ul><li>Gambling, also with play money. Alcohol, tobacco, drugs, weapons.</li><li>Anything sexual, cruel or hateful.</li><li>Coins, trading, loans and "get rich" offers.</li><li>Medicine and health promises. Politics and elections.</li><li>Downloads that install something, fake buttons and fake warnings.</li><li>Sites with pop-ups or redirects, and sites that copy the work of others.</li><li>Anything for people over 12 only.</li></ul>
-<h2>Keywords</h2><ul><li>Pick up to 3 from our list, which follows <a href="https://trends.flisk.si/">Flisk Trends</a>. You cannot type your own.</li><li>A keyword puts your card first on a game or film page about that topic. It never keeps your card off other pages, and it never gives you a place your category does not have.</li><li>The rules above still apply. A person looks at the keywords with the card, and a no is a no to the whole card.</li></ul>
+<h2>Keywords</h2><ul><li>Pick up to 3 from our list, which follows <a href="https://trends.flisk.si/">Flisk Trends</a>. You cannot type your own.</li><li>${keywordsToday()}</li><li>A keyword never gives you a place that your category does not have.</li><li>The rules above still apply. A person looks at the keywords with the card, and a no is a no to the whole card.</li></ul>
 <h2>Our card on your page</h2><ul><li>Leave it as it is, with the word "Partner" and with <code>rel="sponsored"</code>. Search engines ask for that on exchanged links.</li><li>Put it where people see it. Do not ask anybody to click it, and do not click it yourself to help us.</li></ul><p>We can stop a card that breaks a rule. We say why on your page here. <a href="https://flisk.si/privacy/">Privacy</a></p>`;
 
 export const privacyPage = () => `<h1>Privacy</h1><p>What ads.flisk.si keeps, and who can see it.</p>

@@ -124,9 +124,8 @@ try {
   const picture = await worker.dispatchFetch(card.image);
   assert.equal(picture.headers.get('content-type'), 'image/jpeg');
   step('the owner said yes, and Games gets the card and its picture');
-  const pass = async (topic) => (await (await worker.dispatchFetch(`${GAMES}?about=${topic}`)).json()).cards.map((c) => c.by);
-  assert.deepEqual(await pass('kind:racing'), ['koi.example.org']);
-  step('a page about a kind that the card names gets it first');
+  assert.equal(card.topics.length, 3);
+  step('the card comes with the keywords the partner picked');
 
   page = before;
   await partner.click('button:text("Check my page")');

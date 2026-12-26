@@ -1,12 +1,14 @@
 # 0008. Keywords are topics from a fixed list, and they match the page
 
-Status: Accepted (2026-12-26). The owner asked for keywords that follow Flisk Trends. Games and Videos pass `?about=` in later pull requests; the Games one waits for [games#72](https://github.com/flisk-sh/games/pull/72) (the label list).
+Status: Accepted (2026-12-26), corrected the same day. Works on: no site yet; Flisk Videos is next. A card in the Games lists waits for the owner.
+
+**Correction.** The first version let a site send `?about=<topic>` and put matching cards first in the answer. That could never work: both sites choose one card **at random** from the answer ([ADR 2](0002-places-on-games-and-videos-first.md), part 3), so its order means nothing, and Games has no card on the page of a game. `?about=` is gone. Now each card comes with its keywords and the site chooses. The tests looked at the order of the answer and not at the card a visitor sees; now they do, in the repository of the site.
 
 ## In short
 
 - A partner may give a card up to **3 keywords**. A keyword is a **topic from a fixed list** that Flisk Trends also uses (for example `kind:racing`, `about:sea`, `watch:space-moon`). Never free text, never a raw search.
-- A keyword says **which page** the card likes to sit on: the kind or subject of the game or film on screen. It never says anything about the visitor.
-- A keyword only **moves a card up** on a page that matches. It never keeps a card off any page, and never gives a card a place its category does not have.
+- A keyword is about **what the page shows**, today the film of the day on Flisk Videos. It never says anything about the visitor.
+- When cards match, the page chooses among those. When none does, every card has the same chance. A keyword never gives a card a place its category does not have.
 - Every version of a card, with its keywords, is still looked at by a person ([ADR 4](0004-an-exchange-that-partners-run-themselves.md), [ADR 7](0007-categories-and-what-we-refuse.md)).
 
 ## Context
@@ -23,10 +25,10 @@ Rules that stay as they are:
 
 1. **What a keyword is.** An id from `src/topics.js`: a list we write, in this repository, that follows the topic ids of Trends and the labels of the games catalogue. Each topic belongs to one place (a kind of game is for `games-list`, a subject of films for `videos-home`); a subject such as `about:sea` fits both. The server accepts only ids that are in the list. Nothing a partner types ever becomes a keyword.
 2. **Up to 3 per card.** Chosen on the card form, saved with the card, so a change waits for a person like any other change to the card. The card that was accepted keeps its keywords until then.
-3. **How it chooses where a card shows.** `GET /api/place/<place>` stays one cached answer for everybody. Flisk Games and Flisk Videos may add `?about=<topic id>` with the kind or subject of the game or film on screen. The Worker answers with the cards of that place, **matching cards first**, then the others, in the same daily order as today ([`cards()`](../../src/store.js)). An id that is not in the list is ignored, so the cache holds at most one answer per topic and place, which is a number we choose. The site picks the page's topic, not the visitor's: two people on the same game page see the same cards. If a site passes no topic, nothing changes from today.
-4. **No extra request.** The sites already ask once per place. The topic is a part of that address, not a second call. The cache key includes the topic.
-5. **When nothing matches.** The page shows what it shows today: the cards of the place in daily order, and our own card. A topic with no card is not an error.
-6. **Fair between partners.** A keyword gives **no extra slot, no longer time and no payment**. Matching decides only the order of the first cards; every card of a place still has the same chance on every page that does not match, and the daily order stays the tie-break among equals. A partner with 3 keywords is not ahead of one with none on pages where neither matches. A partner cannot pick a topic that has no page (the list holds only topics that have one).
+3. **How it chooses which card shows.** `GET /api/place/<place>` stays one cached answer for everybody. Each partner's card has `topics`, its keywords (they are public with that). The site knows what its page shows and chooses at random **among the cards that share a topic with it**, or among all cards when none does. On Flisk Videos the page is the home page and the topics are those of the **film of the day**: `watch:<subject>-<part>`, and the shared subject where there is one (`about:space`). The film is the same for everybody, so nothing about a visitor is used.
+4. **No extra request, and no more cached answers.** The sites ask for the same address as before.
+5. **When nothing matches.** The page does what it did before: any card of the place, and our own card when there is no partner.
+6. **Fair between partners.** Keywords are free and everybody may pick 3. On a day with a match, only matching cards show, so a card without that keyword waits until the next day; on every other day all have the same chance. That is a real advantage for a card that matches, and we say so to partners. The film changes daily, so no card keeps it. If one partner's card shows much more than the others, this rule is looked at again.
 7. **Categories and refusals first.** A card shows at a place only when its category is taken there ([ADR 7](0007-categories-and-what-we-refuse.md)); a keyword is checked only among those cards. A keyword cannot get round a refusal: the person who reviews a card sees its keywords next to the card and says no to the whole card if they do not fit.
 8. **Topics we never offer.** Adult, health, religion, politics, hate, weapons and violence, gambling, drugs, money and trading. Concretely the labels `shooter`, `survivor`, `fighting`, `brawler`, `destruction`, `adult` and `money` are left out of the list, and a test fails if a label of the list is added that the `LOOK` words of [`rules.js`](../../src/rules.js) catch. A topic that Trends sends and that is not in our list is not shown.
 9. **The picker is a plain form.** Without a script a partner still ticks keywords in a list. With the script the list is a dive: a broad topic opens to narrower ones (games, then kinds of games). See ADR 9.
@@ -39,7 +41,8 @@ Rules that stay as they are:
 | **A fixed list, matched to the page (chosen)** | Same answer for all, cached, nothing to leak, easy to review | A partner cannot name a niche that is not in the list |
 | Free-text keywords | Exact | Anything can be written; it needs a filter that will fail once; a way around ADR 7 |
 | Match to the visitor's history | More clicks | A profile, consent, a cookie: refused in ADR 3 and 7 |
-| Keywords as a **filter** (show only on matching pages) | Simple to explain | A card with a rare topic would almost never show; unfair; breaks the promise "your card shows on our sites" |
+| Keywords as a hard **filter** (never show a card on a page that does not match) | Simple to explain | A card with a rare topic would almost never show; breaks the promise "your card shows on our sites" |
+| The site sends its topic and Ads sorts (the first version) | The rule is in one place | No effect with a random choice, and one more cached answer for each topic |
 | Take the keywords from Trends automatically | No work for the partner | A partner would not decide; popular topics get all the cards |
 | Move Ads to Astryx first | One look for all sites | A build step and a dependency for one form |
 
@@ -47,5 +50,6 @@ Rules that stay as they are:
 
 - Good: no new data about a person, no new request on a page view, no new place that can be filled with free text.
 - Good: a card with no keywords works as before. Nothing needs a migration but one column on the card.
-- Bad: Games and Videos must pass `?about=` for it to have an effect. Until they do, keywords are saved and shown to reviewers and do nothing. That is a small pull request in each of those repositories, after the label list ([games `kinds.json`](https://github.com/flisk-sh/games)) is merged there.
+- Bad: a keyword works only where a site chooses by it. `keywords` in [`src/places.js`](../../src/places.js) says which do, the words for partners follow it, and it is set to true only after that site's release is live. Topics that no site uses are marked "Not used yet".
+- Games has one card, in its main list, which has no single subject. Kinds of game can only work with a card in the list of a kind (for example Racing). That is a new place for an ad, so the owner decides ([games#78](https://github.com/flisk-sh/games/pull/78) waits).
 - Bad: the list must follow Trends and the catalogues. A test fails when a topic of Trends is shown that is not in our list, so a mistake is loud.

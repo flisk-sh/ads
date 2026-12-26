@@ -15,6 +15,8 @@ export const PLACES = {
   'videos-home': { site: 'Flisk Videos', url: 'https://videos.flisk.si/', keywords: true, takes: ['games', 'learning', 'video-and-film', 'art-and-music', 'books-and-news'] },
   // Products of every kind launch on Voto, so every category fits (docs/adr/0002).
   'voto-board': { site: 'Voto', url: 'https://voto.flisk.si/', keywords: false, takes: ['games', 'learning', 'video-and-film', 'art-and-music', 'developer-tools', 'books-and-news'] },
+  // People come to Ranker for open source products (docs/adr/0002).
+  'ranker-side': { site: 'Flisk Ranker', url: 'https://ranker.flisk.si/', keywords: false, takes: ['games', 'learning', 'developer-tools'] },
 };
 
 export const placesFor = (category) => Object.values(PLACES).filter((p) => p.takes.includes(category)).map((p) => p.site);

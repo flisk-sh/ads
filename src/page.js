@@ -18,7 +18,7 @@ export function shell(title, body, { user, reviewer, note, error, path } = {}) {
     ? `${link('/', 'My sites')}${reviewer ? link('/review', 'Review') : ''}<form method="post" action="/auth/out"><button class="link">Sign out ${esc(user.login)}</button></form>`
     : '<a href="/auth/start">Sign in</a>';
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title>
-<meta name="description" content="A free ad exchange. Show our card on your site, and your card shows on Flisk Games, Flisk Videos and Voto."><link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="description" content="A free ad exchange. Show our card on your site, and your card shows on Flisk Games, Flisk Videos, Voto and Flisk Ranker."><link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="https://flisk.si/assets/fonts/flisk-sans.css?v=1"><style>${CSS}</style>
 <script src="https://flisk.si/assets/bar.js" data-product="Ads" data-accent="#4f46e5" data-text="Show our card, and we show yours." defer></script><script src="https://flisk.si/assets/footer.js" defer></script>
 <script defer data-domain="ads.flisk.si" src="https://flisk.sh/a.js"></script><script defer src="/app.js"></script></head><body>
@@ -33,7 +33,7 @@ const count = (list) => `<span class="count">${list.length}</span>`;
 const ours = () => cardView({ ...COURSE, by: 'learn.flisk.si', label: 'From Flisk' });
 
 export const landing = () => `<section class="hero"><div><h1>Show our card. We show yours.</h1>
-<p>Put one small card on your site, and your card shows on <a href="${PLACES['games-list'].url}">Flisk Games</a>, <a href="${PLACES['videos-home'].url}">Flisk Videos</a> and <a href="${PLACES['voto-board'].url}">Voto</a>. Free, with no money on either side and no tracking.</p>
+<p>Put one small card on your site, and your card shows on <a href="${PLACES['games-list'].url}">Flisk Games</a>, <a href="${PLACES['videos-home'].url}">Flisk Videos</a>, <a href="${PLACES['voto-board'].url}">Voto</a> and <a href="${PLACES['ranker-side'].url}">Flisk Ranker</a>. Free, with no money on either side and no tracking.</p>
 <p><a class="btn" href="/auth/start">Start with GitHub</a></p></div>${ours()}</section>
 <ol class="steps"><li><b>Add your site</b><p>Its address and what it is about.</p></li><li><b>Make your card</b><p>A title, a line of text and a picture.</p></li><li><b>Paste our card</b><p>One piece of HTML. No script.</p></li><li><b>A person says yes</b><p>Then your card is live. You see it here, and we send no email.</p></li></ol>
 <p>Your site should be free to use and fine for a child to see. <a href="/rules">Read the rules</a>.</p>`;
@@ -82,7 +82,7 @@ export function keywordsToday(category) {
     'videos-home': '<b>On Flisk Videos</b> the home page has a film of the day. When cards have a subject of that film as a keyword, one of those cards shows that day. When none has, every card has the same chance.',
   };
   const off = Object.values(PLACES).filter((p) => !p.keywords).map((p) => p.site);
-  return usesKeywords(category).map(([k]) => words[k]).join(' ') + (off.length ? ` ${off.join(' and ')} ${off.length > 1 ? 'do' : 'does'} not use keywords yet.` : '');
+  return usesKeywords(category).map(([k]) => words[k]).join(' ') + (off.length ? ` ${new Intl.ListFormat('en-GB').format(off)} ${off.length > 1 ? 'do' : 'does'} not use keywords yet.` : '');
 }
 
 /** The keyword picker (docs/adr/0008 and 0009). A plain list of tick boxes; app.js adds the limit and the chips. Numbers come only from a checked Trends file. */

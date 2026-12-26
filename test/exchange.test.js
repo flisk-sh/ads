@@ -220,6 +220,14 @@ test('Voto takes every category but "other"', async () => {
   }
 });
 
+test('Ranker takes games, learning and developer tools', async () => {
+  for (const [category, n] of [['developer-tools', 1], ['learning', 1], ['art-and-music', 0], ['other', 0]]) {
+    const s = site();
+    await s.live(2, undefined, category);
+    expect(await s.place('ranker-side'), category).toHaveLength(n);
+  }
+});
+
 describe('how the pages look', () => {
   test('every page carries its own styles, and the policy allows them', async () => {
     const s = site();

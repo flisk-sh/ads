@@ -27,9 +27,13 @@ export function address(value, what = 'The address') {
   return u;
 }
 
+// Ship (<repo>-<owner>.app.flisk.si) and Founder (<name>.app.flisk.si) put other people's sites here. Whose it is, our card on the page proves.
+const HOSTED = /^[a-z0-9-]+\.app\.flisk\.si$/;
 export function siteAddress(value) {
   const u = address(value, 'The page');
-  if (/(^|\.)flisk\.(si|sh)$/.test(u.hostname)) no('That is a Flisk address. Add a site of your own.');
+  if (HOSTED.test(u.hostname)) return u;
+  if (/^(?!www\.)[a-z0-9-]+\.flisk\.sh$/.test(u.hostname)) no('Is this the short name of your app on Ship? Then add its long address, which ends in .app.flisk.si.');
+  if (/(^|\.)flisk\.(si|sh)$/.test(u.hostname)) no("That is one of Flisk's own addresses. Add your own site, or your app on Ship: its address ends in .app.flisk.si.");
   return u;
 }
 

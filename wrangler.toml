@@ -1,6 +1,8 @@
 name = "flisk-ads"
 main = "src/index.js"
 compatibility_date = "2026-11-01"
+# Without this a request to our own zone goes past its Workers, so Check could never open an app on Ship (*.app.flisk.si).
+compatibility_flags = ["global_fetch_strictly_public"]
 
 routes = [{ pattern = "ads.flisk.si", custom_domain = true }]
 

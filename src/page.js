@@ -53,8 +53,8 @@ export function stateOf(s) {
 const badge = (s) => { const [text, kind] = STATES[stateOf(s)]; return `<span class="state ${kind}">${text}</span>`; };
 
 export const mySites = (sites) => `<h1>My sites</h1>${sites.map((s) => `<a class="row" href="/sites/${s.id}"><b>${esc(host(s.url))}</b><span>${CATEGORIES[s.category]}</span>${badge(s)}</a>`).join('') || '<p>You have no site here yet. Add the first one.</p>'}
-${sites.length < LIMITS.sites ? `<section class="box"><h2>Add a site</h2><form method="post" action="/sites">
-${field('The page that will show our card', '<input name="url" type="url" required placeholder="https://your-site.com/" maxlength="500">', 'Your home page is the best one. We open this page to check.')}
+${sites.length < LIMITS.sites ? `<section class="box"><h2>Add a site</h2><form method="post" action="/sites" data-stay>
+${field('The page that will show our card', '<input name="url" type="url" required placeholder="https://your-site.com/" maxlength="500">', 'Your home page is the best one. We open this page to check. An app on Ship is fine too: use its address that ends in .app.flisk.si.')}
 ${field('What it is about', `<select name="category" required><option value="">Choose</option>${options()}</select>`)}
 <button class="btn">Add site</button></form></section>` : ''}
 <section class="box quiet"><h2>Leave</h2><p>Deletes your sites, your cards and the reports you sent.</p><form method="post" action="/forget"><label class="check"><input type="checkbox" name="sure" value="yes" required> Yes, delete everything about me here</label><button class="btn plain">Delete everything</button></form></section>`;
@@ -108,7 +108,7 @@ export function picker(site, chosen, trends) {
 ${rising.length ? `<p class="rising"><b>Up this week</b> ${rising.map(([id, n]) => `<button type="button" class="chip" data-pick="${esc(id)}">${esc(label(id))} <small>${n.people}</small></button>`).join('')}</p>` : ''}
 <div class="dive">${groupsFor(places).map((g) => {
     const picked = Object.keys(g.topics).filter((id) => on.has(id)).length;
-    return `<details${picked ? ' open' : ''} class="${g.place === 'games-list' ? 'play' : g.place === 'videos-home' ? 'watch' : 'both'}"><summary><span>${esc(g.label)}</span><small data-count>${picked ? `${picked} picked` : `${Object.keys(g.topics).length} topics`}</small></summary>
+    return `<details${picked ? ' open' : ''} class="${g.place === 'games-list' ? 'play' : g.place === 'videos-home' ? 'watch' : 'both'}"><summary><span>${esc(g.label)}</span><small data-count>${picked ? `${picked} picked` : `${Object.keys(g.topics).length} ${Object.keys(g.topics).length === 1 ? 'topic' : 'topics'}`}</small></summary>
 <div class="topics">${Object.entries(g.topics).map(([id, name]) => `<label class="topic"><input type="checkbox" name="topic" value="${esc(id)}"${on.has(id) ? ' checked' : ''}><span>${esc(name)}</span>${line(id)}</label>`).join('')}</div></details>`;
   }).join('')}</div>
 <p class="hint" data-status>${status} A busy topic is a hint, not a promise of views.</p></fieldset>`;
@@ -124,8 +124,8 @@ export function sitePage(s, trends) {
     card: 'Start with step 1.', snippet: 'Your card is saved. Now step 2.', held: s.held,
     stopped: 'Put our card back and press Check. Yours starts again at once.', category: 'A person will move your site to a category that has a place, or tell you why not.',
   }[state];
-  return `<p><a href="/">My sites</a></p><h1>${esc(host(s.url))} ${badge(s)}</h1><p>${esc(says)}</p>
-<section class="box"><h2>1. Your card</h2><div class="two"><form method="post" action="/sites/${s.id}/card" enctype="multipart/form-data" data-card>
+  return `<p><a href="/">My sites</a></p><div data-part="state"><h1>${esc(host(s.url))} ${badge(s)}</h1><p>${esc(says)}</p></div>
+<section class="box"><h2>1. Your card</h2><div class="two"><form method="post" action="/sites/${s.id}/card" enctype="multipart/form-data" data-card data-stay>
 ${field('Title', `<input name="title" required maxlength="${LIMITS.title}" value="${esc(c?.title)}">`, `Up to ${LIMITS.title} characters`)}
 ${field('Text', `<input name="text" required maxlength="${LIMITS.text}" value="${esc(c?.text)}">`, `Up to ${LIMITS.text} characters`)}
 ${field('Link', `<input name="link" type="url" required maxlength="500" value="${esc(c?.link ?? s.url)}">`, `A page on ${esc(host(s.url))}`)}
@@ -136,8 +136,8 @@ ${picker(s, JSON.parse(c?.topics || '[]'), trends)}
 <section class="box"><h2>2. Our card on your page</h2><p>Paste this into the HTML of <a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.url)}</a>, where people see it. It has no script and sets no cookie. The picture comes from ads.flisk.si, so Cloudflare, which runs it, gets your visitor's IP address, as with any picture from another site.</p>
 <textarea readonly rows="7" aria-label="HTML to paste" data-copy>${esc(snippet(s))}</textarea><p><button type="button" class="btn plain" data-copy-button hidden>Copy</button></p></section>
 <section class="box"><h2>3. Check</h2><p>We open your page and look for the card. After that we look once a day. When it is missing two days in a row, your card stops until ours is back.</p>
-<form method="post" action="/sites/${s.id}/check"><button class="btn">Check my page</button></form>
-${s.looks.length ? `<ul class="looks">${s.looks.map((l) => `<li><b class="${l.ok ? 'good' : 'bad'}">${l.ok ? 'Found' : 'Not found'}</b> ${day(l.at)}<br>${esc(l.note)}</li>`).join('')}</ul>` : ''}</section>
+<form method="post" action="/sites/${s.id}/check" data-stay="here"><button class="btn">Check my page</button></form>
+<div data-part="looks">${s.looks.length ? `<ul class="looks">${s.looks.map((l) => `<li><b class="${l.ok ? 'good' : 'bad'}">${l.ok ? 'Found' : 'Not found'}</b> ${day(l.at)}<br>${esc(l.note)}</li>`).join('')}</ul>` : ''}</div></section>
 <section class="box quiet"><h2>Delete this site</h2><p>Your card goes from our sites within about two hours. You can take our card off your page.</p><form method="post" action="/sites/${s.id}/delete"><label class="check"><input type="checkbox" name="sure" value="yes" required> Yes, delete ${esc(host(s.url))}</label><button class="btn plain">Delete site</button></form></section>`;
 }
 
@@ -153,7 +153,7 @@ ${field('Category', `<select name="category">${options(c.category)}</select>`)}$
 ${s.reports.length ? `<p><b class="bad">Reports</b></p><ul>${s.reports.map((r) => `<li>${esc(r.reason)}</li>`).join('')}</ul>` : ''}${s.held ? `<p><b class="bad">On hold:</b> ${esc(s.held)}</p>` : ''}
 <form method="post" action="/review/hold"><input type="hidden" name="site" value="${s.id}">${s.held ? '<button class="btn">Let it run again</button>' : `${field('Reason', `<input name="reason" required maxlength="${LIMITS.reason}">`)}<button class="btn plain">Stop this card</button>`}</form></div></div></section>`).join('') || none('No partner is live yet', 'Until then, our sites show our own card:', ours())}`;
 
-export const reportPage = (id) => `<h1>Report a card</h1><p>Tell us what is wrong with it. A person reads it. The partner does not see who wrote it.</p><form method="post" action="/report"><input type="hidden" name="site" value="${esc(id)}">${field('What is wrong?', `<input name="reason" required maxlength="${LIMITS.reason}">`)}<button class="btn">Send report</button></form>`;
+export const reportPage = (id) => `<h1>Report a card</h1><p>Tell us what is wrong with it. A person reads it. The partner does not see who wrote it.</p><form method="post" action="/report" data-stay><input type="hidden" name="site" value="${esc(id)}">${field('What is wrong?', `<input name="reason" required maxlength="${LIMITS.reason}">`)}<button class="btn">Send report</button></form>`;
 
 export const rulesPage = () => `<h1>Rules</h1><p><b>Your card shows on our sites while our card shows on your page.</b> Every partner gets the same share, big or small.</p>
 <h2>Where each category shows</h2><table><tr><th>Category</th>${Object.values(PLACES).map((p) => `<th>${p.site}</th>`).join('')}</tr>${Object.entries(CATEGORIES).map(([k, v]) => `<tr><td>${v}</td>${Object.values(PLACES).map((p) => `<td>${p.takes.includes(k) ? 'Yes' : 'No'}</td>`).join('')}</tr>`).join('')}</table>

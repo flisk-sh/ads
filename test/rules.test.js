@@ -8,6 +8,10 @@ const bytes = (...parts) => new Uint8Array(parts.flatMap((p) => (typeof p === 's
 describe('what a partner may send', () => {
   test('a site is a public https page, and not one of ours', () => {
     expect(siteAddress(' https://a.com/play#x ').href).toBe('https://a.com/play');
+    // Other people's sites live here: apps on Ship, and pages of Founder.
+    expect(siteAddress('https://shop-octo.app.flisk.si/').href).toBe('https://shop-octo.app.flisk.si/');
+    expect(() => siteAddress('https://shop.flisk.sh/')).toThrow('long address');
+    for (const flisk of ['https://app.flisk.si', 'https://chat.flisk.si', 'https://a.b.app.flisk.si', 'https://xapp.flisk.si', 'https://www.flisk.sh', 'https://flisk.si']) expect(() => siteAddress(flisk)).toThrow("Flisk's own");
     for (const bad of ['', 'a.com', 'http://a.com', 'https://localhost', 'https://10.0.0.1', 'https://a.com:81', 'https://me:pw@a.com', 'https://pages.flisk.si/x', 'https://flisk.sh', 'javascript:alert(1)']) expect(() => siteAddress(bad)).toThrow();
   });
   test('the link of a card stays on that site', () => {

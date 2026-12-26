@@ -45,7 +45,8 @@ if (picker) {
     for (const b of boxes) b.disabled = left <= 0 && !b.checked;
     for (const d of picker.querySelectorAll('details')) {
       const n = d.querySelectorAll('input:checked').length;
-      d.querySelector('[data-count]').textContent = n ? `${n} picked` : `${d.querySelectorAll('input').length} topics`;
+      const all = d.querySelectorAll('input').length;
+      d.querySelector('[data-count]').textContent = n ? `${n} picked` : `${all} ${all === 1 ? 'topic' : 'topics'}`;
     }
     for (const c of picker.querySelectorAll('[data-pick]')) c.setAttribute('aria-pressed', boxes.find((b) => b.value === c.dataset.pick)?.checked ?? false);
   };
@@ -57,4 +58,39 @@ if (picker) {
     if (box && (box.checked || !box.disabled)) { box.checked = !box.checked; box.closest('details').open = true; refresh(); }
   });
   refresh();
+}
+
+// Forms send themselves without leaving the page, so a no from us or a press on Check never throws away what somebody typed.
+// data-stay: go on when it worked, or say here what is wrong. data-stay="here": stay also when it worked, and renew the parts that changed.
+const unsaved = (f) => !!f && [...f.elements].some((e) => (e.type === 'file' ? e.files.length > 0 : e.type === 'checkbox' ? e.checked !== e.defaultChecked : 'defaultValue' in e && e.value !== e.defaultValue));
+const tell = (f, text, bad) => {
+  document.querySelectorAll('main > .note, [data-stay] > .note').forEach((n) => n.remove());
+  const p = Object.assign(document.createElement('p'), { className: bad ? 'note bad' : 'note', textContent: text });
+  p.setAttribute('role', bad ? 'alert' : 'status');
+  f.append(p);
+  p.scrollIntoView({ block: 'nearest' });
+};
+for (const f of document.querySelectorAll('form[data-stay]')) {
+  f.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const button = f.querySelector('button.btn');
+    if (button.disabled) return;
+    const body = new FormData(f);
+    button.disabled = true;
+    try {
+      const res = await fetch(f.action, { method: 'POST', body, headers: { accept: 'application/json' } });
+      const { to, error } = await res.json().catch(() => ({}));
+      if (!to) return tell(f, error || 'That did not work. Nothing you typed is lost. Please try again in a minute.', true);
+      if (f.dataset.stay !== 'here') return void location.assign(to);
+      const page = await fetch(to);
+      if (!page.ok) throw new Error(page.status);
+      const fresh = new DOMParser().parseFromString(await page.text(), 'text/html');
+      for (const part of document.querySelectorAll('[data-part]')) { const now = fresh.querySelector(`[data-part="${part.dataset.part}"]`); if (now) part.replaceWith(now); }
+      history.replaceState(null, '', to);
+      const said = fresh.querySelector('main > .note')?.textContent ?? 'Done.';
+      tell(f, unsaved(document.querySelector('[data-card]')) ? `${said} Your card in step 1 is not saved yet: press ${document.querySelector('[data-card] .btn').textContent}.` : said, false);
+    } catch {
+      tell(f, 'That did not work. Nothing you typed is lost. Please try again in a minute.', true);
+    } finally { button.disabled = false; }
+  });
 }

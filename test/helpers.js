@@ -17,12 +17,12 @@ export function site() {
   const cookieFor = async (id, login = `user${id}`) => (await auth.cookie({ ...env, SESSION_SECRET: await key() }, { login, id })).split(';')[0];
   // The Worker keeps the key it saw first, so all sites of one test run share it.
   const key = async () => { object.store.sql('INSERT OR REPLACE INTO setting (name, value) VALUES (?, ?)', 'session', 'k'.repeat(64)); return 'k'.repeat(64); };
-  const send = async (path, { as, form, origin = ORIGIN, method } = {}) => {
+  const send = async (path, { as, form, origin = ORIGIN, method, env: more } = {}) => {
     await key();
     const headers = { ...(as && { cookie: await cookieFor(as) }), ...(form && origin && { origin }) };
     let body;
-    if (form) { body = new FormData(); for (const [k, v] of Object.entries(form)) body.set(k, v instanceof Uint8Array ? new File([v], 'p') : v); }
-    return worker.fetch(new Request(ORIGIN + path, { method: method ?? (form ? 'POST' : 'GET'), headers, body }), env, {});
+    if (form) { body = new FormData(); for (const [k, v] of Object.entries(form)) for (const x of Array.isArray(v) ? v : [v]) body.append(k, x instanceof Uint8Array ? new File([x], 'p') : x); }
+    return worker.fetch(new Request(ORIGIN + path, { method: method ?? (form ? 'POST' : 'GET'), headers, body }), { ...env, ...more }, {});
   };
   const addSite = async (as, url = 'https://game.example.com/', category = 'games') => (await send('/sites', { as, form: { url, category } })).headers.get('location')?.split('/').pop();
   const card = (over = {}) => ({ title: 'Koi Pond', text: 'A quiet village to walk in', link: 'https://game.example.com/play', image: PNG, ...over });

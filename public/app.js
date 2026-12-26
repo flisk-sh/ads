@@ -34,3 +34,27 @@ if (copy && navigator.clipboard) {
   copy.hidden = false;
   copy.addEventListener('click', async () => { await navigator.clipboard.writeText(document.querySelector('[data-copy]').value); copy.textContent = 'Copied'; setTimeout(() => { copy.textContent = 'Copy'; }, 2000); });
 }
+
+// The keyword picker: no more than the allowed number, chips for what rises, and a count on each group.
+const picker = document.querySelector('[data-picker]');
+if (picker) {
+  const most = Number(picker.dataset.most);
+  const boxes = [...picker.querySelectorAll('input[name=topic]')];
+  const refresh = () => {
+    const left = most - boxes.filter((b) => b.checked).length;
+    for (const b of boxes) b.disabled = left <= 0 && !b.checked;
+    for (const d of picker.querySelectorAll('details')) {
+      const n = d.querySelectorAll('input:checked').length;
+      d.querySelector('[data-count]').textContent = n ? `${n} picked` : `${d.querySelectorAll('input').length} topics`;
+    }
+    for (const c of picker.querySelectorAll('[data-pick]')) c.setAttribute('aria-pressed', boxes.find((b) => b.value === c.dataset.pick)?.checked ?? false);
+  };
+  picker.addEventListener('change', refresh);
+  picker.addEventListener('click', (e) => {
+    const chip = e.target.closest('[data-pick]');
+    if (!chip) return;
+    const box = boxes.find((b) => b.value === chip.dataset.pick);
+    if (box && (box.checked || !box.disabled)) { box.checked = !box.checked; box.closest('details').open = true; refresh(); }
+  });
+  refresh();
+}

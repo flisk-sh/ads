@@ -1,5 +1,7 @@
 // The pages of ads.flisk.si. Server-rendered, no framework. Everything a person typed goes through esc().
 import { CATEGORIES, COURSE, courseLink, PLACES, placesFor } from './places.js';
+import { groupsFor, MOST, TOPICS } from './topics.js';
+import { move } from './trends.js';
 import { LIMITS, lookTwice } from './rules.js';
 import { MISSES } from './store.js';
 import { CSS } from './style.js';
@@ -66,7 +68,37 @@ export const snippet = (site) => {
 };
 
 const picture = (card) => `/i/${card.image}`;
-export function sitePage(s) {
+const WHEN = (t) => new Date(t).toISOString().slice(0, 10);
+const label = (id) => TOPICS[id]?.label ?? id;
+const keywordList = (c) => { const ids = JSON.parse(c?.topics || '[]'); return ids.length ? ids.map((id) => esc(label(id))).join(', ') : ''; };
+
+/** The keyword picker (docs/adr/0008 and 0009). A plain list of tick boxes; app.js adds the limit and the chips. Numbers come only from a checked Trends file. */
+export function picker(site, chosen, trends) {
+  const places = placesFor(site.category).map((n) => Object.keys(PLACES).find((k) => PLACES[k].site === n));
+  const on = new Set(chosen);
+  const nums = trends?.numbers ?? {};
+  const line = (id) => {
+    const n = nums[id];
+    return n ? `<small class="num">${n.people} people <b class="${move(n).toLowerCase()}">${move(n)}</b></small>` : '<small class="num nodata">Not enough people yet</small>';
+  };
+  const usable = new Set(groupsFor(places).map((g) => g.id));
+  const rising = Object.entries(nums).filter(([id, n]) => usable.has(TOPICS[id]?.group) && (n.before === null || n.people > n.before)).sort((a, b) => b[1].people - a[1].people).slice(0, 5);
+  const status = trends?.state === 'ok'
+    ? `Numbers from <a href="https://trends.flisk.si/">Flisk Trends</a>, updated ${WHEN(trends.updated)}. A topic shows a number when at least 5 different people opened a game or film of it in the last week.`
+    : trends?.state === 'old' ? 'The numbers from Flisk Trends are too old, so we show none. You can still pick keywords.'
+      : 'We have no numbers from Flisk Trends right now. You can still pick keywords.';
+  return `<fieldset class="picker" data-picker data-most="${MOST}"><legend>Keywords <small>up to ${MOST}, optional</small></legend>
+<p class="hint">A keyword says which pages your card likes: the kind or subject of the game or film on the screen. It is never about the visitor. Every card still shows on every page, and a match only puts your card first. A person looks at your keywords with your card.</p>
+${rising.length ? `<p class="rising"><b>Up this week</b> ${rising.map(([id, n]) => `<button type="button" class="chip" data-pick="${esc(id)}">${esc(label(id))} <small>${n.people}</small></button>`).join('')}</p>` : ''}
+<div class="dive">${groupsFor(places).map((g) => {
+    const picked = Object.keys(g.topics).filter((id) => on.has(id)).length;
+    return `<details${picked ? ' open' : ''} class="${g.place === 'games-list' ? 'play' : g.place === 'videos-home' ? 'watch' : 'both'}"><summary><span>${esc(g.label)}</span><small data-count>${picked ? `${picked} picked` : `${Object.keys(g.topics).length} topics`}</small></summary>
+<div class="topics">${Object.entries(g.topics).map(([id, name]) => `<label class="topic"><input type="checkbox" name="topic" value="${esc(id)}"${on.has(id) ? ' checked' : ''}><span>${esc(name)}</span>${line(id)}</label>`).join('')}</div></details>`;
+  }).join('')}</div>
+<p class="hint" data-status>${status} A busy topic is a hint, not a promise of views.</p></fieldset>`;
+}
+
+export function sitePage(s, trends) {
   const c = s.last;
   const state = stateOf(s);
   const says = {
@@ -82,6 +114,7 @@ ${field('Title', `<input name="title" required maxlength="${LIMITS.title}" value
 ${field('Text', `<input name="text" required maxlength="${LIMITS.text}" value="${esc(c?.text)}">`, `Up to ${LIMITS.text} characters`)}
 ${field('Link', `<input name="link" type="url" required maxlength="500" value="${esc(c?.link ?? s.url)}">`, `A page on ${esc(host(s.url))}`)}
 ${field(c ? 'New picture' : 'Picture', `<input name="image" type="file" accept="image/png,image/jpeg,image/webp"${c ? '' : ' required'}>`, 'Wide, 16:9. We make it smaller for you. No moving pictures.')}
+${picker(s, JSON.parse(c?.topics || '[]'), trends)}
 <button class="btn">${c ? 'Save changes' : 'Save card'}</button></form>
 <div data-preview><small>How it looks</small>${cardView({ title: c?.title || 'Your title', text: c?.text || 'Your text', image: c ? picture(c) : '/empty.svg', by: host(s.url) })}</div></div></section>
 <section class="box"><h2>2. Our card on your page</h2><p>Paste this into the HTML of <a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.url)}</a>, where people see it. It has no script and sets no cookie. The picture comes from ads.flisk.si, so Cloudflare, which runs it, gets your visitor's IP address, as with any picture from another site.</p>
@@ -95,11 +128,12 @@ ${s.looks.length ? `<ul class="looks">${s.looks.map((l) => `<li><b class="${l.ok
 export const reviewPage = (waiting, running) => `<h1>Review</h1><p class="lead">Would you be happy for a child to see this card, and the site behind it? <a href="/rules">The rules</a></p>
 <h2>Waiting for you${count(waiting)}</h2>${waiting.map((c) => { const look = lookTwice(c.title, c.text, c.link); return `<section class="box"><div class="two"><div>${cardView({ ...c, image: picture(c), by: host(c.url) })}</div><div>
 <p><a href="${esc(c.link)}" target="_blank" rel="noopener noreferrer nofollow">${esc(c.link)}</a><br>by ${esc(c.login)}, ${day(c.created)}</p>
+<p>Keywords: ${keywordList(c) || 'none'}. They only put the card first on a page about that topic. A no stops the card with them.</p>
 <p>${c.proved ? '<b class="good">Our card is on their page</b>' : '<b>Our card is not on their page yet.</b> A yes counts from the day it is.'}</p>${look.length ? `<p><b class="bad">Look twice:</b> ${esc(look.join(', '))}</p>` : ''}
 <form method="post" action="/review"><input type="hidden" name="card" value="${c.id}">
 ${field('Category', `<select name="category">${options(c.category)}</select>`)}${field('Reason, for a no', `<input name="reason" maxlength="${LIMITS.reason}">`)}
 <button class="btn" name="answer" value="yes">Yes, show it</button> <button class="btn plain" name="answer" value="no">No</button></form></div></div></section>`; }).join('') || none('No card is waiting', 'When a partner sends a card, you say yes or no to it here.')}
-<h2>Running${count(running)}</h2>${running.map((s) => `<section class="box"><div class="two"><div>${cardView({ ...s.card, image: picture(s.card), by: host(s.url) })}</div><div><p>${CATEGORIES[s.category]}, by ${esc(s.login)}${s.misses ? `, our card missing for ${s.misses} ${s.misses === 1 ? 'day' : 'days'}` : ''}</p>
+<h2>Running${count(running)}</h2>${running.map((s) => `<section class="box"><div class="two"><div>${cardView({ ...s.card, image: picture(s.card), by: host(s.url) })}</div><div><p>${CATEGORIES[s.category]}${keywordList(s.card) ? `, keywords: ${keywordList(s.card)}` : ''}, by ${esc(s.login)}${s.misses ? `, our card missing for ${s.misses} ${s.misses === 1 ? 'day' : 'days'}` : ''}</p>
 ${s.reports.length ? `<p><b class="bad">Reports</b></p><ul>${s.reports.map((r) => `<li>${esc(r.reason)}</li>`).join('')}</ul>` : ''}${s.held ? `<p><b class="bad">On hold:</b> ${esc(s.held)}</p>` : ''}
 <form method="post" action="/review/hold"><input type="hidden" name="site" value="${s.id}">${s.held ? '<button class="btn">Let it run again</button>' : `${field('Reason', `<input name="reason" required maxlength="${LIMITS.reason}">`)}<button class="btn plain">Stop this card</button>`}</form></div></div></section>`).join('') || none('No partner is live yet', 'Until then, Flisk Games and Flisk Videos show our own card:', ours())}`;
 
@@ -108,13 +142,14 @@ export const reportPage = (id) => `<h1>Report a card</h1><p>Tell us what is wron
 export const rulesPage = () => `<h1>Rules</h1><p><b>Your card shows on our sites while our card shows on your page.</b> Every partner gets the same share, big or small.</p>
 <h2>Where each category shows</h2><table><tr><th>Category</th>${Object.values(PLACES).map((p) => `<th>${p.site}</th>`).join('')}</tr>${Object.entries(CATEGORIES).map(([k, v]) => `<tr><td>${v}</td>${Object.values(PLACES).map((p) => `<td>${p.takes.includes(k) ? 'Yes' : 'No'}</td>`).join('')}</tr>`).join('')}</table>
 <h2>What we do not show</h2><ul><li>Gambling, also with play money. Alcohol, tobacco, drugs, weapons.</li><li>Anything sexual, cruel or hateful.</li><li>Coins, trading, loans and "get rich" offers.</li><li>Medicine and health promises. Politics and elections.</li><li>Downloads that install something, fake buttons and fake warnings.</li><li>Sites with pop-ups or redirects, and sites that copy the work of others.</li><li>Anything for people over 12 only.</li></ul>
+<h2>Keywords</h2><ul><li>Pick up to 3 from our list, which follows <a href="https://trends.flisk.si/">Flisk Trends</a>. You cannot type your own.</li><li>A keyword puts your card first on a game or film page about that topic. It never keeps your card off other pages, and it never gives you a place your category does not have.</li><li>The rules above still apply. A person looks at the keywords with the card, and a no is a no to the whole card.</li></ul>
 <h2>Our card on your page</h2><ul><li>Leave it as it is, with the word "Partner" and with <code>rel="sponsored"</code>. Search engines ask for that on exchanged links.</li><li>Put it where people see it. Do not ask anybody to click it, and do not click it yourself to help us.</li></ul><p>We can stop a card that breaks a rule. We say why on your page here. <a href="https://flisk.si/privacy/">Privacy</a></p>`;
 
 export const privacyPage = () => `<h1>Privacy</h1><p>What ads.flisk.si keeps, and who can see it.</p>
 <h2>When you see a card</h2><p>Nothing about you is kept. Every visitor of a page gets the same list of cards. We do not count who saw one. Cloudflare, which runs this site, gets your IP address to send you the picture. Flisk Analytics counts clicks on Flisk sites, without cookies.</p>
-<h2>When you are a partner</h2><table><tr><th>What</th><th>How long</th></tr><tr><td>Your GitHub name and number</td><td>Until you delete your last site</td></tr><tr><td>Your sites, their categories, your cards and pictures</td><td>Until you delete the site. Of older cards only the last accepted one is kept</td></tr><tr><td>The results of the last 30 looks at your page</td><td>Until you delete the site</td></tr><tr><td>Who said yes or no to your card, when and why</td><td>Until you delete the site</td></tr></table>
+<h2>When you are a partner</h2><table><tr><th>What</th><th>How long</th></tr><tr><td>Your GitHub name and number</td><td>Until you delete your last site</td></tr><tr><td>Your sites, their categories, your cards and pictures</td><td>Until you delete the site. Of older cards only the last accepted one is kept</td></tr><tr><td>The keywords of your card (up to 3, from our list)</td><td>As long as the card</td></tr><tr><td>The results of the last 30 looks at your page</td><td>Until you delete the site</td></tr><tr><td>Who said yes or no to your card, when and why</td><td>Until you delete the site</td></tr></table>
 <p>Everybody can see your card and the name of your site. Only you and the people who review cards see the rest.</p>
 <h2>When you report a card</h2><p>We keep your GitHub number and what you wrote until a person has settled the report, or until you press Delete everything on <a href="/">My sites</a>.</p>
 <h2>Cookies</h2><table><tr><th>Cookie</th><th>What it holds</th><th>How long</th></tr><tr><td><code>__Host-flisk_ads</code></td><td>Your GitHub name and number, and a signature. It keeps you signed in</td><td>7 days</td></tr><tr><td><code>__Host-flisk_ads_state</code></td><td>A random value that protects the sign-in</td><td>10 minutes</td></tr></table><p>The Flisk bar at the top sets its own cookies for all flisk.si sites, for the look and the products you opened. Flisk Analytics keeps a random visit id in <code>sessionStorage</code> until you close the tab.</p>
-<h2>Who else gets something</h2><p>login.flisk.si signs you in with GitHub. The typeface loads from raw.githubusercontent.com. Once a day we open the page you gave us, as <code>flisk-ads/1.0</code>.</p>
+<h2>Who else gets something</h2><p>When you open one of your sites here, we read a public file of <a href="https://trends.flisk.si/">Flisk Trends</a> (at most once a day, kept by Cloudflare). We send nothing to it about you or your visitors. login.flisk.si signs you in with GitHub. The typeface loads from raw.githubusercontent.com. Once a day we open the page you gave us, as <code>flisk-ads/1.0</code>.</p>
 <p>Questions: <a href="https://github.com/flisk-sh/ads/issues">open an issue</a>. Issues are public.</p>`;

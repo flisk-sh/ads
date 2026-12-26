@@ -80,6 +80,12 @@ try {
   await partner.fill('[name=text]', 'A quiet village to walk in');
   await partner.setInputFiles('[name=image]', here('../public/course.png'));
   await partner.waitForFunction(() => document.querySelector('[name=image]').files[0]?.name === 'card.jpg'); // app.js made it small
+  // No Trends file in this test (any other address fails), so the picker says so and still works. The fourth tick is refused by the page.
+  assert.match(await partner.textContent('[data-status]'), /no numbers from Flisk Trends/);
+  await partner.click('summary:has-text("Driving and flying")');
+  for (const name of ['Racing', 'Drifting', 'Flying', 'Docking']) await partner.locator('.topic', { hasText: name }).locator('input').click({ force: true, trial: name === 'Docking' }).catch(() => {});
+  assert.equal(await partner.locator('input[name=topic]:checked').count(), 3);
+  assert.equal(await partner.locator('input[name=topic]:disabled').count() > 0, true);
   await partner.click('button:text("Save card")');
   await partner.waitForURL(/done=saved/);
   await says(partner, 'Put our card on your page');
@@ -95,7 +101,7 @@ try {
   await partner.click('button:text("Check my page")');
   await partner.waitForURL(/done=found/);
   await says(partner, 'Waiting for a person to look at your card');
-  assert.deepEqual(opened, [PARTNER, PARTNER]);
+  assert.deepEqual(opened.filter((u) => u === PARTNER), [PARTNER, PARTNER]); // the other address is the public Trends file, read for the picker
   step('pasted our card, and Check found it');
 
   const visitor = await (await browser.newContext()).newPage();
@@ -118,6 +124,9 @@ try {
   const picture = await worker.dispatchFetch(card.image);
   assert.equal(picture.headers.get('content-type'), 'image/jpeg');
   step('the owner said yes, and Games gets the card and its picture');
+  const pass = async (topic) => (await (await worker.dispatchFetch(`${GAMES}?about=${topic}`)).json()).cards.map((c) => c.by);
+  assert.deepEqual(await pass('kind:racing'), ['koi.example.org']);
+  step('a page about a kind that the card names gets it first');
 
   page = before;
   await partner.click('button:text("Check my page")');

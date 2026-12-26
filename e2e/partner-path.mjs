@@ -98,6 +98,7 @@ try {
   await partner.waitForFunction(() => document.querySelector('[name=image]').files[0]?.name === 'card.jpg'); // app.js made it small
   // No Trends file in this test (any other address fails), so the picker says so and still works. The fourth tick is refused by the page.
   assert.match(await partner.textContent('[data-status]'), /no numbers from Flisk Trends/);
+  await partner.click('summary:has-text("Choose keywords")');
   await partner.click('summary:has-text("Driving and flying")');
   for (const name of ['Racing', 'Drifting', 'Flying', 'Docking']) await partner.locator('.topic', { hasText: name }).locator('input').click({ force: true, trial: name === 'Docking' }).catch(() => {});
   assert.equal(await partner.locator('input[name=topic]:checked').count(), 3);

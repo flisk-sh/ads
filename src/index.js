@@ -90,7 +90,7 @@ async function change(path, request, user, reviewer, call) {
   return go(`/sites/${id}?done=saved`);
 }
 
-const DONE = { saved: 'Saved.', found: 'We found our card on your page.', missing: 'We did not find our card. The reason is under Check.', deleted: 'The site is deleted.', forgotten: 'Everything about you here is deleted.', reported: 'Thank you. A person will look at it.' };
+const DONE = { saved: 'Saved.', found: 'We found our card on your page.', missing: 'We did not find our card on your page. The reason is below.', deleted: 'The site is deleted.', forgotten: 'Everything about you here is deleted.', reported: 'Thank you. A person will look at it.' };
 
 export async function handle(request, env, ctx) {
   const url = new URL(request.url);

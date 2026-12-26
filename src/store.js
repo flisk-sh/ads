@@ -1,5 +1,5 @@
 // Everything the exchange keeps, in the SQLite of one Durable Object. `sql(query, ...values)` gives rows, so the tests run it on Bun's SQLite.
-import { LIMITS, Problem } from './rules.js';
+import { LIMITS, Problem, sameSite } from './rules.js';
 import { PLACES } from './places.js';
 import { isTopic } from './topics.js';
 
@@ -45,7 +45,7 @@ export class Store {
   addSite({ owner, login, url, category }) {
     if (this.one('SELECT count(*) n FROM site WHERE owner = ?', owner).n >= LIMITS.sites) throw new Problem(`You can have ${LIMITS.sites} sites. Delete one first.`);
     if (this.one('SELECT count(*) n FROM site').n >= LIMITS.allSites) throw new Problem('The exchange is full for now. Please come back later.');
-    if (this.one('SELECT 1 x FROM site WHERE owner = ? AND url = ?', owner, url)) throw new Problem('You have this site already.');
+    if (this.sql('SELECT url FROM site WHERE owner = ?', owner).some((s) => sameSite(s.url, url))) throw new Problem('You have this site already.');
     const id = random(10);
     this.sql('INSERT INTO site (id, owner, login, url, category, code, created) VALUES (?, ?, ?, ?, ?, ?, ?)', id, owner, login, url, category, `x-${random(10)}`, this.now());
     return { id };
@@ -130,6 +130,8 @@ export class Store {
     if (!yes && !reason) throw new Problem('Say why, so the partner knows what to change.');
     this.sql('UPDATE card SET state = ?, reason = ?, decided_by = ?, decided = ? WHERE id = ?', yes ? 'yes' : 'no', reason || null, by, this.now(), card);
     if (category) this.sql('UPDATE site SET category = ? WHERE id = ?', category, row.site);
+    // A yes means that it shows. So it also ends a stop, and the reports that were the reason for it.
+    if (yes) { this.sql('UPDATE site SET held = NULL WHERE id = ?', row.site); this.sql('DELETE FROM report WHERE site = ?', row.site); }
     // Older versions go. The last accepted one stays, because it is the one that shows after a no.
     const live = this.live(row.site)?.id ?? 0;
     this.sql('DELETE FROM card WHERE site = ? AND id NOT IN (?, ?)', row.site, card, live);

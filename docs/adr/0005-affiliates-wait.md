@@ -1,6 +1,6 @@
 # 0005. Affiliates wait until the exchange works
 
-Status: Proposed (2026-12-25).
+Status: Accepted by the owner (2026-12-26).
 
 ## In short
 

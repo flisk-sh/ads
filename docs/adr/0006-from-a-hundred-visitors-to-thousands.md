@@ -1,6 +1,6 @@
 # 0006. From a hundred visitors a day to thousands, without buying any
 
-Status: Proposed (2026-12-25).
+Status: Accepted by the owner (2026-12-26).
 
 ## In short
 

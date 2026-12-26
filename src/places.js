@@ -11,8 +11,8 @@ export const CATEGORIES = {
 
 // `keywords`: does the site choose by keyword today (docs/adr/0008)? Set it to true only when the site's own release is live: the words for partners follow it.
 export const PLACES = {
-  'games-list': { site: 'Flisk Games', url: 'https://games.flisk.si/', keywords: false, takes: ['games', 'learning', 'video-and-film', 'art-and-music', 'developer-tools'] },
-  'videos-home': { site: 'Flisk Videos', url: 'https://videos.flisk.si/', keywords: false, takes: ['games', 'learning', 'video-and-film', 'art-and-music', 'books-and-news'] },
+  'games-list': { site: 'Flisk Games', url: 'https://games.flisk.si/', keywords: true, takes: ['games', 'learning', 'video-and-film', 'art-and-music', 'developer-tools'] },
+  'videos-home': { site: 'Flisk Videos', url: 'https://videos.flisk.si/', keywords: true, takes: ['games', 'learning', 'video-and-film', 'art-and-music', 'books-and-news'] },
 };
 
 export const placesFor = (category) => Object.values(PLACES).filter((p) => p.takes.includes(category)).map((p) => p.site);

@@ -77,8 +77,12 @@ const usesKeywords = (category) => Object.entries(PLACES).filter(([, p]) => p.ke
 export function keywordsToday(category) {
   if (!usesKeywords().length) return '<b>No site uses keywords yet.</b> You can pick them now and we keep them with your card, but today they do not change where or how often it shows. Flisk Videos comes first.';
   if (category && !usesKeywords(category).length) return `<b>Keywords do nothing for your card today.</b> They work on ${usesKeywords().map(([, p]) => p.site).join(' and ')}, which does not show your category.`;
+  const words = {
+    'games-list': '<b>On Flisk Games</b> your card can also show in the list of a kind you pick, for example Racing. Only cards with that keyword show there.',
+    'videos-home': '<b>On Flisk Videos</b> the home page has a film of the day. When cards have a subject of that film as a keyword, one of those cards shows that day. When none has, every card has the same chance.',
+  };
   const off = Object.values(PLACES).filter((p) => !p.keywords).map((p) => p.site);
-  return `<b>Keywords work on Flisk Videos.</b> Its home page has a film of the day. When cards have a subject of that film as a keyword, one of those cards shows that day. When none has, every card has the same chance.${off.length ? ` ${off.join(' and ')} does not use keywords yet.` : ''}`;
+  return usesKeywords(category).map(([k]) => words[k]).join(' ') + (off.length ? ` ${off.join(' and ')} does not use keywords yet.` : '');
 }
 
 /** The keyword picker (docs/adr/0008 and 0009). A plain list of tick boxes; app.js adds the limit and the chips. Numbers come only from a checked Trends file. */

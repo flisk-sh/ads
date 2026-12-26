@@ -58,7 +58,7 @@ This comes before everything else on this page. A partner shows our card, we sho
 - [x] Categories, and what we refuse ([ADR 7](docs/adr/0007-categories-and-what-we-refuse.md)).
 - [x] The owner is told when a card waits ([ADR 4](docs/adr/0004-an-exchange-that-partners-run-themselves.md)).
 - [x] Links with a campaign code ([ADR 3](docs/adr/0003-measure-a-campaign-not-a-person.md)).
-- [x] Keywords for a card, picked from Flisk Trends topics ([ADR 8](docs/adr/0008-keywords-are-topics-from-a-list-and-match-the-page.md), [ADR 9](docs/adr/0009-ads-reads-the-trends-file-once-a-day.md)). No site chooses by keyword yet: Videos is next, a card in the Games lists waits for the owner.
+- [x] Keywords for a card, picked from Flisk Trends topics ([ADR 8](docs/adr/0008-keywords-are-topics-from-a-list-and-match-the-page.md), [ADR 9](docs/adr/0009-ads-reads-the-trends-file-once-a-day.md)). Videos chooses by the film of the day, Games in the list of a kind.
 - [ ] Results from Learn, once there are three partners and 500 visits ([ADR 3](docs/adr/0003-measure-a-campaign-not-a-person.md)).
 - [ ] Growth in steps, with a gate after each ([ADR 6](docs/adr/0006-from-a-hundred-visitors-to-thousands.md)).
 - [ ] Later: affiliates, without payouts ([ADR 5](docs/adr/0005-affiliates-wait.md)).

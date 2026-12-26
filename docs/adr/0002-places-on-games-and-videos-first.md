@@ -15,7 +15,7 @@ Status: Accepted by the owner (2026-12-25), who also named the first two sites.
 
 | Place | Where | Where not |
 | --- | --- | --- |
-| `games-list` | One card in the list on games.flisk.si, after the first 8 games | The page where a game is played |
+| `games-list` | One card in the list on games.flisk.si, after the first 8 games. Also in the list of a kind, when a partner chose it as a keyword ([ADR 8](0008-keywords-are-topics-from-a-list-and-match-the-page.md)) | The page where a game is played |
 | `videos-home` | One card between two rows on the home page of videos.flisk.si | The watch page. The players and films belong to others, and some players have their own rules on ads |
 
 One card for each page. More sites come after these two work (0001, step 7).
@@ -36,7 +36,7 @@ It is text and one picture. A partner's code never runs on a Flisk site. The lin
 
 1. `GET https://ads.flisk.si/api/place/<place>` answers with up to 20 cards that may show there. It is the same answer for everybody and says nothing about the visitor. It may be kept for an hour.
 2. **Both sites have a Worker, so it asks** for all visitors together and keeps the answer: Games for an hour, Videos for ten minutes, in each Cloudflare location. On Games the card comes with `/api/me`, which every page asks for anyway. (Until 2026-12-25 each visitor's browser asked, which cost a request each.)
-3. The page picks one card at random. When there is no partner's card, it shows ours.
+3. The page picks one card at random, among those whose keywords match when there are some ([ADR 8](0008-keywords-are-topics-from-a-list-and-match-the-page.md)). When there is no partner's card, it shows ours.
 4. The page waits at most one second. If ads.flisk.si does not answer, it shows no card and nothing jumps.
 
 What it costs: a card adds no request for a visitor on either site. The exchange gets at most 24 requests a day from each location for Games, and 144 for Videos.

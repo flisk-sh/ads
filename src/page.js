@@ -83,7 +83,8 @@ export function picker(site, chosen, trends) {
   };
   const usable = new Set(groupsFor(places).map((g) => g.id));
   const rising = Object.entries(nums).filter(([id, n]) => usable.has(TOPICS[id]?.group) && (n.before === null || n.people > n.before)).sort((a, b) => b[1].people - a[1].people).slice(0, 5);
-  const status = trends?.state === 'ok'
+  const status = trends?.state === 'ok' && !Object.keys(nums).length ? 'Flisk Trends is running, but no topic has reached 5 people yet. You can still pick keywords.'
+    : trends?.state === 'ok'
     ? `Numbers from <a href="https://trends.flisk.si/">Flisk Trends</a>, updated ${WHEN(trends.updated)}. A topic shows a number when at least 5 people opened a game or film of it in the 7 days to that day. Numbers add up the games and films of a topic, so one person can count twice. They are not the number of different visitors.`
     : trends?.state === 'old' ? 'The numbers from Flisk Trends are too old, so we show none. You can still pick keywords.'
       : 'We have no numbers from Flisk Trends right now. You can still pick keywords.';

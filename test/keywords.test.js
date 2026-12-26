@@ -124,4 +124,13 @@ describe('the Trends file', () => {
     expect(html).toContain('not a promise of views');
     expect(html).toContain('Not enough people yet');
   });
+  test('a live file with no topic yet says so, and the fetch says who asks', async () => {
+    const s = site();
+    const id = await s.addSite(2);
+    const asked = [];
+    const get = async (url, init) => { asked.push(init.headers['user-agent']); return Response.json([{ day: new Date().toISOString().slice(0, 10), people: {} }]); };
+    const html = await (await s.send(`/sites/${id}`, { as: 2, env: { TRENDS_FETCH: get } })).text();
+    expect(html).toContain('no topic has reached 5 people yet');
+    expect(asked).toEqual(['flisk-ads/1.0']);
+  });
 });

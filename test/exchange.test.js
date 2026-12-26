@@ -239,7 +239,7 @@ describe('how the pages look', () => {
       expect(html.match(/rel="stylesheet" href="([^"]+)"/g), path).toEqual(['rel="stylesheet" href="https://flisk.si/assets/fonts/flisk-sans.css?v=1"']);
       expect(res.headers.get('content-security-policy'), path).toMatch(/style-src [^;]*'unsafe-inline'/);
       const css = html.slice(html.indexOf('<style>'), html.indexOf('</style>'));
-      const used = new Set([...html.slice(html.indexOf('<body>')).matchAll(/ class="([^"]+)"/g)].flatMap((m) => m[1].trim().split(/\s+/)));
+      const used = new Set([...html.slice(html.indexOf('<body')).matchAll(/ class="([^"]+)"/g)].flatMap((m) => m[1].trim().split(/\s+/)));
       expect([...used].filter((c) => !css.includes(`.${c}`)), path).toEqual([]);
     }
   });

@@ -2,7 +2,7 @@
 //   GET  /api/place/<place>   the cards for a place on a Flisk site; the same answer for everybody
 //   GET  /api/todo             how many cards and reports wait for the owner, as two numbers
 //   GET  /i/<id>              a partner's picture
-//   GET  /  /rules  /privacy  /sites/<id>  /review  /report?card=<id>    pages
+//   GET  /  /new  /rules  /privacy  /sites/<id>  /review  /report?card=<id>    pages
 //   POST /sites  /sites/<id>/card|check|delete  /review  /review/hold  /report  /forget    forms, only from our own pages
 import { fliskSession } from './flisk-session.js';
 import { withSecurityHeaders } from './security-headers.js';
@@ -150,9 +150,10 @@ export async function handle(request, env, ctx) {
   if (path === '/' && !user) return see('Flisk Ads: show our card, we show yours', page.landing(), url.searchParams.get('signin') === 'failed' ? { error: 'Sign-in did not work. Please try again.' } : {});
   const mine = new RegExp(`^/sites/(${ID})$`).exec(path);
   const report = path === '/report' && new RegExp(`^${ID}$`).exec(url.searchParams.get('card') || '')?.[0];
-  if (path !== '/' && path !== '/review' && !mine && !report) return missing();
+  if (path !== '/' && path !== '/new' && path !== '/review' && !mine && !report) return missing();
   if (!user) return go(`/auth/start?next=${encodeURIComponent(path + url.search)}`);
-  if (path === '/') return see('My sites · Flisk Ads', page.mySites(await call('sitesOf', { owner: user.id })));
+  if (path === '/') return see('Cards · Flisk Ads', page.mySites(await call('sitesOf', { owner: user.id })));
+  if (path === '/new') return see('New card · Flisk Ads', page.newSite());
   if (report) return see('Report a card · Flisk Ads', page.reportPage(report));
   if (path === '/review') return reviewer ? see('Review · Flisk Ads', page.reviewPage(await call('waiting'), await call('running'))) : missing();
   const s = await call('mine', { id: mine[1], owner: user.id });

@@ -47,7 +47,7 @@ export const isTopic = (id) => Object.hasOwn(TOPICS, id);
 export const groupsFor = (places) => GROUPS.filter((g) => g.place === 'both' || places.includes(g.place));
 for (const id of Object.keys(TOPICS)) BY_TRENDS[trendsId(id)] = id;
 
-// The shared subjects that a film of Flisk Videos can have (topicsOf there). The others are only for games.
+// The shared subjects that a film of Flisk Videos can have (topicsOf there). Flisk Games chooses by the kind of its lists only, so a shared subject or a way to play matches nothing there.
 const FILM_SUBJECTS = new Set(['space', 'computers', 'city', 'history', 'nature', 'animals', 'sea', 'food'].map((k) => `about:${k}`));
 /** Can this topic ever match at this place? */
-export const fitsPlace = (id, place) => { const t = TOPICS[id]; return Boolean(t) && (t.place === place || (t.place === 'both' && (place !== 'videos-home' || FILM_SUBJECTS.has(id)))); };
+export const fitsPlace = (id, place) => { const t = TOPICS[id]; return Boolean(t) && (place === 'games-list' ? id.startsWith('kind:') : t.place === place || FILM_SUBJECTS.has(id)); };

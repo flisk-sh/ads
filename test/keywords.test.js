@@ -82,19 +82,31 @@ describe('what a site gets', () => {
 
 describe('what we tell partners', () => {
   const told = async (category) => { const s = site(); const id = await s.addSite(2, undefined, category); return (await s.send(`/sites/${id}`, { as: 2 })).text(); };
-  const videos = (on) => { PLACES['videos-home'].keywords = on; };
-  const before = PLACES['videos-home'].keywords;
-  afterEach(() => videos(before));
+  const use = (games, videos) => { PLACES['games-list'].keywords = games; PLACES['videos-home'].keywords = videos; };
+  const before = [PLACES['games-list'].keywords, PLACES['videos-home'].keywords];
+  afterEach(() => use(...before));
   test('while no site uses keywords, it says so', async () => {
-    videos(false);
+    use(false, false);
     const html = await told('games');
     expect(html).toContain('No site uses keywords yet.');
-    expect(html).not.toMatch(/puts your card first|Keywords work on/);
+    expect(html).not.toMatch(/On Flisk (Games|Videos)<\/b>/);
+  });
+  test('with both sites, it explains each one that takes the category, and marks what neither uses', async () => {
+    use(true, true);
+    const html = await told('games');
+    expect(html).toContain('<b>On Flisk Games</b>');
+    expect(html).toContain('<b>On Flisk Videos</b>');
+    const row = (id) => html.slice(html.indexOf(`value="${id}"`)).split('</label>')[0];
+    for (const id of ['play:daily', 'about:cars']) expect(row(id), id).toContain('Not used yet');
+    for (const id of ['kind:racing', 'watch:space-moon', 'about:sea']) expect(row(id), id).not.toContain('Not used yet');
+    const tools = await told('developer-tools'); // Videos does not take it
+    expect(tools).toContain('<b>On Flisk Games</b>');
+    expect(tools).not.toContain('<b>On Flisk Videos</b>');
   });
   test('when Videos does, it says where, and marks what no site uses', async () => {
-    videos(true);
+    use(false, true);
     const html = await told('games');
-    expect(html).toContain('Keywords work on Flisk Videos.');
+    expect(html).toContain('<b>On Flisk Videos</b>');
     expect(html).toContain('Flisk Games does not use keywords yet.');
     const row = (id) => html.slice(html.indexOf(`value="${id}"`)).split('</label>')[0];
     for (const id of ['kind:racing', 'play:daily', 'about:cars']) expect(row(id), id).toContain('Not used yet');

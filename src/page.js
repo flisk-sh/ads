@@ -16,7 +16,7 @@ export function shell(title, body, { user, reviewer, note, error, path } = {}) {
     ? `${link('/', 'My sites')}${reviewer ? link('/review', 'Review') : ''}<form method="post" action="/auth/out"><button class="link">Sign out ${esc(user.login)}</button></form>`
     : '<a href="/auth/start">Sign in</a>';
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title>
-<meta name="description" content="A free ad exchange. Show our card on your site, and your card shows on Flisk Games and Flisk Videos."><link rel="icon" href="/icon.svg">
+<meta name="description" content="A free ad exchange. Show our card on your site, and your card shows on Flisk Games and Flisk Videos."><link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="https://flisk.si/assets/fonts/flisk-sans.css?v=1"><style>${CSS}</style>
 <script src="https://flisk.si/assets/bar.js" data-product="Ads" data-accent="#4f46e5" data-text="Show our card, and we show yours." defer></script><script src="https://flisk.si/assets/footer.js" defer></script>
 <script defer data-domain="ads.flisk.si" src="https://flisk.sh/a.js"></script><script defer src="/app.js"></script></head><body>

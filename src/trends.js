@@ -33,7 +33,7 @@ export function readTrends(data, now = Date.now()) {
 /** One fetch with a short wait, kept by Cloudflare for a day. Any failure, also a 404 before the site is live, means "no numbers". */
 export async function loadTrends(get = fetch, now = Date.now()) {
   try {
-    const res = await get(TRENDS_URL, { cf: { cacheTtl: 86400, cacheEverything: true }, signal: AbortSignal.timeout(2000), headers: { accept: 'application/json' } });
+    const res = await get(TRENDS_URL, { cf: { cacheTtl: 86400, cacheEverything: true }, signal: AbortSignal.timeout(2000), headers: { accept: 'application/json', 'user-agent': 'flisk-ads/1.0' } });
     if (res.status !== 200 || Number(res.headers.get('content-length') || 0) > 262_144) return readTrends(null);
     const text = await res.text();
     return readTrends(text.length > 262_144 ? null : JSON.parse(text), now);

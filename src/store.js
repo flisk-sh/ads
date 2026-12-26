@@ -1,6 +1,7 @@
 // Everything the exchange keeps, in the SQLite of one Durable Object. `sql(query, ...values)` gives rows, so the tests run it on Bun's SQLite.
 import { LIMITS, Problem } from './rules.js';
 import { PLACES } from './places.js';
+import { isTopic } from './topics.js';
 
 const HOUR = 3600_000;
 const DAY = 24 * HOUR;
@@ -151,16 +152,15 @@ export class Store {
   }
 
   /** Up to 20 cards for a place, in an order that changes each day, so that everybody has the same chance.
-   * A card whose keywords name the topic of the page comes first. It never keeps another card away: the others follow in the same order (docs/adr/0008). */
-  cards({ place, about = null }) {
+   * Each comes with its keywords. The site chooses: among the cards that match what it shows, or among all when none does (docs/adr/0008). */
+  cards({ place }) {
     const takes = PLACES[place].takes;
     const day = Math.floor(this.now() / DAY);
     const rank = (id) => { let h = day; for (const c of id) h = (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0; return Math.imul(h, 2654435761) >>> 0; };
-    const fits = (s) => (JSON.parse(s.card.topics || '[]').includes(about) ? 1 : 0);
     return this.sql(`SELECT id, url, category FROM site WHERE proved IS NOT NULL AND misses < ? AND held IS NULL AND category IN (${takes.map(() => '?').join(',')})`, MISSES, ...takes)
       .map((s) => ({ ...s, card: this.live(s.id) })).filter((s) => s.card)
-      .sort((a, b) => (about ? fits(b) - fits(a) : 0) || rank(a.id) - rank(b.id)).slice(0, 20)
-      .map(({ id, url, card }) => ({ id, title: card.title, text: card.text, link: card.link, image: card.image, by: new URL(url).hostname }));
+      .sort((a, b) => rank(a.id) - rank(b.id)).slice(0, 20)
+      .map(({ id, url, card }) => ({ id, title: card.title, text: card.text, link: card.link, image: card.image, by: new URL(url).hostname, topics: JSON.parse(card.topics || '[]').filter(isTopic) }));
   }
 
   picture({ id }) {

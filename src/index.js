@@ -129,14 +129,19 @@ export async function handle(request, env, ctx) {
   const missing = () => see('Not found · Flisk Ads', '<h1>This page does not exist.</h1><p><a href="/">To the start</a></p>', {}, 404);
 
   if (!get) {
+    // app.js sends the form by itself and stays on the page, so that nothing a person typed is lost. It asks for JSON: where to go, or what is wrong.
+    const stay = request.headers.get('accept') === 'application/json';
     if (!auth.fromOurPages(request, site)) return new Response('This request did not come from ads.flisk.si.', { status: 403 });
     if (path === '/auth/out') { const res = go('/'); res.headers.append('set-cookie', auth.signOut(site)); return res; }
-    if (!user) return go('/auth/start');
+    if (!user) return stay ? Response.json({ error: 'You are signed out. Sign in again in another tab, then press the button here once more.' }, { status: 401 }) : go('/auth/start');
     try {
-      return (await change(path, request, user, reviewer, call)) || missing();
+      const res = await change(path, request, user, reviewer, call);
+      if (!stay) return res || missing();
+      return res ? Response.json({ to: res.headers.get('location') }, { headers: { 'cache-control': 'no-store' } }) : Response.json({ error: 'This does not exist any more.' }, { status: 404 });
     } catch (e) {
       if (!(e instanceof Problem)) throw e;
-      return see('Please check · Flisk Ads', '<p>Go back in your browser. What you typed is still there.</p>', { error: e.message, note: '' }, 400);
+      if (stay) return Response.json({ error: e.message }, { status: 400 });
+      return see('Please check · Flisk Ads', '<p>Go back in your browser and change it. You may have to choose the picture again.</p>', { error: e.message, note: '' }, 400);
     }
   }
 

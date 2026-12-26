@@ -46,6 +46,7 @@ Every live card gets **the same share**. It does not matter how many visitors a 
 - **The owner is told** (proposed 2026-12-25). `/api/todo` gives two numbers: cards that wait and have our card on their page, and cards that were reported. A GitHub Action reads them every three hours, opens one issue in this repository for the owner, and closes it when nothing waits. GitHub sends the notice. The issue is public, so it never names a partner.
 - Every card has a "Report" link. A reported card stays up until a person looks, except when three different signed-in people report it.
 - One person can have 3 sites and one card for each.
+- **Sites that we host for others are welcome** (since 2026-12-26): an app on Ship or a page of Founder, at `<name>.app.flisk.si`. Whose it is, our card on the page proves, as for any other site. Flisk's own addresses are still refused.
 
 ### 5. What we keep
 

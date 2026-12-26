@@ -76,7 +76,23 @@ try {
   await says(partner, 'Make your card');
   step('signed in and added a site');
 
+  // Pressing Check, or a no from us, must never empty the form (it did until 2026-12-26).
   await partner.fill('[name=title]', 'The Koi Pond');
+  await partner.setInputFiles('[name=image]', here('../public/course.png'));
+  await partner.waitForFunction(() => document.querySelector('[name=image]').files[0]?.name === 'card.jpg');
+  await partner.click('button:text("Check my page")');
+  await partner.waitForURL(/done=missing/);
+  assert.match(await partner.textContent('[data-stay=here] .note'), /did not find our card.*not saved yet: press Save card/);
+  await partner.waitForSelector('.looks li');
+  await partner.fill('[name=text]', 'A quiet village to walk in');
+  await partner.fill('[name=link]', 'https://other.example.org/');
+  await partner.click('button:text("Save card")');
+  assert.match(await partner.textContent('[data-card] .note.bad'), /The link must go to koi\.example\.org/);
+  assert.equal(await partner.inputValue('[name=title]'), 'The Koi Pond');
+  assert.equal(await partner.locator('[name=image]').evaluate((i) => i.files.length), 1);
+  await partner.fill('[name=link]', PARTNER);
+  step('Check and a refused card leave what was typed, and the picture');
+
   await partner.fill('[name=text]', 'A quiet village to walk in');
   await partner.setInputFiles('[name=image]', here('../public/course.png'));
   await partner.waitForFunction(() => document.querySelector('[name=image]').files[0]?.name === 'card.jpg'); // app.js made it small
@@ -92,7 +108,7 @@ try {
   step('made a card');
 
   await partner.click('button:text("Check my page")');
-  await partner.waitForURL(/done=missing/);
+  await partner.waitForSelector('[data-stay=here] .note');
   await says(partner, 'Put our card on your page');
   step('a page without our card is not accepted');
 
@@ -101,7 +117,7 @@ try {
   await partner.click('button:text("Check my page")');
   await partner.waitForURL(/done=found/);
   await says(partner, 'Waiting for a person to look at your card');
-  assert.deepEqual(opened.filter((u) => u === PARTNER), [PARTNER, PARTNER]); // the other address is the public Trends file, read for the picker
+  assert.deepEqual(opened.filter((u) => u === PARTNER), [PARTNER, PARTNER, PARTNER]); // the other address is the public Trends file, read for the picker
   step('pasted our card, and Check found it');
 
   const visitor = await (await browser.newContext()).newPage();

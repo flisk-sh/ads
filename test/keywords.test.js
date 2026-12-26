@@ -96,6 +96,7 @@ describe('what we tell partners', () => {
     const html = await told('games');
     expect(html).toContain('<b>On Flisk Games</b>');
     expect(html).toContain('<b>On Flisk Videos</b>');
+    expect(html).toContain('Voto does not use keywords yet.');
     const row = (id) => html.slice(html.indexOf(`value="${id}"`)).split('</label>')[0];
     for (const id of ['play:daily', 'about:cars']) expect(row(id), id).toContain('Not used yet');
     for (const id of ['kind:racing', 'watch:space-moon', 'about:sea']) expect(row(id), id).not.toContain('Not used yet');
@@ -107,7 +108,7 @@ describe('what we tell partners', () => {
     use(false, true);
     const html = await told('games');
     expect(html).toContain('<b>On Flisk Videos</b>');
-    expect(html).toContain('Flisk Games does not use keywords yet.');
+    expect(html).toContain('Flisk Games and Voto do not use keywords yet.');
     const row = (id) => html.slice(html.indexOf(`value="${id}"`)).split('</label>')[0];
     for (const id of ['kind:racing', 'play:daily', 'about:cars']) expect(row(id), id).toContain('Not used yet');
     for (const id of ['watch:space-moon', 'about:sea']) expect(row(id), id).not.toContain('Not used yet');

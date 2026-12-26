@@ -22,7 +22,7 @@ Status: Accepted by the owner (2026-12-25).
 | `books-and-news` | A magazine, a blog | No | Yes |
 | `other` | What does not fit above | Not shown until the owner gives it a category | The same |
 
-Our own course is `learning`, so it fits both. A new Flisk site gets its own column when it joins.
+Voto (since 2026-12-26) takes every category except `other`, because products of every kind launch there. Our own course is `learning`, so it fits all. A new Flisk site gets its own column when it joins.
 
 ### 2. What we refuse, everywhere
 

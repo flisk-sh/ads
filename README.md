@@ -1,6 +1,6 @@
 # ads
 
-An ad exchange at https://ads.flisk.si. A partner puts our card on their site, and their card shows on [Flisk Games](https://games.flisk.si) and [Flisk Videos](https://videos.flisk.si). No money and no tracking.
+An ad exchange at https://ads.flisk.si. A partner puts our card on their site, and their card shows on [Flisk Games](https://games.flisk.si), [Flisk Videos](https://videos.flisk.si) and [Voto](https://voto.flisk.si). No money and no tracking.
 
 ## How it works
 

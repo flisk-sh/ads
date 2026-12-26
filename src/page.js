@@ -18,7 +18,7 @@ export function shell(title, body, { user, reviewer, note, error, path } = {}) {
     ? `${link('/', 'My sites')}${reviewer ? link('/review', 'Review') : ''}<form method="post" action="/auth/out"><button class="link">Sign out ${esc(user.login)}</button></form>`
     : '<a href="/auth/start">Sign in</a>';
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title>
-<meta name="description" content="A free ad exchange. Show our card on your site, and your card shows on Flisk Games and Flisk Videos."><link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="description" content="A free ad exchange. Show our card on your site, and your card shows on Flisk Games, Flisk Videos and Voto."><link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="https://flisk.si/assets/fonts/flisk-sans.css?v=1"><style>${CSS}</style>
 <script src="https://flisk.si/assets/bar.js" data-product="Ads" data-accent="#4f46e5" data-text="Show our card, and we show yours." defer></script><script src="https://flisk.si/assets/footer.js" defer></script>
 <script defer data-domain="ads.flisk.si" src="https://flisk.sh/a.js"></script><script defer src="/app.js"></script></head><body>
@@ -33,7 +33,7 @@ const count = (list) => `<span class="count">${list.length}</span>`;
 const ours = () => cardView({ ...COURSE, by: 'learn.flisk.si', label: 'From Flisk' });
 
 export const landing = () => `<section class="hero"><div><h1>Show our card. We show yours.</h1>
-<p>Put one small card on your site, and your card shows on <a href="${PLACES['games-list'].url}">Flisk Games</a> and <a href="${PLACES['videos-home'].url}">Flisk Videos</a>. Free, with no money on either side and no tracking.</p>
+<p>Put one small card on your site, and your card shows on <a href="${PLACES['games-list'].url}">Flisk Games</a>, <a href="${PLACES['videos-home'].url}">Flisk Videos</a> and <a href="${PLACES['voto-board'].url}">Voto</a>. Free, with no money on either side and no tracking.</p>
 <p><a class="btn" href="/auth/start">Start with GitHub</a></p></div>${ours()}</section>
 <ol class="steps"><li><b>Add your site</b><p>Its address and what it is about.</p></li><li><b>Make your card</b><p>A title, a line of text and a picture.</p></li><li><b>Paste our card</b><p>One piece of HTML. No script.</p></li><li><b>A person says yes</b><p>Then your card is live. You see it here, and we send no email.</p></li></ol>
 <p>Your site should be free to use and fine for a child to see. <a href="/rules">Read the rules</a>.</p>`;
@@ -82,7 +82,7 @@ export function keywordsToday(category) {
     'videos-home': '<b>On Flisk Videos</b> the home page has a film of the day. When cards have a subject of that film as a keyword, one of those cards shows that day. When none has, every card has the same chance.',
   };
   const off = Object.values(PLACES).filter((p) => !p.keywords).map((p) => p.site);
-  return usesKeywords(category).map(([k]) => words[k]).join(' ') + (off.length ? ` ${off.join(' and ')} does not use keywords yet.` : '');
+  return usesKeywords(category).map(([k]) => words[k]).join(' ') + (off.length ? ` ${off.join(' and ')} ${off.length > 1 ? 'do' : 'does'} not use keywords yet.` : '');
 }
 
 /** The keyword picker (docs/adr/0008 and 0009). A plain list of tick boxes; app.js adds the limit and the chips. Numbers come only from a checked Trends file. */
@@ -118,7 +118,7 @@ export function sitePage(s, trends) {
   const c = s.last;
   const state = stateOf(s);
   const says = {
-    live: `Your card shows on ${placesFor(s.category).join(' and ')} while our card is on your page.${c?.state === 'waiting' ? ' Your change is waiting for a person. The card that was accepted shows until then.' : ''}${c?.state === 'no' ? ` Your last change was not accepted: ${c.reason}` : ''}`,
+    live: `Your card shows on ${new Intl.ListFormat('en-GB').format(placesFor(s.category))} while our card is on your page.${c?.state === 'waiting' ? ' Your change is waiting for a person. The card that was accepted shows until then.' : ''}${c?.state === 'no' ? ` Your last change was not accepted: ${c.reason}` : ''}`,
     waiting: 'You are done. A person looks at every new card. You see the answer here.',
     no: `${c?.reason ?? ''} Change the card and save it, and we look again.`,
     card: 'Start with step 1.', snippet: 'Your card is saved. Now step 2.', held: s.held,
@@ -151,7 +151,7 @@ ${field('Category', `<select name="category">${options(c.category)}</select>`)}$
 <button class="btn" name="answer" value="yes">Yes, show it</button> <button class="btn plain" name="answer" value="no">No</button></form></div></div></section>`; }).join('') || none('No card is waiting', 'When a partner sends a card, you say yes or no to it here.')}
 <h2>Running${count(running)}</h2>${running.map((s) => `<section class="box"><div class="two"><div>${cardView({ ...s.card, image: picture(s.card), by: host(s.url) })}</div><div><p>${CATEGORIES[s.category]}${keywordList(s.card) ? `, keywords: ${keywordList(s.card)}` : ''}, by ${esc(s.login)}${s.misses ? `, our card missing for ${s.misses} ${s.misses === 1 ? 'day' : 'days'}` : ''}</p>
 ${s.reports.length ? `<p><b class="bad">Reports</b></p><ul>${s.reports.map((r) => `<li>${esc(r.reason)}</li>`).join('')}</ul>` : ''}${s.held ? `<p><b class="bad">On hold:</b> ${esc(s.held)}</p>` : ''}
-<form method="post" action="/review/hold"><input type="hidden" name="site" value="${s.id}">${s.held ? '<button class="btn">Let it run again</button>' : `${field('Reason', `<input name="reason" required maxlength="${LIMITS.reason}">`)}<button class="btn plain">Stop this card</button>`}</form></div></div></section>`).join('') || none('No partner is live yet', 'Until then, Flisk Games and Flisk Videos show our own card:', ours())}`;
+<form method="post" action="/review/hold"><input type="hidden" name="site" value="${s.id}">${s.held ? '<button class="btn">Let it run again</button>' : `${field('Reason', `<input name="reason" required maxlength="${LIMITS.reason}">`)}<button class="btn plain">Stop this card</button>`}</form></div></div></section>`).join('') || none('No partner is live yet', 'Until then, our sites show our own card:', ours())}`;
 
 export const reportPage = (id) => `<h1>Report a card</h1><p>Tell us what is wrong with it. A person reads it. The partner does not see who wrote it.</p><form method="post" action="/report"><input type="hidden" name="site" value="${esc(id)}">${field('What is wrong?', `<input name="reason" required maxlength="${LIMITS.reason}">`)}<button class="btn">Send report</button></form>`;
 

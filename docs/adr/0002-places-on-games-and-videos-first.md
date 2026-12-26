@@ -17,6 +17,7 @@ Status: Accepted by the owner (2026-12-25), who also named the first two sites.
 | --- | --- | --- |
 | `games-list` | One card in the list on games.flisk.si, after the first 8 games. Also in the list of a kind, when a partner chose it as a keyword ([ADR 8](0008-keywords-are-topics-from-a-list-and-match-the-page.md)) | The page where a game is played |
 | `videos-home` | One card between two rows on the home page of videos.flisk.si | The watch page. The players and films belong to others, and some players have their own rules on ads |
+| `voto-board` (since 2026-12-26) | One card under the board on voto.flisk.si, in every category | Between launches, on a listing, in results or near a vote. Voto promises that no slot is worth buying ([Voto ADR 0015](https://github.com/flisk-sh/voto/blob/main/docs/features/voto/adr/0015-show-one-partner-card-under-the-board.md)), and a product gets no card there on its launch day |
 
 One card for each page. More sites come after these two work (0001, step 7).
 

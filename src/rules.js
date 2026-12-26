@@ -1,5 +1,6 @@
 // What a partner may send us. Each function gives the clean value or throws a Problem with words for the person.
-import { CATEGORIES } from './places.js';
+import { CATEGORIES, PLACES } from './places.js';
+import { groupsFor, isTopic, MOST, TOPICS } from './topics.js';
 
 export class Problem extends Error {}
 const no = (text) => { throw new Problem(text); };
@@ -80,3 +81,13 @@ export const lookTwice = (...texts) => {
   const said = ` ${texts.join(' ').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ')} `;
   return LOOK.filter((w) => said.includes(` ${w} `));
 };
+
+/** Up to MOST keywords, each from the fixed list and each for a place that takes the site's category (docs/adr/0008). */
+export function keywords(values, category) {
+  const list = [...new Set(values)];
+  if (list.length > MOST) no(`You can pick ${MOST} keywords. You picked ${list.length}.`);
+  const places = Object.entries(PLACES).filter(([, p]) => p.takes.includes(category)).map(([k]) => k);
+  const ok = new Set(groupsFor(places).map((g) => g.id));
+  for (const id of list) if (!isTopic(id) || !ok.has(TOPICS[id].group)) no('One of the keywords is not on our list.');
+  return list;
+}

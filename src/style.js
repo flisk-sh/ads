@@ -1,6 +1,6 @@
 // The styles of every page. They travel inside the page, so a page is never shown without them.
-export const CSS = `:root{color-scheme:light dark;--bg:#fff;--box:#f7f7f9;--line:#dfe1e6;--text:#1d2025;--soft:#565c66;--accent:#4f46e5;--good:#15803d;--bad:#b42318}
-@media(prefers-color-scheme:dark){:root{--bg:#101114;--box:#191b20;--line:#2c2f37;--text:#eceef1;--soft:#a9afb9;--accent:#a5a0ff;--good:#4ade80;--bad:#ff9a8f}}
+export const CSS = `:root{color-scheme:light dark;--bg:#fff;--box:#f7f7f9;--line:#dfe1e6;--text:#1d2025;--soft:#565c66;--accent:#4f46e5;--good:#15803d;--bad:#b42318;--watch:#0e7490;--play:#a15c00}
+@media(prefers-color-scheme:dark){:root{--bg:#101114;--box:#191b20;--line:#2c2f37;--text:#eceef1;--soft:#a9afb9;--accent:#a5a0ff;--good:#4ade80;--bad:#ff9a8f;--watch:#7fe3f5;--play:#ffc94d}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:400 16px/1.55 "Flisk Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
 h1,h2{font-weight:450;letter-spacing:-.016em;line-height:1.2}h1{font-size:32px;margin:0 0 14px}h2{font-size:20px;margin:0 0 10px}a{color:var(--accent)}
 header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 24px;padding:16px 24px;border-bottom:1px solid var(--line)}
@@ -20,5 +20,10 @@ input:not([type=checkbox]),select,textarea{width:100%;min-height:44px;padding:9p
 .none{padding:36px 24px;border-style:dashed;text-align:center}.none b{font-size:18px;font-weight:500}.none p{margin:6px 0 0;color:var(--soft)}.none .card{margin:20px auto 0;text-align:left}
 .note{padding:12px 16px;border:1px solid var(--good);border-radius:10px}.note.bad{border-color:var(--bad)}.looks{padding:0;list-style:none}.looks li{margin-top:12px}
 table{width:100%;border-collapse:collapse;margin:0 0 24px}th,td{padding:9px 10px 9px 0;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}h2{margin-top:28px}.box h2{margin-top:0}
+.picker{margin:0 0 18px;padding:14px;border:1px solid var(--line);border-radius:12px;min-width:0}.picker legend{padding:0 6px}.hint{margin:4px 0 12px;color:var(--soft);font-size:14px}
+.rising{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}.chip{min-height:44px;padding:6px 14px;border:1px solid var(--line);border-radius:99px;background:var(--bg);color:inherit;font:inherit;cursor:pointer}.chip[aria-pressed=true]{background:var(--text);color:var(--bg)}
+.dive details{border-top:1px solid var(--line)}.dive summary{display:flex;justify-content:space-between;gap:12px;align-items:center;min-height:48px;cursor:pointer;border-left:4px solid var(--soft);padding-left:12px}.dive .play>summary{border-color:var(--play)}.dive .watch>summary{border-color:var(--watch)}.dive .both>summary{border-color:var(--soft)}
+.topics{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px;padding:4px 0 12px}.topic{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}.topic input{width:20px;min-height:0;height:20px;margin:0}.topic:has(input:checked){border-color:var(--text);background:var(--box)}.topic:has(input:disabled){opacity:.5}.topic span{flex:1}.num{flex-basis:100%;padding-left:30px}.num.nodata{opacity:.8}
+.num .up,.num .new{color:var(--good)}.num .down{color:var(--bad)}.num b{font-weight:500}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media(max-width:800px){.hero,.two{grid-template-columns:minmax(0,1fr)}.hero h1{font-size:34px}.steps{grid-template-columns:1fr 1fr}main{padding:24px 16px 56px}.box{padding:16px}.box .two>div:first-child:has(.card){order:0}}`;

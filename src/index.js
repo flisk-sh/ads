@@ -7,7 +7,9 @@
 import { fliskSession } from './flisk-session.js';
 import { withSecurityHeaders } from './security-headers.js';
 import { exchange } from './exchange.js';
-import { cardLink, category, LIMITS, picture, Problem, siteAddress, words } from './rules.js';
+import { cardLink, category, keywords, LIMITS, picture, Problem, siteAddress, words } from './rules.js';
+import { isTopic } from './topics.js';
+import { loadTrends } from './trends.js';
 import { COURSE, courseLink, PLACES } from './places.js';
 import * as page from './page.js';
 
@@ -22,10 +24,10 @@ const go = (to) => new Response(null, { status: 303, headers: { location: to, 'c
 let secret; // the same for the whole life of the object, so one request for each start of the Worker
 
 const cardOf = (origin) => (c) => ({ id: c.id, title: c.title, text: c.text, link: c.link, image: `${origin}/i/${c.image}`, by: c.by, label: 'Partner', report: `${origin}/report?card=${c.id}` });
-async function placeAnswer(place, env, call) {
+async function placeAnswer(place, about, env, call) {
   const origin = env.PUBLIC_ORIGIN;
   const own = { id: 'course', title: COURSE.title, text: COURSE.text, link: courseLink('flisk', place), image: origin + COURSE.image, by: 'learn.flisk.si', label: 'From Flisk' };
-  return Response.json({ place, cards: (await call('cards', { place })).map(cardOf(origin)), own }, { headers: { 'access-control-allow-origin': '*', 'cache-control': 'public, max-age=3600' } });
+  return Response.json({ place, cards: (await call('cards', { place, about })).map(cardOf(origin)), own }, { headers: { 'access-control-allow-origin': '*', 'cache-control': 'public, max-age=3600' } });
 }
 
 async function image(id, call) {
@@ -36,9 +38,9 @@ async function image(id, call) {
 }
 
 /** Keeps a public answer in Cloudflare's cache, so the object is not asked each time. */
-async function cached(request, ctx, make) {
+async function cached(request, ctx, make, extra = '') {
   const cache = globalThis.caches?.default;
-  const key = new Request(new URL(request.url).origin + new URL(request.url).pathname);
+  const key = new Request(new URL(request.url).origin + new URL(request.url).pathname + extra);
   const hit = await cache?.match(key);
   if (hit) return hit;
   const res = await make();
@@ -82,7 +84,7 @@ async function change(path, request, user, reviewer, call) {
   const file = form.get('image');
   let sent = null;
   if (file && typeof file !== 'string' && file.size) { const bytes = new Uint8Array(await file.arrayBuffer()); sent = { type: picture(bytes), base64: base64(bytes) }; }
-  await call('saveCard', { id, owner, title: words(text('title'), LIMITS.title, 'The title'), text: words(text('text'), LIMITS.text, 'The text'), link: cardLink(text('link'), site.url), image: sent });
+  await call('saveCard', { id, owner, title: words(text('title'), LIMITS.title, 'The title'), text: words(text('text'), LIMITS.text, 'The text'), link: cardLink(text('link'), site.url), image: sent, topics: keywords(form.getAll('topic').filter((v) => typeof v === 'string'), site.category) });
   return go(`/sites/${id}?done=saved`);
 }
 
@@ -98,7 +100,10 @@ export async function handle(request, env, ctx) {
   if (get) {
     if (path === '/healthz') return new Response('ok');
     const place = path.startsWith('/api/place/') ? path.slice(11) : null;
-    if (place !== null) return Object.hasOwn(PLACES, place) ? cached(request, ctx, () => placeAnswer(place, env, call)) : Response.json({ error: 'No such place.' }, { status: 404 });
+    // ?about=<topic> names the page (a kind of game, a subject), never the visitor. Only ids of our list count, so the cache holds one answer per topic.
+    const topic = url.searchParams.get('about');
+    const about = topic && isTopic(topic) ? topic : null;
+    if (place !== null) return Object.hasOwn(PLACES, place) ? cached(request, ctx, () => placeAnswer(place, about, env, call), about ? `?about=${encodeURIComponent(about)}` : '') : Response.json({ error: 'No such place.' }, { status: 404 });
     if (path === '/api/todo') return cached(request, ctx, async () => Response.json(await call('todo'), { headers: { 'cache-control': 'public, max-age=300' } }));
     const img = /^\/i\/([a-f0-9]{32})$/.exec(path);
     if (img) return cached(request, ctx, () => image(img[1], call));
@@ -140,7 +145,7 @@ export async function handle(request, env, ctx) {
   if (report) return see('Report a card · Flisk Ads', page.reportPage(report));
   if (path === '/review') return reviewer ? see('Review · Flisk Ads', page.reviewPage(await call('waiting'), await call('running'))) : missing();
   const s = await call('mine', { id: mine[1], owner: user.id });
-  return s ? see(`${new URL(s.url).hostname} · Flisk Ads`, page.sitePage(s)) : missing();
+  return s ? see(`${new URL(s.url).hostname} · Flisk Ads`, page.sitePage(s, await loadTrends(env.TRENDS_FETCH))) : missing();
 }
 
 export default {

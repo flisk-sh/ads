@@ -31,6 +31,7 @@ export class Store {
     this.sql = sql;
     this.now = now;
     for (const q of SCHEMA) sql(q);
+    if (!sql('PRAGMA table_info(card)').some((c) => c.name === 'topics')) sql("ALTER TABLE card ADD COLUMN topics TEXT NOT NULL DEFAULT '[]'");
   }
   one(q, ...v) { return this.sql(q, ...v)[0] ?? null; }
 
@@ -58,7 +59,7 @@ export class Store {
   live(site) { return this.one("SELECT * FROM card WHERE site = ? AND state = 'yes' ORDER BY id DESC LIMIT 1", site); }
   sitesOf({ owner }) { return this.sql('SELECT id FROM site WHERE owner = ? ORDER BY created', owner).map((s) => this.mine({ id: s.id, owner })); }
 
-  async saveCard({ id, owner, title, text, link, image }) {
+  async saveCard({ id, owner, title, text, link, image, topics = [] }) {
     if (!this.one('SELECT 1 x FROM site WHERE id = ? AND owner = ?', id, owner)) return null;
     let picture = this.one('SELECT image FROM card WHERE site = ? ORDER BY id DESC LIMIT 1', id)?.image;
     if (image) {
@@ -69,7 +70,7 @@ export class Store {
     if (!picture) throw new Problem('Choose a picture.');
     // Only the newest version waits. The one that was accepted keeps showing until a person has said yes to the new one.
     this.sql("DELETE FROM card WHERE site = ? AND state = 'waiting'", id);
-    this.sql("INSERT INTO card (site, title, text, link, image, state, created) VALUES (?, ?, ?, ?, ?, 'waiting', ?)", id, title, text, link, picture, this.now());
+    this.sql("INSERT INTO card (site, title, text, link, image, state, created, topics) VALUES (?, ?, ?, ?, ?, 'waiting', ?, ?)", id, title, text, link, picture, this.now(), JSON.stringify(topics));
     this.dropImages();
     return { ok: true };
   }
@@ -149,14 +150,16 @@ export class Store {
     return { ok: true };
   }
 
-  /** Up to 20 cards for a place, in an order that changes each day, so that everybody has the same chance. */
-  cards({ place }) {
+  /** Up to 20 cards for a place, in an order that changes each day, so that everybody has the same chance.
+   * A card whose keywords name the topic of the page comes first. It never keeps another card away: the others follow in the same order (docs/adr/0008). */
+  cards({ place, about = null }) {
     const takes = PLACES[place].takes;
     const day = Math.floor(this.now() / DAY);
     const rank = (id) => { let h = day; for (const c of id) h = (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0; return Math.imul(h, 2654435761) >>> 0; };
+    const fits = (s) => (JSON.parse(s.card.topics || '[]').includes(about) ? 1 : 0);
     return this.sql(`SELECT id, url, category FROM site WHERE proved IS NOT NULL AND misses < ? AND held IS NULL AND category IN (${takes.map(() => '?').join(',')})`, MISSES, ...takes)
       .map((s) => ({ ...s, card: this.live(s.id) })).filter((s) => s.card)
-      .sort((a, b) => rank(a.id) - rank(b.id)).slice(0, 20)
+      .sort((a, b) => (about ? fits(b) - fits(a) : 0) || rank(a.id) - rank(b.id)).slice(0, 20)
       .map(({ id, url, card }) => ({ id, title: card.title, text: card.text, link: card.link, image: card.image, by: new URL(url).hostname }));
   }
 

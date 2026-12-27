@@ -2,7 +2,7 @@ import worker from '../worker/index.js';
 import { fliskSession } from '../kit/server/flisk-session.js';
 import { memoryExchange } from '../scripts/memory.mjs';
 
-export const ORIGIN = 'https://ads.flisk.si';
+export const ORIGIN = 'https://partners.flisk.si';
 export const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
 export const DAY = 24 * 3600_000;
 
@@ -17,12 +17,12 @@ export function site() {
   const cookieFor = async (id, login = `user${id}`) => (await auth.cookie({ ...env, SESSION_SECRET: await key() }, { login, id })).split(';')[0];
   // The Worker keeps the key it saw first, so all sites of one test run share it.
   const key = async () => { object.store.sql('INSERT OR REPLACE INTO setting (name, value) VALUES (?, ?)', 'session', 'k'.repeat(64)); return 'k'.repeat(64); };
-  const send = async (path, { as, form, origin = ORIGIN, method, headers: extra, env: more } = {}) => {
+  const send = async (path, { as, form, origin = ORIGIN, method, headers: extra, env: more, at = ORIGIN } = {}) => {
     await key();
     const headers = { ...(as && { cookie: await cookieFor(as) }), ...(form && origin && { origin }), ...extra };
     let body;
     if (form) { body = new FormData(); for (const [k, v] of Object.entries(form)) for (const x of Array.isArray(v) ? v : [v]) body.append(k, x instanceof Uint8Array ? new File([x], 'p') : x); }
-    return worker.fetch(new Request(ORIGIN + path, { method: method ?? (form ? 'POST' : 'GET'), headers, body }), { ...env, ...more }, {});
+    return worker.fetch(new Request(at + path, { method: method ?? (form ? 'POST' : 'GET'), headers, body }), { ...env, ...more }, {});
   };
   const get = async (path, as, env) => (await send(path, { as, env })).json();
   /** What the page of a site shows. */

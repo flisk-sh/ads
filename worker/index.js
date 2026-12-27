@@ -1,4 +1,4 @@
-// ads.flisk.si: an ad exchange. Partners show our card, we show theirs (docs/adr/0004). The pages are static files (docs/adr/0012);
+// partners.flisk.si: an ad exchange. Partners show our card, we show theirs (docs/adr/0004). The pages are static files (docs/adr/0012);
 // the Worker runs for these only:
 //   GET  /api/place/<place>   the cards for a place on a Flisk site; the same answer for everybody
 //   GET  /api/todo             how many cards and reports wait for the owner, as two numbers
@@ -19,6 +19,7 @@ import { detailView, listView, reviewView } from './words.js';
 export { Exchange } from './exchange.js';
 
 const DAYS = 7;
+const OLD_HOST = 'ads.flisk.si'; // it answers for cards and pictures as before; a person goes on to PUBLIC_ORIGIN (docs/adr/0014)
 const auth = fliskSession({ slug: 'ads', days: DAYS });
 const ID = '[a-z0-9]{10}';
 // The addresses that are pages. A browser gets them from the static files without this Worker; a robot or a check may come here.
@@ -29,8 +30,8 @@ const json = (body, status = 200, headers = {}) => Response.json(body, { status,
 const CLOSED = 'Sign-in and your sites are not available right now. Please come back later.';
 
 const cardOf = (origin) => (c) => ({ id: c.id, title: c.title, text: c.text, link: c.link, image: `${origin}/i/${c.image}`, by: c.by, label: 'Partner', topics: c.topics, report: `${origin}/report?card=${c.id}` });
-async function placeAnswer(place, env, call) {
-  const origin = env.PUBLIC_ORIGIN;
+/** The picture and the report link have the address that was asked: Voto and Ranker refuse a card that points to another one. */
+async function placeAnswer(place, origin, call) {
   const own = { id: 'course', title: COURSE.title, text: COURSE.text, link: courseLink('flisk', place), image: origin + COURSE.image, by: 'learn.flisk.si', label: 'From Flisk' };
   // Without the object there are no partners' cards, and our own still shows. Asked again after a minute.
   const cards = await call('cards', { place }).catch((e) => { console.error('no cards', e?.message); return null; });
@@ -125,14 +126,18 @@ export async function handle(request, env, ctx) {
   if (get) {
     if (path === '/healthz') return new Response('ok');
     const place = path.startsWith('/api/place/') ? path.slice(11) : null;
-    if (place !== null) return Object.hasOwn(PLACES, place) ? cached(request, ctx, () => placeAnswer(place, env, call)) : Response.json({ error: 'No such place.' }, { status: 404 });
+    if (place !== null) return Object.hasOwn(PLACES, place) ? cached(request, ctx, () => placeAnswer(place, url.origin, call)) : Response.json({ error: 'No such place.' }, { status: 404 });
     if (path === '/api/todo') return cached(request, ctx, async () => Response.json(await call('todo'), { headers: { 'cache-control': 'public, max-age=300' } }));
     const img = /^\/i\/([a-f0-9]{32})$/.exec(path);
     if (img) return cached(request, ctx, () => image(img[1], call));
     if (!path.startsWith('/api/') && !path.startsWith('/auth/')) return pageFile(request, env, url);
   }
 
-  if (!get && !auth.fromOurPages(request, env)) return json({ error: 'This request did not come from ads.flisk.si.' }, 403);
+  if (url.hostname === OLD_HOST) {
+    if (get && path.startsWith('/auth/')) return new Response(null, { status: 302, headers: { location: env.PUBLIC_ORIGIN + path + url.search, 'cache-control': 'no-store' } });
+    return json({ error: `Flisk Ads has moved to ${new URL(env.PUBLIC_ORIGIN).host}. Open your page there.` }, 410);
+  }
+  if (!get && !auth.fromOurPages(request, env)) return json({ error: 'This request did not come from partners.flisk.si.' }, 403);
 
   // The object can be closed for hours: all objects of the account share one daily limit, and on 2026-12-26 another site used it up.
   // The pages are files, so they still open; what is one person's own says that it is not there.

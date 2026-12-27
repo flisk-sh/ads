@@ -1,6 +1,6 @@
 # ads
 
-An ad exchange at https://ads.flisk.si. A partner puts our card on their site, and their card shows on [Flisk Games](https://games.flisk.si), [Flisk Videos](https://videos.flisk.si), [Voto](https://voto.flisk.si) and [Flisk Ranker](https://ranker.flisk.si). No money and no tracking.
+An ad exchange at https://partners.flisk.si. A partner puts our card on their site, and their card shows on [Flisk Games](https://games.flisk.si), [Flisk Videos](https://videos.flisk.si), [Voto](https://voto.flisk.si) and [Flisk Ranker](https://ranker.flisk.si). No money and no tracking.
 
 ## How it works
 
@@ -13,7 +13,7 @@ Why it is built this way: [docs/adr](docs/adr), from [ADR 1](docs/adr/0001-one-h
 
 ## Cards for a Flisk site
 
-`GET https://ads.flisk.si/api/place/<place>` answers with `cards` (partners, up to 20) and `own` (ours, for when there is none). It is the same for every visitor and may be kept for an hour. Places and their categories are in [worker/places.js](worker/places.js).
+`GET https://partners.flisk.si/api/place/<place>` answers with `cards` (partners, up to 20) and `own` (ours, for when there is none). It is the same for every visitor and may be kept for an hour. Places and their categories are in [worker/places.js](worker/places.js).
 
 ## Work on it
 

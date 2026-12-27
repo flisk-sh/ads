@@ -18,7 +18,7 @@ test('Enter in the reason for a no presses a button that is switched off, not Ye
   const s = site();
   const id = await s.addSite(2);
   await s.send(`/sites/${id}/card`, { as: 2, form: s.card() });
-  const form = (await (await s.send('/review', { as: 1 })).text()).split('action="/review">')[1];
+  const form = (await (await s.send('/review', { as: 1 })).text()).split('action="/review?as=1">')[1];
   expect(form.indexOf('<button disabled hidden>')).toBe(0);
 });
 test('a card on hold runs again with a yes to its next version, and its reports are settled', async () => {

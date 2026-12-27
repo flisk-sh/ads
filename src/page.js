@@ -19,7 +19,7 @@ export function shell(title, body, { user, reviewer, note, error, path } = {}) {
   const logo = '<a class="logo" href="/"><img src="/icon.svg" alt="" width="30" height="30">Flisk Ads</a>';
   // Signed in it is a tool with a side menu (docs/adr/0010). A visitor gets a plain bar.
   const frame = user
-    ? `<div class="app"><header class="side">${logo}<nav aria-label="Flisk Ads">${link('/', 'Cards')}${reviewer ? link('/review', 'Review') : ''}${link('/rules', 'Rules')}</nav><form class="who" method="post" action="/auth/out"><small>Signed in as ${esc(user.login)}</small><button class="link">Sign out</button></form></header>
+    ? `<div class="app"><header class="side">${logo}<nav aria-label="Flisk Ads">${link('/', 'Cards')}${reviewer ? link('/review', 'Review') : ''}${link('/rules', 'Rules')}</nav><form class="who" method="post" action="/auth/out"><small>Signed in as ${esc(user.login)}</small><a class="link" href="/auth/start?switch=1">Switch account</a><button class="link">Sign out</button></form></header>
 <main>${words}${body}</main></div>`
     : `<header class="top">${logo}<nav aria-label="Flisk Ads">${link('/rules', 'Rules')}<a class="btn plain" href="/auth/start">Sign in</a><a class="btn" href="/auth/start">Make your card</a></nav></header>
 <main>${words}${body}</main>`;

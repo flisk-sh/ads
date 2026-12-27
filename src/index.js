@@ -4,6 +4,7 @@
 //   GET  /i/<id>              a partner's picture
 //   GET  /  /new  /rules  /privacy  /sites/<id>  /review  /report?card=<id>    pages
 //   POST /sites  /sites/<id>/card|check|delete  /review  /review/hold  /report  /forget    forms, only from our own pages
+import { forAccount, isOldTab } from './old-tab.js';
 import { fliskSession } from './flisk-session.js';
 import { withSecurityHeaders } from './security-headers.js';
 import { exchange } from './exchange.js';
@@ -125,13 +126,18 @@ export async function handle(request, env, ctx) {
 
   const user = closed ? null : await auth.read(request, site);
   const reviewer = !!user && String(env.REVIEWERS || '').split(',').map((x) => x.trim()).includes(String(user.id));
-  const see = (title, body, extra = {}, status = 200) => html(page.shell(title, body, { user, reviewer, path, note: Object.hasOwn(DONE, url.searchParams.get('done') ?? '') ? DONE[url.searchParams.get('done')] : '', ...(closed ? { error: 'Sign-in and your sites are not available right now. Please come back later.' } : {}), ...extra }), status);
+  const forUser = (text) => (user ? forAccount(text, user.id) : text);
+  const see = (title, body, extra = {}, status = 200) => html(forUser(page.shell(title, body, { user, reviewer, path, note: Object.hasOwn(DONE, url.searchParams.get('done') ?? '') ? DONE[url.searchParams.get('done')] : '', ...(closed ? { error: 'Sign-in and your sites are not available right now. Please come back later.' } : {}), ...extra })), status);
   const missing = () => see('Not found · Flisk Ads', '<h1>This page does not exist.</h1><p><a href="/">To the start</a></p>', {}, 404);
 
   if (!get) {
     // app.js sends the form by itself and stays on the page, so that nothing a person typed is lost. It asks for JSON: where to go, or what is wrong.
     const stay = request.headers.get('accept') === 'application/json';
     if (!auth.fromOurPages(request, site)) return new Response('This request did not come from ads.flisk.si.', { status: 403 });
+    if (isOldTab(url, user)) {
+      const error = `You switched to another account in another tab, so nothing was changed. You are signed in as ${user.login} now. Reload this page to go on.`;
+      return stay ? Response.json({ error }, { status: 409 }) : see('You switched account · Flisk Ads', '<p><a href="/">To the start</a></p>', { error, note: '' }, 409);
+    }
     if (path === '/auth/out') { const res = go('/'); res.headers.append('set-cookie', auth.signOut(site)); return res; }
     if (!user) return stay ? Response.json({ error: 'You are signed out. Sign in again in another tab, then press the button here once more.' }, { status: 401 }) : go('/auth/start');
     try {

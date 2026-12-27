@@ -86,6 +86,8 @@ try {
   await stranger.goto(SITE);
   await stranger.getByRole('heading', { name: 'Show our card. We show yours.' }).waitFor();
   await stranger.frameLocator('iframe[title="Our card on the four sites"]').locator('.mock').nth(3).waitFor();
+  await stranger.fill('[name=try-title]', 'Tried <b>here</b>');
+  await stranger.frameLocator('iframe[title="Your card on the four sites"]').getByText('Tried <b>here</b>').first().waitFor();
   await stranger.goto(`${SITE}/rules`);
   await see(stranger, 'What we do not show');
   await stranger.goto(`${SITE}/sites/abcdefghij`);

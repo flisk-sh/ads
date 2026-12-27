@@ -12,13 +12,14 @@ import { PLACES } from '../../worker/places.js';
 import { DONE } from '../../worker/words.js';
 import hero from '../hero.svg';
 import { OURS, Preview } from '../Preview.tsx';
+import { TryCard } from '../TryCard.tsx';
 
 const STEPS = [
   ['Add your site', 'Its address and what it is about.'], ['Make your card', 'A title, a line of text and a picture. You see it on each site while you type.'],
   ['Paste our card', 'One piece of HTML, with no script and no cookie.'], ['A person says yes', 'Then your card is live. You see it here, and we send no email.'],
 ] as const;
 const SAME = [
-  ['Free', 'Nobody pays, and nobody can buy a better place.'], ['No tracking', 'Every visitor of a page gets the same cards. We do not count who saw one.'],
+  ['No bids, no ranking', 'Nobody pays, and nobody can buy a better place. A site picks one card at random among those that fit.'], ['No tracking', 'Every visitor of a page gets the same cards. We do not count who saw one.'],
   ['Looked at by a person', 'Each card has to be fine for a child to see.'], ['Yours to end', 'Take our card down, or delete your site here. That is all.'],
 ] as const;
 
@@ -42,6 +43,9 @@ export default function Landing() {
       <Part title="Where your card shows" about="Four sites, each in its own look. These are the real layouts, with the card we show ourselves.">
         <Preview title="Our card on the four sites" looks={Object.keys(PLACES)} card={OURS} />
         <HStack gap={4} wrap="wrap">{Object.values(PLACES).map((p) => <Link key={p.url} href={p.url} isExternalLink>{p.site}</Link>)}</HStack>
+      </Part>
+      <Part title="Try your card" about="See it on each site while you type. This stays in your browser: nothing is sent or saved here.">
+        <TryCard />
       </Part>
       <Part title="Live in four steps" about="You do the first three in about five minutes.">
         <Covers columns={4}>{STEPS.map(([title, text], i) => <Cover key={title} title={`${i + 1}. ${title}`}><Text color="secondary">{text}</Text></Cover>)}</Covers>

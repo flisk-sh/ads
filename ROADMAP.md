@@ -5,8 +5,8 @@ First placements: **ranker** (ranker.flisk.si) and **grow** (grow.flisk.si).
 
 ## How it is built (same shape as founder)
 
-- Cloudflare Worker (`src/index.js`) with one Durable Object for the data. Not D1: all 10 databases of the free plan are used ([ADR 1](docs/adr/0001-one-home-for-ads-media-buying-and-affiliates.md)).
-- The page: React + Vite in `web/`, built with Astryx and the **chocolate** theme, embedded into the Worker (`scripts/embed-web.mjs` -> `src/app.generated.js`).
+- Cloudflare Worker (`worker/index.js`) with one Durable Object for the data. Not D1: all 10 databases of the free plan are used ([ADR 1](docs/adr/0001-one-home-for-ads-media-buying-and-affiliates.md)).
+- The pages: made from [flisk-sh/portal-template](https://github.com/flisk-sh/portal-template), static files with Astryx ([ADR 12](docs/adr/0012-the-pages-are-made-from-the-portal-template.md)).
 - The shared Flisk top bar (`https://flisk.si/assets/bar.js`, product "Ads").
 - Sign-in through login.flisk.si (public key only) and a signed session cookie; `/auth/dev` only on localhost.
 - Local preview with `bun scripts/dev.mjs` (Bun + SQLite), tests with `bun test`.

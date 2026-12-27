@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { checkPage, hasCard } from '../src/check.js';
-import { snippet } from '../src/page.js';
+import { checkPage, hasCard } from '../worker/check.js';
+import { snippet } from '../worker/words.js';
 
 const link = 'https://learn.flisk.si/courses/node-react?utm_source=a.com&amp;utm_medium=partner&amp;utm_campaign=x-1';
 const page = (body, init = {}) => new Response(body, { ...init, headers: { 'content-type': 'text/html', ...init.headers } });

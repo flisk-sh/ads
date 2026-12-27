@@ -1,14 +1,21 @@
+# ads.flisk.si. The pages in dist/ are static files, which cost no Worker requests; the Worker runs for the paths in run_worker_first (docs/adr/0012).
 name = "flisk-ads"
-main = "src/index.js"
+main = "worker/index.js"
 compatibility_date = "2026-11-01"
 # Without this a request to our own zone goes past its Workers, so Check could never open an app on Ship (*.app.flisk.si).
 compatibility_flags = ["global_fetch_strictly_public"]
 
 routes = [{ pattern = "ads.flisk.si", custom_domain = true }]
 
-# Static files are answered by Cloudflare itself and do not count as Worker requests. The picture in a partner's snippet is one of them.
+[build]
+command = "bun run build"
+
+# The picture in a partner's snippet is one of these files.
 [assets]
-directory = "./public"
+directory = "dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*", "/auth/*", "/healthz", "/i/*"]
 
 # Everything the exchange keeps, in one object: all 10 D1 databases of the free plan are used (docs/adr/0001).
 [[durable_objects.bindings]]

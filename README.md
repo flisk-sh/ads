@@ -13,17 +13,17 @@ Why it is built this way: [docs/adr](docs/adr), from [ADR 1](docs/adr/0001-one-h
 
 ## Cards for a Flisk site
 
-`GET https://ads.flisk.si/api/place/<place>` answers with `cards` (partners, up to 20) and `own` (ours, for when there is none). It is the same for every visitor and may be kept for an hour. Places and their categories are in [src/places.js](src/places.js).
+`GET https://ads.flisk.si/api/place/<place>` answers with `cards` (partners, up to 20) and `own` (ours, for when there is none). It is the same for every visitor and may be kept for an hour. Places and their categories are in [worker/places.js](worker/places.js).
 
 ## Work on it
 
 ```sh
-bun scripts/dev.mjs   # http://localhost:8817, sign in at /dev-login?as=ada&id=1
-bun test
-bun run check         # builds the Worker without sending it
+bun install
+bun run dev        # sign in with the button: you are "dev", who may review
+bun run check      # lint, types, tests, build
 
 # a partner's whole path, in Cloudflare's runtime and Chrome
-bun build src/index.js --outfile=e2e/out/index.js && cd e2e && npm ci && npm test
+bun run build && bun build worker/index.js --outfile=e2e/out/index.js && cd e2e && npm ci && npm test
 ```
 
-One Cloudflare Worker with one Durable Object (SQLite), and no dependencies. Only the test in `e2e/` has two. A push to `main` deploys it. The GitHub numbers of the people who may say yes are in `REVIEWERS` in [wrangler.toml](wrangler.toml).
+The pages are made from [flisk-sh/portal-template](https://github.com/flisk-sh/portal-template): [Astryx](https://astryx.atmeta.com) only, no HTML, and `kit/` is changed there and never here (`bun run kit update`). They are static files. One Cloudflare Worker with one Durable Object (SQLite) answers the JSON they ask for, and what other sites read ([ADR 12](docs/adr/0012-the-pages-are-made-from-the-portal-template.md)). A push to `main` deploys it. The GitHub numbers of the people who may say yes are in `REVIEWERS` in [wrangler.toml](wrangler.toml).

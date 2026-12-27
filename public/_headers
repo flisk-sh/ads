@@ -1,11 +1,17 @@
+# The pages are files, so their headers are here. The Worker sets its own (worker/security-headers.js).
+# frame-src and frame-ancestors 'self': the card previews are a page of this site in a frame (public/preview.html).
 /*
-  x-content-type-options: nosniff
-  strict-transport-security: max-age=31536000; includeSubDomains
-  referrer-policy: strict-origin-when-cross-origin
+  Content-Security-Policy: default-src 'none'; script-src 'self' https://flisk.si https://flisk.sh; style-src 'self' 'unsafe-inline' https://flisk.si; img-src 'self' blob: data: https://flisk.si https://github.com https://avatars.githubusercontent.com; font-src https://raw.githubusercontent.com https://flisk.si; connect-src 'self' https://analytics.flisk.si https://flisk.sh https://flisk.si; frame-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'self' https://analytics.flisk.si
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  X-Content-Type-Options: nosniff
+
+# Not kept without asking: during a deploy a new file can answer with index.html for a moment, and a browser would keep that.
+/assets/*
+  Cache-Control: public, max-age=0, must-revalidate
+
+# The picture in a partner's snippet, on other people's pages.
 /course.png
-  cross-origin-resource-policy: cross-origin
-  cache-control: public, max-age=86400
-/site/fonts/*
-  cache-control: public, max-age=2592000
-/site/vendor/*
-  cache-control: public, max-age=2592000
+  Cross-Origin-Resource-Policy: cross-origin
+  Cache-Control: public, max-age=86400

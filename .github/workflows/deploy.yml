@@ -19,8 +19,9 @@ jobs:
     with:
       url: https://ads.flisk.si
       checks: |
-        / 200 We route it.
+        / 200 Show our card. We show yours.
         /rules 200 What we do not show
+        /api/todo 200
         /course.png 200
         /api/place/games-list 200 From Flisk
         /api/place/videos-home 200 From Flisk

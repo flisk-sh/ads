@@ -1,6 +1,6 @@
 # 0011. The start page shows the routing, in the shared style of the Flisk product sites
 
-Status: Accepted. The owner asked for it on 2026-12-27 ("make also this new cool redesign for ads as well"), as part of a batch for which they said to deploy what is ready first, without a mock.
+Status: Replaced by [0012](0012-the-pages-are-made-from-the-portal-template.md) the same day: the owner chose the template's start page. Its preview that works without an account, and saying that nothing is ranked, stay. The owner asked for it on 2026-12-27 ("make also this new cool redesign for ads as well"), as part of a batch for which they said to deploy what is ready first, without a mock.
 
 ## In short
 

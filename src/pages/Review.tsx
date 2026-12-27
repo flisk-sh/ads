@@ -1,0 +1,134 @@
+// Yes or no to each card that waits, and what runs. The reason is in no form, so Enter in it never says yes.
+import { useState } from 'react';
+import { Badge } from '@astryxdesign/core/Badge';
+import { Banner } from '@astryxdesign/core/Banner';
+import { Button } from '@astryxdesign/core/Button';
+import { Card } from '@astryxdesign/core/Card';
+import { Grid } from '@astryxdesign/core/Grid';
+import { Link } from '@astryxdesign/core/Link';
+import { List, ListItem } from '@astryxdesign/core/List';
+import { MetadataList, MetadataListItem } from '@astryxdesign/core/MetadataList';
+import { Selector } from '@astryxdesign/core/Selector';
+import { HStack, VStack } from '@astryxdesign/core/Stack';
+import { Heading, Text } from '@astryxdesign/core/Text';
+import { TextInput } from '@astryxdesign/core/TextInput';
+import { Thumbnail } from '@astryxdesign/core/Thumbnail';
+import { CheckCircleIcon, MegaphoneIcon } from '@heroicons/react/24/outline';
+import { Page } from '../../kit/Page.tsx';
+import { Empty, Failed, LoadingRows } from '../../kit/states.tsx';
+import { wordsOf } from '../../kit/session.tsx';
+import { LIMITS } from '../../worker/rules.js';
+import { day, send, useLoad, type Reviews, type Running, type Waiting } from '../api.ts';
+import { OURS, Preview } from '../Preview.tsx';
+
+function Ask({ item, categories, onDone }: { item: Waiting; categories: Reviews['categories']; onDone: () => Promise<unknown> }) {
+  const [category, setCategory] = useState(item.category);
+  const [reason, setReason] = useState('');
+  const [error, setError] = useState('');
+  const [isBusy, setBusy] = useState(false);
+  const decide = async (answer: 'yes' | 'no') => {
+    setError('');
+    setBusy(true);
+    try {
+      await send('/api/review', { card: String(item.id), answer, category, reason });
+      await onDone();
+    } catch (e) {
+      setError(wordsOf(e));
+    }
+    setBusy(false);
+  };
+  const { card } = item;
+  return (
+    <Card padding={5}>
+      <Grid columns={{ minWidth: 280, max: 2 }} gap={6}>
+        <Preview title={`The card of ${card.by}`} looks={['card']} card={{ ...card, label: 'Partner' }} />
+        <VStack gap={4}>
+          <MetadataList>
+            <MetadataListItem label="Goes to"><Link href={card.link} isExternalLink rel="noopener noreferrer nofollow">{card.link}</Link></MetadataListItem>
+            <MetadataListItem label="From">{`${item.login}, ${day(item.created)}`}</MetadataListItem>
+            <MetadataListItem label="Our card">{item.proved ? 'On their page' : 'Not on their page yet. A yes counts from the day it is.'}</MetadataListItem>
+            {item.look.length > 0 && <MetadataListItem label="Look twice"><Badge variant="error" label={item.look.join(', ')} /></MetadataListItem>}
+            {item.held && <MetadataListItem label="On hold">{`${item.held} A yes lets the card run again.`}</MetadataListItem>}
+            <MetadataListItem label="Keywords">{`${item.keywords.join(', ') || 'none'}. A no stops the card with them.`}</MetadataListItem>
+          </MetadataList>
+          <Selector label="Category" value={category} onChange={(v) => setCategory(v ?? item.category)} options={Object.entries(categories).map(([value, label]) => ({ value, label }))} />
+          <TextInput label="Reason, for a no" htmlName="reason" placeholder="What the partner should change" value={reason} onChange={(v) => setReason([...v].slice(0, LIMITS.reason).join(''))} />
+          {error && <Banner status="error" title={error} />}
+          <HStack gap={2} wrap="wrap">
+            <Button variant="primary" label="Yes, show it" isDisabled={isBusy} clickAction={() => decide('yes')} />
+            <Button variant="destructive" label="No" isDisabled={isBusy} clickAction={() => decide('no')} />
+          </HStack>
+        </VStack>
+      </Grid>
+    </Card>
+  );
+}
+
+function Runs({ item, onDone }: { item: Running; onDone: () => Promise<unknown> }) {
+  const [reason, setReason] = useState('');
+  const [error, setError] = useState('');
+  const hold = async (words: string) => {
+    setError('');
+    try {
+      await send('/api/review/hold', { site: item.id, reason: words });
+      await onDone();
+    } catch (e) {
+      setError(wordsOf(e));
+    }
+  };
+  return (
+    <Card padding={5}>
+      <VStack gap={4}>
+        <HStack gap={3} vAlign="center">
+          <Thumbnail src={item.card.image} alt="" label={item.card.title} />
+          <VStack gap={0}><Text weight="semibold">{item.card.title}</Text><Text type="supporting">{`${item.card.text} · ${item.card.by}`}</Text></VStack>
+        </HStack>
+        <MetadataList>
+          <MetadataListItem label="Category">{item.category}</MetadataListItem>
+          <MetadataListItem label="From">{item.login}</MetadataListItem>
+          <MetadataListItem label="Keywords">{item.keywords.join(', ') || 'None'}</MetadataListItem>
+          <MetadataListItem label="Our card">{item.misses ? `Missing for ${item.misses} ${item.misses === 1 ? 'day' : 'days'}` : 'On their page'}</MetadataListItem>
+          {item.held && <MetadataListItem label="On hold">{item.held}</MetadataListItem>}
+        </MetadataList>
+        {item.reports.length > 0 && <List header={<Badge variant="error" label="Reports" />}>{item.reports.map((r, i) => <ListItem key={i} label={<Text>{r}</Text>} />)}</List>}
+        {error && <Banner status="error" title={error} />}
+        {item.held
+          ? <HStack><Button label="Let it run again" clickAction={() => hold('')} /></HStack>
+          : (
+            <HStack gap={2} wrap="wrap" vAlign="end">
+              <TextInput label="Reason" value={reason} onChange={(v) => setReason([...v].slice(0, LIMITS.reason).join(''))} />
+              <Button variant="destructive" label="Stop this card" isDisabled={!reason.trim()} clickAction={() => hold(reason)} />
+            </HStack>
+          )}
+      </VStack>
+    </Card>
+  );
+}
+
+export default function Review() {
+  const { data, error, load } = useLoad<Reviews>('/api/review');
+  return (
+    <Page title="Review" width="mixed" about="Would you be happy for a child to see this card, and the site behind it?" actions={<Button label="The rules" href="/rules" />}>
+      {!data ? (error ? <Failed message={error} onRetry={() => void load()} /> : <LoadingRows />) : (
+        <VStack gap={8}>
+          {error && <Banner status="error" title={error} />}
+          <VStack gap={4}>
+            <Heading level={2}>{`Waiting for you (${data.waiting.length})`}</Heading>
+            {data.waiting.map((w) => <Ask key={w.id} item={w} categories={data.categories} onDone={load} />)}
+            {!data.waiting.length && <Empty icon={CheckCircleIcon} title="No card is waiting" message="When a partner sends a card, you say yes or no to it here." />}
+          </VStack>
+          <VStack gap={4}>
+            <Heading level={2}>{`Running (${data.running.length})`}</Heading>
+            {data.running.map((r) => <Runs key={r.id} item={r} onDone={load} />)}
+            {!data.running.length && (
+              <VStack gap={3}>
+                <Empty icon={MegaphoneIcon} title="No partner is live yet" message="Until then, our sites show our own card:" />
+                <Preview title="Our own card" looks={['card']} card={OURS} />
+              </VStack>
+            )}
+          </VStack>
+        </VStack>
+      )}
+    </Page>
+  );
+}

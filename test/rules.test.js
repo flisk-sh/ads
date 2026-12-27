@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { cardLink, category, lookTwice, picture, siteAddress, words } from '../src/rules.js';
-import { CATEGORIES, PLACES, placesFor } from '../src/places.js';
+import { cardLink, category, lookTwice, picture, siteAddress, words } from '../worker/rules.js';
+import { CATEGORIES, PLACES, placesFor } from '../worker/places.js';
 import { PNG } from './helpers.js';
 
 const bytes = (...parts) => new Uint8Array(parts.flatMap((p) => (typeof p === 'string' ? [...p].map((c) => c.charCodeAt(0)) : p)));

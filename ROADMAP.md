@@ -62,7 +62,7 @@ This comes before everything else on this page. A partner shows our card, we sho
 - [ ] Results from Learn, once there are three partners and 500 visits ([ADR 3](docs/adr/0003-measure-a-campaign-not-a-person.md)).
 - [ ] Growth in steps, with a gate after each ([ADR 6](docs/adr/0006-from-a-hundred-visitors-to-thousands.md)).
 - [ ] Later: affiliates, without payouts ([ADR 5](docs/adr/0005-affiliates-wait.md)).
-- [ ] Affiliates for makers with a paid product: a trial by hand first ([ADR 13](docs/adr/0013-affiliates-for-makers-start-by-hand.md)).
+- [ ] Affiliates for makers with a paid product: a trial by hand first ([ADR 13](docs/adr/0013-affiliates-for-makers-start-by-hand.md)). The section itself: [ADR 14](docs/adr/0014-affiliates-section-codes-and-sales.md), proposed.
 
 ## Budgets and payments (with founder)
 

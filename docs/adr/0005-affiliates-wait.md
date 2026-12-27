@@ -1,6 +1,6 @@
 # 0005. Affiliates wait until the exchange works
 
-Status: Accepted by the owner (2026-12-26).
+Status: Accepted by the owner (2026-12-26). It is about our free course. For makers who sell their own product, see [0013](0013-affiliates-for-makers-start-by-hand.md).
 
 ## In short
 

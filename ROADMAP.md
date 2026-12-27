@@ -1,6 +1,6 @@
 # Ads roadmap
 
-ads.flisk.si is where advertisers manage ads that show across Flisk products.
+partners.flisk.si is where advertisers manage ads that show across Flisk products.
 First placements: **ranker** (ranker.flisk.si) and **grow** (grow.flisk.si).
 
 ## How it is built (same shape as founder)

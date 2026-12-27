@@ -1,6 +1,6 @@
 name: Deploy
 
-# ads.flisk.si deploys itself on every push to main. The steps are shared: flisk-sh/.github deploy-worker.yml.
+# partners.flisk.si deploys itself on every push to main. The steps are shared: flisk-sh/.github deploy-worker.yml.
 # flisk-sh/secrets makes and replaces CLOUDFLARE_API_TOKEN, and starts this after it stores a new one. Until the first one arrives,
 # within three hours of the merge, this run fails at "Secrets present".
 on:
@@ -17,7 +17,7 @@ jobs:
   deploy:
     uses: flisk-sh/.github/.github/workflows/deploy-worker.yml@main
     with:
-      url: https://ads.flisk.si
+      url: https://partners.flisk.si
       checks: |
         / 200 Show our card. We show yours.
         /rules 200 What we do not show

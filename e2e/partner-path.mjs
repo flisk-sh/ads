@@ -10,7 +10,8 @@ import { convertV4MiniflareOptions, Miniflare, Response } from 'miniflare';
 import { chromium } from 'playwright-core';
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
-const SITE = 'https://ads.flisk.si';
+const SITE = 'https://partners.flisk.si';
+const OLD = 'https://ads.flisk.si'; // the address until 2026-12-27
 const PARTNER = 'https://koi.example.org/play/'; // reserved name: nobody can own it
 const GAMES = `${SITE}/api/place/games-list`;
 const compatibilityDate = /compatibility_date = "([^"]+)"/.exec(readFileSync(here('../wrangler.toml'), 'utf8'))[1];
@@ -40,7 +41,7 @@ async function signIn(login, id) {
   const done = await worker.dispatchFetch(back.href, { redirect: 'manual', headers: { cookie: start.headers.getSetCookie()[0].split(';')[0] } });
   // the session, and who is signed in for the page to read
   return done.headers.getSetCookie().map((c) => c.split(';')[0].split(/=(.*)/s)).filter(([name, value]) => name.startsWith('__Host-flisk_ads') && value)
-    .map(([name, value]) => ({ name, value, domain: 'ads.flisk.si', path: '/', secure: true }));
+    .map(([name, value]) => ({ name, value, domain: 'partners.flisk.si', path: '/', secure: true }));
 }
 
 // Each request of the browser goes to the Worker here or to the built files, never to the internet.
@@ -50,7 +51,7 @@ const errors = [];
 async function serve(route) {
   const r = route.request(), url = new URL(r.url());
   if (r.url() === PARTNER) return route.fulfill({ contentType: 'text/html', body: page });
-  if (url.origin !== SITE) return route.abort();
+  if (url.origin !== SITE && url.origin !== OLD) return route.abort();
   if (!/^\/(api\/|auth\/|healthz$|i\/)/.test(url.pathname)) {
     const file = here(`../dist${url.pathname}`);
     // What is no file is index.html, as with not_found_handling = "single-page-application".
@@ -109,11 +110,19 @@ try {
   // What EasyList's rule "://ads.$~image,~xmlhttprequest" does to us: the page comes, its scripts and styles do not.
   const blocked = await open();
   await blocked.route('**/*', (route) => (['script', 'stylesheet', 'font'].includes(route.request().resourceType()) ? route.abort('blockedbyclient') : route.fallback()));
-  await blocked.goto(`${SITE}/review`);
-  assert.equal(await blocked.getByText('An ad blocker is the likely reason').isVisible(), false);
-  await see(blocked, 'An ad blocker is the likely reason');
+  await blocked.goto(`${OLD}/review`);
+  assert.equal(await blocked.getByText('many ad blockers stop').isVisible(), false);
+  await see(blocked, 'many ad blockers stop');
+  assert.equal(await blocked.getByRole('link', { name: 'partners.flisk.si' }).getAttribute('href'), `${SITE}/`);
   await blocked.context().close();
   step('with an ad blocker the page says why it did not open');
+
+  const early = await open();
+  await early.goto(`${OLD}/review?x=1`);
+  await early.waitForURL(`${SITE}/review?x=1`);
+  await see(early, 'Continue with GitHub');
+  await early.context().close();
+  step('the old address goes to the same page of the new one');
 
   const partner = await person('partner', 2);
   ran.length = 0;

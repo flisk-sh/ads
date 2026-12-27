@@ -19,8 +19,12 @@ describe('is our card there?', () => {
     for (const html of [`<!-- ${a} -->`, `<script>"${a}"</script>`, `<template>${a}</template>`, `<noscript>${a}</noscript>`, `<!-- never closed ${a}`,
       `<a hidden href="${link}">`, `<a style="display: none" href="${link}">`, `<a data-href="${link}">`, `<a href="${link.replace('learn.flisk.si', 'learn.flisk.si.evil.com')}">`, `<p>${link}</p>`]) expect(hasCard(html, 'x-1')).toBe(false);
   });
+  test('a script with "<!--" in it, or an <svg/>, does not hide the card after it', () => {
+    for (const before of ['<script>const a = "<!--"</script>', '<svg width="1"/>', '<style>/* <script> */</style>']) expect(hasCard(`${before}<a href="${link}">x</a>`, 'x-1')).toBe(true);
+    expect(hasCard(`<svg><a href="${link}">x</a></svg>`, 'x-1')).toBe(false);
+  });
   test('a hostile page of 1 MB takes less than a second', () => {
-    for (const part of ['<a ', '<!--', '<script', '<a href="x">', '<a '.padEnd(200, 'href=')]) {
+    for (const part of ['<a ', '<!--', '<script', '<script ', '<svg ', '<svg/>', '<!---->', '<a href="x">', '<a '.padEnd(200, 'href=')]) {
       const t = performance.now();
       hasCard(part.repeat(Math.ceil(1_000_000 / part.length)), 'x-1');
       expect(performance.now() - t).toBeLessThan(1000);
@@ -44,6 +48,19 @@ describe('opening the page', () => {
       expect((await checkPage('https://a.com/', 'x-1', v.fetch)).ok).toBe(false);
       expect(v.asked).toEqual(['https://a.com/']);
     }
+  });
+  test('a page over 1 MB: found when our card comes first, and says why when it does not', async () => {
+    const big = `<script>${'x'.repeat(1_200_000)}</script>`, a = `<a href="${link}">x</a>`;
+    // In small pieces, as a server sends it.
+    const sent = (html) => async () => { const b = new TextEncoder().encode(html); let i = 0; return page(new ReadableStream({ pull(c) { if (i >= b.length) return c.close(); c.enqueue(b.slice(i, i += 16_384)); } })); };
+    expect((await checkPage('https://a.com/', 'x-1', sent(a + big))).ok).toBe(true);
+    const late = await checkPage('https://a.com/', 'x-1', sent(big + a));
+    expect(late.ok).toBe(false);
+    expect(late.note).toContain('bigger than 1 MB');
+  });
+  test('says that http is the reason, and that a host can send the old page for a while', async () => {
+    expect((await checkPage('https://me.github.io/', 'x-1', via([to('http://koi.com/')]).fetch)).note).toContain('Enforce HTTPS');
+    expect((await checkPage('https://me.github.io/', 'x-1', async () => page('no card'))).note).toContain('ten minutes');
   });
   test('says what went wrong', async () => {
     expect((await checkPage('https://a.com/', 'x', async () => new Response('', { status: 503 }))).note).toContain('503');

@@ -17,7 +17,7 @@ Status: Proposed (2026-12-27). Nothing is built until the owner reviews the scor
 
 ## Decision
 
-1. **One new part of the menu, Affiliates**, on ads.flisk.si, with the same sign-in ([0001](0001-one-home-for-ads-media-buying-and-affiliates.md)).
+1. **One new part of the menu, Affiliates**, on ads.flisk.si (the address is moving to partners.flisk.si), with the same sign-in ([0001](0001-one-home-for-ads-media-buying-and-affiliates.md)).
 2. **A maker sees their products.** A product has a name, a public https address and the reward in words. A person can have 3.
 3. **A product has codes**, at most 10. A code is the text the maker made in their checkout, a short label, and a number of sales that the maker writes.
 4. **No buyer and no affiliate account.** The label is not a person's name, and we say so beside the field. We keep no email, click or visit ([0003](0003-measure-a-campaign-not-a-person.md)).

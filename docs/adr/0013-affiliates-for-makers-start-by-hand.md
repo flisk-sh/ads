@@ -1,6 +1,6 @@
 # 0013. Affiliates for makers start with a trial by hand
 
-Status: Accepted by the owner (2026-12-27): the direction and the trial. The Affiliates section is not built, and waits for the result of the trial.
+Status: Accepted by the owner (2026-12-27): the direction and the trial. [0015](0015-affiliates-section-codes-and-sales.md) changes part 3: step 1 of the Affiliates section is built and no longer waits for the trial.
 
 ## In short
 

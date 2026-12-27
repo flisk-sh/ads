@@ -26,6 +26,8 @@ function useForm(reload: Reload) {
   const [error, setError] = useState('');
   const submit = async (path: string, fields: Record<string, string>) => {
     setError('');
+    // What an earlier action said goes, so it does not stand beside the answer to this one.
+    go('/affiliates', { replace: true });
     try {
       const { to } = await send(path, fields);
       await reload();
@@ -64,6 +66,9 @@ function ProductForm({ product, reload }: { product?: Product; reload: Reload })
 function CodeRow({ product, sold, reload }: { product: Product; sold: Sold; reload: Reload }) {
   const [sales, setSales] = useState(String(sold.sales));
   const [isAsked, setAsked] = useState(false);
+  // A number saved in another tab arrives with the next load: the field follows it, so Save does not write the old one back.
+  const [seen, setSeen] = useState(sold.sales);
+  if (seen !== sold.sales) { setSeen(sold.sales); setSales(String(sold.sales)); }
   const { error, submit } = useForm(reload);
   const at = `/api/products/${product.id}/codes/${sold.id}`;
   const save = useOnce(async () => { await submit(`${at}/sales`, { sales }); });

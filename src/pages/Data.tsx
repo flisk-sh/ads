@@ -26,7 +26,7 @@ export default function Data() {
         <Part title="When you see a card"><Text display="block">Nothing about you is kept. Every visitor of a page gets the same list of cards. We do not count who saw one. Cloudflare, which runs this site, gets your IP address to send you the picture. Flisk Analytics counts clicks on Flisk sites, without cookies.</Text></Part>
         <Part title="When you are a partner">
           <Table data={KEPT} columns={[{ key: 'what', header: 'What' }, { key: 'long', header: 'How long' }]} idKey="what" />
-          <Text display="block">Everybody can see your card and the name of your site. Only you can see your products and codes on this site. Only you and the people who review cards see the rest.</Text>
+          <Text display="block">Everybody can see your card and the name of your site. Only you and the people who review cards see the rest about your sites. Your products and codes are shown to nobody else; the people who review cards see only how many people have a product.</Text>
         </Part>
         <Part title="When you report a card"><Text display="block">We keep your GitHub number and what you wrote until a person has settled the report, or until you press Delete everything on <Link href="/">Cards</Link>.</Text></Part>
         <Part title="Cookies">

@@ -49,6 +49,10 @@ Same "Sponsored" card and the same edge endpoint as ranker and grow, one placeme
 - [ ] [learn.flisk.si](https://learn.flisk.si/): a sponsored card beside lessons and at the end of a lab, for courses and tools for learners.
 - [ ] Advertisers pick any of these in the placement list; stats split per site.
 
+## Four growth programs
+
+Partners and affiliates first, then media buying and an ads program, each after its gate ([ADR 16](docs/adr/0016-four-growth-programs-and-their-order.md), with [17](docs/adr/0017-partner-program.md), [18](docs/adr/0018-affiliate-program.md), [19](docs/adr/0019-media-buying.md) and [20](docs/adr/0020-ads-program.md)).
+
 ## First: the ad exchange
 
 This comes before everything else on this page. A partner shows our card, we show theirs, and nobody pays. Google, Meta and X are not used. The build order with its ICE scores is in [ADR 1](docs/adr/0001-one-home-for-ads-media-buying-and-affiliates.md). The owner said yes to steps 1 to 4.

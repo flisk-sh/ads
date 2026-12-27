@@ -1,0 +1,15 @@
+// After: one order, with a gate before money. Render: dot -Tsvg 0016-after.dot -o 0016-after.svg
+digraph G {
+  graph [rankdir=TB bgcolor="white" pad=0.35 nodesep=0.35 ranksep=0.5 labelloc=t fontname="Helvetica" fontsize=17 fontcolor="#1F2328" label="After: one order, with a gate before money\nBlue: works today.  Green: we build it next.  Yellow and dashed: later.\n"]
+  node [fontname="Helvetica" fontsize=12 fontcolor="#1F2328" margin="0.2,0.11"]
+  edge [fontname="Helvetica" fontsize=10.5 color="#57606A" fontcolor="#57606A" arrowsize=0.75]
+  p [shape=box style="rounded,filled" fillcolor="#D9F5E1" color="#238B4E" penwidth=2.2 label="1. Partners\nget more of them"]
+  a [shape=box style="rounded,filled" fillcolor="#D9F5E1" color="#238B4E" penwidth=2.2 label="2. Affiliates\nshare a product for a reward"]
+  g [shape=diamond style="filled" fillcolor="#FFFFFF" color="#B7791F" margin="0.04,0.02" label="Do visitors\nstay, and is\nthere demand?"]
+  m [shape=box style="rounded,filled,dashed" fillcolor="#FFF4D6" color="#B7791F" penwidth=1.6 label="3. Media buying\nwe pay to be seen"]
+  d [shape=box style="rounded,filled,dashed" fillcolor="#FFF4D6" color="#B7791F" penwidth=1.6 label="4. Ads program\nothers pay to be seen"]
+  p -> a [label=" then" color="#238B4E" fontcolor="#1C6B3C" penwidth=1.8]
+  a -> g [label=" then"]
+  g -> m [label=" yes" style=dashed color="#B7791F" fontcolor="#8A5A0F"]
+  g -> d [label=" yes" style=dashed color="#B7791F" fontcolor="#8A5A0F"]
+}

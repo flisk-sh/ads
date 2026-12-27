@@ -31,6 +31,13 @@ const valuesOf = (s: Detail): Values => ({ title: s.card?.title ?? '', text: s.c
 // Short names: beside the preview there is room for about twelve characters.
 const STEPS = [['Your card', 'Make it'], ['Our card', 'Paste it'], ['A yes', 'From us'], ['Live', 'While ours is there']] as const;
 const cut = (text: string, max: number) => [...text].slice(0, max).join('');
+// A name that is too long ends at a word.
+const short = (text: string, max: number) => {
+  if ([...text].length <= max) return text;
+  const head = cut(text, max + 1);
+  const space = head.lastIndexOf(' ');
+  return space > 0 ? head.slice(0, space) : cut(text, max);
+};
 type Said = { status: 'success' | 'error'; title: string } | null;
 
 function Look({ site, shown }: { site: Detail; shown: Shown }) {
@@ -51,7 +58,9 @@ function Look({ site, shown }: { site: Detail; shown: Shown }) {
 
 function CardScreen({ site, reload, stale }: { site: Detail; reload: () => Promise<Detail | undefined>; stale: string }) {
   const [saved, setSaved] = useState(() => valuesOf(site));
-  const [values, setValues] = useState(saved);
+  const { query } = useRoute();
+  // A first card can come with a name from an invitation. It is typed for the person, not saved.
+  const [values, setValues] = useState(() => (site.card ? saved : { ...saved, title: short(query.get('name') ?? '', LIMITS.title) }));
   const [file, setFile] = useState<File | null>(null);
   const [picture, setPicture] = useState('');
   const [isBadPicture, setBadPicture] = useState(false);
@@ -61,7 +70,7 @@ function CardScreen({ site, reload, stale }: { site: Detail; reload: () => Promi
   const [deleteError, setDeleteError] = useState('');
   const [isPanelOpen, setPanelOpen] = useState(true);
   const isNarrow = useMediaQuery('(max-width: 1024px)');
-  const done = useRoute().query.get('done');
+  const done = query.get('done');
   const dirty = Boolean(file) || JSON.stringify(values) !== JSON.stringify(saved);
   useLeaveGuard(dirty);
   const set = (more: Partial<Values>) => setValues((v) => ({ ...v, ...more }));

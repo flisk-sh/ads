@@ -1,0 +1,17 @@
+// After: media buying, step 1. Render: dot -Tsvg 0019-after.dot -o 0019-after.svg
+digraph G {
+  graph [rankdir=TB bgcolor="white" pad=0.35 nodesep=0.35 ranksep=0.5 labelloc=t fontname="Helvetica" fontsize=17 fontcolor="#1F2328" label="After: media buying, step 1\nNo money goes through us, and we open no ad account\n"]
+  node [fontname="Helvetica" fontsize=12 fontcolor="#1F2328" margin="0.2,0.11"]
+  edge [fontname="Helvetica" fontsize=10.5 color="#57606A" fontcolor="#57606A" arrowsize=0.75]
+  maker [shape=box style="rounded,filled" fillcolor="#F1F3F5" color="#868E96" label="Maker or Flisk"]
+  net [shape=box style="rounded,filled" fillcolor="#F1F3F5" color="#868E96" label="Ad site\n(Google, Meta, Reddit, ...)"]
+  buyer [shape=box style="rounded,filled" fillcolor="#F1F3F5" color="#868E96" label="Buyer"]
+  log [shape=box style="rounded,filled,dashed" fillcolor="#FFF4D6" color="#B7791F" penwidth=1.6 label="Ad log on partners.flisk.si\nwhere, cost, clicks, sales"]
+  sum [shape=box style="rounded,filled,dashed" fillcolor="#FFF4D6" color="#B7791F" penwidth=1.6 label="Cost of one sale:\nkeep it or stop it"]
+  maker -> net [label=" pays the ad site\n themselves" color="#B7791F" fontcolor="#8A5A0F" penwidth=1.8]
+  net -> buyer [label=" shows the ad"]
+  buyer -> maker [label=" buys" color="#B7791F" fontcolor="#8A5A0F" penwidth=1.8]
+  maker -> log [label=" writes it down" style=dashed color="#B7791F" fontcolor="#8A5A0F"]
+  log -> sum [label=" we work it out" style=dashed color="#B7791F" fontcolor="#8A5A0F"]
+  sum -> maker [label="" style=dashed color="#B7791F" fontcolor="#8A5A0F"]
+}

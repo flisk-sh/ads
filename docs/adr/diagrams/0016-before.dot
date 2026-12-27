@@ -1,0 +1,15 @@
+// Before: four growth programs. Render: dot -Tsvg 0016-before.dot -o 0016-before.svg
+digraph G {
+  graph [rankdir=TB bgcolor="white" pad=0.35 nodesep=0.35 ranksep=0.5 labelloc=t fontname="Helvetica" fontsize=17 fontcolor="#1F2328" label="Before: four growth programs\nTwo exist, with no order between them\n"]
+  node [fontname="Helvetica" fontsize=12 fontcolor="#1F2328" margin="0.2,0.11"]
+  edge [fontname="Helvetica" fontsize=10.5 color="#57606A" fontcolor="#57606A" arrowsize=0.75]
+  f [shape=box style="rounded,filled" fillcolor="#F1F3F5" color="#868E96" label="Makers"]
+  p [shape=box style="rounded,filled" fillcolor="#E7F0FF" color="#3B6FD4" label="Partners\nswap cards\n(live)"]
+  a [shape=box style="rounded,filled" fillcolor="#E7F0FF" color="#3B6FD4" label="Affiliates\ncodes and sales\n(step 1 live)"]
+  m [shape=box style="rounded,filled" fillcolor="#F1F3F5" color="#868E96" label="Media buying\nnot planned"]
+  d [shape=box style="rounded,filled" fillcolor="#F1F3F5" color="#868E96" label="Ads program\nnot planned"]
+  f -> p [label=" swap"]
+  f -> a [label=" give codes"]
+  p -> m [label="" style=invis]
+  a -> d [label="" style=invis]
+}

@@ -11,7 +11,7 @@ Status: Accepted by the owner (2026-12-27): the direction and the trial. The Aff
 ## Context
 
 - [0005](0005-affiliates-wait.md) is about people who recommend our free course. It still holds. This is about makers who recommend **their own paid products** through others.
-- On 2026-12-27 we read the pages of 24 affiliate and advertising services. Affiliate tools that work with any product start at $49 a month ([Rewardful](https://rewardful.com/pricing), [FirstPromoter](https://firstpromoter.com/pricing)).
+- On 2026-12-27 we read the pages of 24 affiliate and advertising services. Of those that state a price, affiliate tools that work with any product start at $49 a month ([Rewardful](https://rewardful.com/pricing), [FirstPromoter](https://firstpromoter.com/pricing)).
 - Some checkout services include affiliates: [Lemon Squeezy](https://docs.lemonsqueezy.com/help/affiliates-for-merchants/fees) (3% of each such order), [Creem](https://docs.creem.io/features/affiliate-program) and [Gumroad](https://gumroad.com/help/article/333-affiliates-on-gumroad). So only makers with another checkout need us, and we do not know how many want this.
 - Tools that buy ads for small teams exist from $45 a month ([Madgicx](https://madgicx.com/pricing)).
 

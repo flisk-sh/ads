@@ -106,6 +106,15 @@ try {
   await slow.context().close();
   step('the page opens while flisk.si and flisk.sh do not answer');
 
+  // What EasyList's rule "://ads.$~image,~xmlhttprequest" does to us: the page comes, its scripts and styles do not.
+  const blocked = await open();
+  await blocked.route('**/*', (route) => (['script', 'stylesheet', 'font'].includes(route.request().resourceType()) ? route.abort('blockedbyclient') : route.fallback()));
+  await blocked.goto(`${SITE}/review`);
+  assert.equal(await blocked.getByText('An ad blocker is the likely reason').isVisible(), false);
+  await see(blocked, 'An ad blocker is the likely reason');
+  await blocked.context().close();
+  step('with an ad blocker the page says why it did not open');
+
   const partner = await person('partner', 2);
   ran.length = 0;
   await partner.goto(SITE);

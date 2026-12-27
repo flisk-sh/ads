@@ -1,4 +1,4 @@
-# 0014. The Affiliates section starts with codes and sales
+# 0015. The Affiliates section starts with codes and sales
 
 Status: Proposed (2026-12-27). Nothing is built until the owner reviews the scores.
 

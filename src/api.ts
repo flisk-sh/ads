@@ -17,7 +17,11 @@ export interface Picker {
 export interface Detail extends Site { says: string; step: number; snippet: string; looks: { at: number; ok: boolean; note: string }[]; picker: Picker }
 export interface Waiting { id: number; card: Card; login: string; created: number; proved: boolean; look: string[]; held: string | null; keywords: string[]; category: string }
 export interface Running { id: string; card: Card; login: string; category: string; keywords: string[]; misses: number; held: string | null; reports: string[] }
-export interface Reviews { categories: Record<string, string>; waiting: Waiting[]; running: Running[] }
+export interface Reviews { categories: Record<string, string>; waiting: Waiting[]; running: Running[]; makers: number }
+
+export interface Code { id: string; code: string; label: string; sales: number }
+export interface Product { id: string; name: string; url: string; reward: string; codes: Code[] }
+export interface Products { products: Product[]; most: { products: number; codes: number } }
 
 /** One answer of the Worker. A reload keeps what is shown until the new one is here, so nothing on the page is built again. */
 export function useLoad<T>(path: string) {

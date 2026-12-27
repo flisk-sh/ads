@@ -1,7 +1,7 @@
 // Flisk Ads: its name, its menu and its screens. A new screen is one file in src/pages and one line here.
 import { lazy, useMemo } from 'react';
-import { CheckCircleIcon, CodeBracketIcon, DocumentTextIcon, HomeIcon, MegaphoneIcon, QuestionMarkCircleIcon, RectangleStackIcon, ScaleIcon, ShieldCheckIcon } from '@heroicons/react/24/outline';
-import { CheckCircleIcon as CheckCircleSolid, HomeIcon as HomeSolid, RectangleStackIcon as RectangleStackSolid, ScaleIcon as ScaleSolid } from '@heroicons/react/24/solid';
+import { CheckCircleIcon, CodeBracketIcon, DocumentTextIcon, HomeIcon, MegaphoneIcon, QuestionMarkCircleIcon, RectangleStackIcon, ScaleIcon, ShieldCheckIcon, TicketIcon } from '@heroicons/react/24/outline';
+import { CheckCircleIcon as CheckCircleSolid, HomeIcon as HomeSolid, RectangleStackIcon as RectangleStackSolid, ScaleIcon as ScaleSolid, TicketIcon as TicketSolid } from '@heroicons/react/24/solid';
 import { definePortal, type Live } from './kit/config.ts';
 import { useSession } from './kit/session.tsx';
 
@@ -11,7 +11,7 @@ function useLive(): Live {
   return useMemo(() => ({
     first: [{
       title: 'Flisk Ads', isTitleHidden: true, items: who
-        ? [{ label: 'Cards', to: '/', icon: RectangleStackIcon, selectedIcon: RectangleStackSolid }, ...(who.marks?.includes('reviewer') ? [{ label: 'Review', to: '/review', icon: CheckCircleIcon, selectedIcon: CheckCircleSolid }] : [])]
+        ? [{ label: 'Cards', to: '/', icon: RectangleStackIcon, selectedIcon: RectangleStackSolid }, { label: 'Affiliates', to: '/affiliates', icon: TicketIcon, selectedIcon: TicketSolid }, ...(who.marks?.includes('reviewer') ? [{ label: 'Review', to: '/review', icon: CheckCircleIcon, selectedIcon: CheckCircleSolid }] : [])]
         : [{ label: 'Start', to: '/', icon: HomeIcon, selectedIcon: HomeSolid }],
     }],
   }), [who]);
@@ -28,6 +28,7 @@ export default definePortal({
   screens: [
     { path: '/', title: 'Cards', page: lazy(() => import('./src/pages/Start.tsx')), words: ['start', 'sites'] },
     { path: '/new', title: 'New card', page: lazy(() => import('./src/pages/NewCard.tsx')), words: ['add', 'create', 'site'], needsSignIn: true },
+    { path: '/affiliates', title: 'Affiliates', page: lazy(() => import('./src/pages/Affiliates.tsx')), words: ['discount', 'code', 'sales', 'product'], needsSignIn: true },
     { path: '/sites/:id', title: 'Card', page: lazy(() => import('./src/pages/Card.tsx')), needsSignIn: true, isHidden: true },
     { path: '/rules', title: 'Rules', page: lazy(() => import('./src/pages/Rules.tsx')), words: ['categories', 'keywords', 'forbidden'] },
     { path: '/data', title: 'What Ads keeps', page: lazy(() => import('./src/pages/Data.tsx')), words: ['privacy', 'cookies', 'data'] },

@@ -1,6 +1,7 @@
 // partners.flisk.si: an ad exchange. Partners show our card, we show theirs (docs/adr/0004). The pages are static files (docs/adr/0012);
 // the Worker runs for these only:
 //   GET  /api/place/<place>   the cards for a place on a Flisk site; the same answer for everybody
+//   GET  /api/products, and forms under it: a maker's products, codes and sales (docs/adr/0015)
 //   GET  /api/todo             how many cards and reports wait for the owner, as two numbers
 //   GET  /i/<id>              a partner's picture
 //   GET  /api/sites  /api/sites/<id>  /api/review    what a signed-in person's pages show
@@ -11,10 +12,10 @@ import { forgetWho, whoCookie } from '../kit/server/who.js';
 import { isOldTab } from './old-tab.js';
 import { withSecurityHeaders } from './security-headers.js';
 import { exchange } from './exchange.js';
-import { cardLink, category, keywords, LIMITS, picture, Problem, siteAddress, words } from './rules.js';
+import { cardLink, category, keywords, LIMITS, picture, Problem, siteAddress, words, address, sales } from './rules.js';
 import { loadTrends } from './trends.js';
 import { COURSE, courseLink, PLACES } from './places.js';
-import { detailView, listView, reviewView } from './words.js';
+import { detailView, listView, productsView, reviewView } from './words.js';
 
 export { Exchange } from './exchange.js';
 
@@ -23,7 +24,7 @@ const OLD_HOST = 'ads.flisk.si'; // it answers for cards and pictures as before;
 const auth = fliskSession({ slug: 'ads', days: DAYS });
 const ID = '[a-z0-9]{10}';
 // The addresses that are pages. A browser gets them from the static files without this Worker; a robot or a check may come here.
-const PAGES = new RegExp(`^/(new|rules|data|review|report|sites/${ID})?$`);
+const PAGES = new RegExp(`^/(new|rules|data|review|report|affiliates|sites/${ID})?$`);
 let secret; // the same for the whole life of the object, so one request for each start of the Worker
 
 const json = (body, status = 200, headers = {}) => Response.json(body, { status, headers: { 'cache-control': 'no-store', 'x-robots-tag': 'noindex', 'content-security-policy': "default-src 'none'; frame-ancestors 'none'", ...headers } });
@@ -85,6 +86,7 @@ async function change(path, request, user, reviewer, call) {
     else await call('decide', { card: Number(text('card')), yes: text('answer') === 'yes', reason: text('reason') ? words(text('reason'), LIMITS.reason, 'The reason') : '', by: user.login, category: category(text('category')) });
     return '/review';
   }
+  if (path === '/api/products' || path.startsWith('/api/products/')) return changeProduct(path, owner, text, call);
   const m = new RegExp(`^/api/sites/(${ID})/(card|check|delete)$`).exec(path);
   if (!m) return null;
   const [, id, what] = m;
@@ -99,10 +101,30 @@ async function change(path, request, user, reviewer, call) {
   return `/sites/${id}?done=saved`;
 }
 
+/** The forms of the Affiliates page (docs/adr/0015). */
+async function changeProduct(path, owner, text, call) {
+  const fields = () => ({ name: words(text('name'), LIMITS.product, 'The name'), url: address(text('url'), 'The address').href, reward: words(text('reward'), LIMITS.reward, 'The reward') });
+  const done = (ok, what) => (ok ? `/affiliates?done=${what}` : null);
+  if (path === '/api/products') return done(await call('addProduct', { owner, ...fields() }), 'added');
+  const m = new RegExp(`^/api/products/(${ID})(?:/(delete|codes)(?:/(${ID})/(sales|delete))?)?$`).exec(path);
+  if (!m) return null;
+  const [, id, what, code, act] = m;
+  if (!what) return done(await call('editProduct', { id, owner, ...fields() }), 'saved');
+  if (what === 'delete') {
+    if (code) return null;
+    if (text('sure') !== 'yes') throw new Problem('Tick the box first.');
+    return done(await call('removeProduct', { id, owner }), 'removed');
+  }
+  if (!code) return done(await call('addCode', { id, owner, code: words(text('code'), LIMITS.code, 'The code'), label: words(text('label'), LIMITS.label, 'The label') }), 'code');
+  if (act === 'sales') return done(await call('setSales', { id, owner, code, sales: sales(text('sales')) }), 'saved');
+  return done(await call('removeCode', { id, owner, code }), 'uncoded');
+}
+
 /** What a signed-in person's page asks for, or null. */
 async function look(path, user, reviewer, env, call) {
   if (path === '/api/sites') return listView(await call('sitesOf', { owner: user.id }));
-  if (path === '/api/review') return reviewer ? reviewView(await call('waiting'), await call('running')) : null;
+  if (path === '/api/review') return reviewer ? reviewView(await call('waiting'), await call('running'), await call('makers')) : null;
+  if (path === '/api/products') return productsView(await call('productsOf', { owner: user.id }));
   const m = new RegExp(`^/api/sites/(${ID})$`).exec(path);
   if (!m) return null;
   const s = await call('mine', { id: m[1], owner: user.id });

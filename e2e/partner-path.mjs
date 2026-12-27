@@ -238,6 +238,29 @@ try {
   await partner.waitForURL(/done=missing/);
   assert.equal((await games()).length, 1); // a failed press is no missed day; the daily look is in test/exchange.test.js
   step('taking our card away is noticed, and one failed press does not stop theirs');
+  // Affiliates (docs/adr/0015): a product, a code for one place that shares it, and its sales.
+  partner.on('dialog', (d) => d.accept());
+  await partner.goto(`${SITE}/affiliates`);
+  await see(partner, 'Add your first product');
+  await partner.getByRole('textbox', { name: /^Name of the product/ }).fill('Koi Pro');
+  await partner.getByRole('textbox', { name: /^Its address/ }).fill('https://koi.example.org/pro');
+  await partner.getByRole('textbox', { name: /^The reward/ }).fill('30% of each sale, paid monthly.');
+  await button(partner, 'Add product').click();
+  await see(partner, 'The product is added.');
+  await partner.getByRole('textbox', { name: /^Code/ }).fill('KOI10');
+  await partner.getByRole('textbox', { name: /^Label/ }).fill('newsletter 1');
+  await button(partner, 'Add code').click();
+  await see(partner, 'The code is added.');
+  await partner.getByRole('textbox', { name: /^Sales with KOI10/ }).fill('3');
+  await button(partner, 'Save').click();
+  await see(partner, 'Sales you wrote: 3.');
+  assert.equal(await partner.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, 'nothing is wider than the phone');
+  if (process.env.SHOT) await partner.screenshot({ path: process.env.SHOT, fullPage: true });
+  await button(partner, 'Delete code').click();
+  await partner.getByRole('alertdialog').getByRole('button', { name: 'Delete code', exact: true }).click();
+  await see(partner, 'The code is deleted.');
+  step('a maker adds a product and a code, writes its sales and deletes the code');
+
   assert.deepEqual(errors, []);
   step('no error and nothing blocked by the security policy');
 } finally {

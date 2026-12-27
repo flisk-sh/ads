@@ -95,6 +95,17 @@ try {
   assert.deepEqual(ran, []);
   step('a visitor reads the pages and the Worker does not run');
 
+  // The font, the Flisk bar and the analytics come from other addresses. When those do not answer, the page must still open.
+  const slow = await open();
+  const waiting = [];
+  await slow.route(/^https:\/\/flisk\.(si|sh)\//, (route) => { waiting.push(new URL(route.request().url()).pathname); });
+  await slow.goto(`${SITE}/review`, { waitUntil: 'commit' });
+  await see(slow, 'Continue with GitHub');
+  await slow.waitForFunction(() => performance.getEntriesByName('first-contentful-paint').length);
+  for (const file of ['/a.js', '/assets/bar.js', '/assets/fonts/flisk-sans.css']) assert.ok(waiting.includes(file), `${file} was asked for`);
+  await slow.context().close();
+  step('the page opens while flisk.si and flisk.sh do not answer');
+
   const partner = await person('partner', 2);
   ran.length = 0;
   await partner.goto(SITE);

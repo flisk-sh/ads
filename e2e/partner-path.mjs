@@ -261,6 +261,22 @@ try {
   await see(partner, 'The code is deleted.');
   step('a maker adds a product and a code, writes its sales and deletes the code');
 
+  // The invitation from a Voto launch (docs/adr/0017): the address and the name are already typed, also after signing in.
+  const link = `${SITE}/new?${new URLSearchParams({ url: 'https://pond.example.org/', name: 'Pond Pro' })}`;
+  const invited = await open();
+  await invited.goto(link);
+  assert.match(await invited.getByRole('link', { name: 'Continue with GitHub' }).getAttribute('href'), /next=%2Fnew%3Furl%3D/);
+  await invited.context().close();
+  await partner.goto(link);
+  assert.equal(await partner.inputValue('[name=url]'), 'https://pond.example.org/');
+  await partner.getByRole('combobox', { name: 'What it is about' }).click();
+  await partner.getByRole('option', { name: 'Games', exact: true }).click();
+  await button(partner, 'Add site').click();
+  await partner.waitForURL(/\/sites\//);
+  await says(partner, 'Make your card');
+  assert.equal(await partner.inputValue('[name=title]'), 'Pond Pro');
+  step('an invitation link fills in the address and the name');
+
   assert.deepEqual(errors, []);
   step('no error and nothing blocked by the security policy');
 } finally {

@@ -7,19 +7,24 @@ import { Selector } from '@astryxdesign/core/Selector';
 import { VStack } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
 import { TextInput } from '@astryxdesign/core/TextInput';
-import { go } from '../kit/router.ts';
+import { go, useRoute } from '../kit/router.ts';
 import { wordsOf } from '../kit/session.tsx';
 import { CATEGORIES } from '../worker/places.js';
 import { send, useOnce } from './api.ts';
 
 export function AddSite() {
-  const [url, setUrl] = useState('');
+  // An invitation fills this in: /new?url=…&name=… (docs/adr/0017). Nothing is sent until the person presses the button.
+  const { query } = useRoute();
+  const [url, setUrl] = useState(() => query.get('url') ?? '');
+  const name = query.get('name');
   const [category, setCategory] = useState('');
   const [error, setError] = useState('');
   const add = useOnce(async () => {
     setError('');
     try {
-      go((await send('/api/sites', { url, category })).to);
+      const { to } = await send('/api/sites', { url, category });
+      // The name goes on to the card, where it is the first title.
+      go(name ? `${to}?${new URLSearchParams({ name })}` : to);
     } catch (e) {
       setError(wordsOf(e));
     }

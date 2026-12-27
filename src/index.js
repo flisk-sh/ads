@@ -163,7 +163,7 @@ export async function handle(request, env, ctx) {
   if (report) return see('Report a card · Flisk Ads', page.reportPage(report));
   if (path === '/review') return reviewer ? see('Review · Flisk Ads', page.reviewPage(await call('waiting'), await call('running'))) : missing();
   const s = await call('mine', { id: mine[1], owner: user.id });
-  return s ? see(`${new URL(s.url).hostname} · Flisk Ads`, page.sitePage(s, await loadTrends(env.TRENDS_FETCH))) : missing();
+  return s ? see(`${page.siteName(s.url)} · Flisk Ads`, page.sitePage(s, await loadTrends(env.TRENDS_FETCH))) : missing();
 }
 
 export default {

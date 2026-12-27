@@ -8,6 +8,8 @@ import { CSS } from './style.js';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const host = (url) => new URL(url).hostname;
+/** What the partner calls a site: with its path, because one domain can hold several of them. */
+export const siteName = (url) => { const u = new URL(url); return u.hostname + u.pathname.replace(/\/$/, '') + u.search; };
 const day = (t) => new Date(t).toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
 const field = (label, input, hint = '', side = '') => `<label class="field"><span>${label}${side}</span>${input}${hint ? `<small>${hint}</small>` : ''}</label>`;
 const options = (now) => Object.entries(CATEGORIES).map(([k, v]) => `<option value="${k}"${k === now ? ' selected' : ''}>${v}</option>`).join('');
@@ -107,7 +109,7 @@ export const mySites = (sites) => {
   const full = sites.length >= LIMITS.sites;
   return `<div class="head"><div><h1>Cards</h1><p>${sites.length ? `${sites.length} of ${LIMITS.sites} sites` : 'You have no card yet.'}</p></div>${sites.length && !full ? '<a class="btn" href="/new">New card</a>' : ''}</div>
 ${sites.length ? `<div class="tiles"><div><b>${n('live')}</b><span>Live</span></div><div><b>${n('waiting', 'category')}</b><span>Waiting for us</span></div><div><b>${n('card', 'snippet', 'no', 'stopped', 'held')}</b><span>Waiting for you</span></div></div>
-<section class="box list"><table><thead><tr><th scope="col">Card</th><th scope="col">Status</th><th scope="col">Shows on</th><th scope="col">Our card on your page</th><th scope="col">Keywords</th></tr></thead><tbody>${sites.map((s) => `<tr><td><div class="cell"><img src="${s.last ? picture(s.last) : '/empty.svg'}" alt="" width="112" height="63"><div><a href="/sites/${s.id}">${esc(s.last?.title ?? 'No card yet')}</a><small>${esc(host(s.url))}</small></div></div></td><td>${badge(s)}</td><td data-h="Shows on">${placesFor(s.category).map((p) => p.replace('Flisk ', '')).join(', ') || 'No place yet'}</td><td data-h="Our card on your page">${onPage(s)}</td><td data-h="Keywords">${keywordList(s.last) || '<small>None</small>'}</td></tr>`).join('')}</tbody></table></section>
+<section class="box list"><table><thead><tr><th scope="col">Card</th><th scope="col">Status</th><th scope="col">Shows on</th><th scope="col">Our card on your page</th><th scope="col">Keywords</th></tr></thead><tbody>${sites.map((s) => `<tr><td><div class="cell"><img src="${s.last ? picture(s.last) : '/empty.svg'}" alt="" width="112" height="63"><div><a href="/sites/${s.id}">${esc(s.last?.title ?? 'No card yet')}</a><small>${esc(siteName(s.url))}</small></div></div></td><td>${badge(s)}</td><td data-h="Shows on">${placesFor(s.category).map((p) => p.replace('Flisk ', '')).join(', ') || 'No place yet'}</td><td data-h="Our card on your page">${onPage(s)}</td><td data-h="Keywords">${keywordList(s.last) || '<small>None</small>'}</td></tr>`).join('')}</tbody></table></section>
 ${full ? `<p>You have ${LIMITS.sites} sites, the most one person can have. Delete one to add another.</p>` : ''}` : `<section class="box narrow"><h2>Make your first card</h2><p>It starts with the site that will show ours.</p>${addSite}</section>`}
 <details class="box quiet"><summary>Leave Flisk Ads</summary><p>Deletes your sites, your cards and the reports you sent.</p><form method="post" action="/forget"><label class="check"><input type="checkbox" name="sure" value="yes" required> Yes, delete everything about me here</label><button class="btn danger">Delete everything</button></form></details>`;
 };
@@ -184,7 +186,7 @@ export function sitePage(s, trends) {
     .map(([t, sub], i) => { const k = i + 1, stop = k === at && ['no', 'held', 'stopped'].includes(state); return `<li class="${stop ? 'stop' : k < at ? 'done' : k === at ? 'now' : ''}"${k === at ? ' aria-current="step"' : ''}>${t}<small>${k < at ? 'Done' : stop ? 'Needs you' : sub}</small></li>`; }).join('');
   const shown = { title: c?.title || 'Your title', text: c?.text || 'Your text', image: c ? picture(c) : '/empty.svg', by: host(s.url) };
   const left = (name, max) => `<small data-left="${name}">${[...(c?.[name] ?? '')].length}/${max}</small>`;
-  return `<p class="crumb"><a href="/">Cards</a></p><div data-part="state"><div class="head"><h1>${esc(host(s.url))} ${badge(s)}</h1></div><ol class="steps4">${steps}</ol><p class="say">${esc(says)}</p></div>
+  return `<p class="crumb"><a href="/">Cards</a></p><div data-part="state"><div class="head"><h1>${esc(siteName(s.url))} ${badge(s)}</h1></div><ol class="steps4">${steps}</ol><p class="say">${esc(says)}</p></div>
 <div class="edit"><section class="box"><h2><span class="num1">1</span>Your card</h2><form method="post" action="/sites/${s.id}/card" enctype="multipart/form-data" data-card data-stay>
 ${field('Title', `<input name="title" required maxlength="${LIMITS.title}" value="${esc(c?.title)}" placeholder="What it is called">`, '', left('title', LIMITS.title))}
 ${field('Text', `<input name="text" required maxlength="${LIMITS.text}" value="${esc(c?.text)}" placeholder="One line that says why to open it">`, '', left('text', LIMITS.text))}
@@ -198,7 +200,7 @@ ${picker(s, JSON.parse(c?.topics || '[]'), trends)}
 <p><small>The picture comes from ads.flisk.si, so Cloudflare, which runs it, gets your visitor's IP address, as with any picture from another site.</small></p>
 <form method="post" action="/sites/${s.id}/check" class="run" data-stay="here"><button class="btn">Check my page</button> <small>We open your page now, and then once a day. Missing two days in a row stops your card until ours is back.</small></form>
 <div data-part="looks">${s.looks.length ? `<ul class="looks">${s.looks.map((l) => `<li><b class="${l.ok ? 'good' : 'bad'}">${l.ok ? 'Found' : 'Not found'}</b> <small>${day(l.at)}</small><br>${esc(l.note)}</li>`).join('')}</ul>` : ''}</div></section>
-<details class="box quiet"><summary>Delete this site</summary><p>Your card goes from our sites within about two hours. You can take our card off your page.</p><form method="post" action="/sites/${s.id}/delete"><label class="check"><input type="checkbox" name="sure" value="yes" required> Yes, delete ${esc(host(s.url))}</label><button class="btn danger">Delete site</button></form></details></div>`;
+<details class="box quiet"><summary>Delete this site</summary><p>Your card goes from our sites within about two hours. You can take our card off your page.</p><form method="post" action="/sites/${s.id}/delete"><label class="check"><input type="checkbox" name="sure" value="yes" required> Yes, delete ${esc(siteName(s.url))}</label><button class="btn danger">Delete site</button></form></details></div>`;
 }
 
 // The first button of a form is the one that Enter presses. In the form for a yes or a no it is switched off, so a reason and Enter never says yes.

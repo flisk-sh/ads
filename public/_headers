@@ -5,3 +5,7 @@
 /course.png
   cross-origin-resource-policy: cross-origin
   cache-control: public, max-age=86400
+/site/fonts/*
+  cache-control: public, max-age=2592000
+/site/vendor/*
+  cache-control: public, max-age=2592000

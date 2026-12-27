@@ -4,7 +4,9 @@ import { fitsPlace, groupsFor, MOST, TOPICS } from './topics.js';
 import { move } from './trends.js';
 import { LIMITS, lookTwice } from './rules.js';
 import { MISSES } from './store.js';
-import { CSS } from './style.js';
+import { CSS, MOCKS } from './style.js';
+import { homeHeader, landing as home } from './home.js';
+import { HOME_CSS } from './home-style.js';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const host = (url) => new URL(url).hostname;
@@ -16,20 +18,21 @@ const options = (now) => Object.entries(CATEGORIES).map(([k, v]) => `<option val
 
 export function shell(title, body, { user, reviewer, note, error, path } = {}) {
   const link = (href, text) => `<a href="${href}"${path === href ? ' aria-current="page"' : ''}>${text}</a>`;
-  const home = path === '/' && !user;
+  const start = path === '/' && !user;
   const words = `${note ? `<p class="note" role="status">${esc(note)}</p>` : ''}${error ? `<p class="note bad" role="alert">${esc(error)}</p>` : ''}`;
   const logo = '<a class="logo" href="/"><img src="/icon.svg" alt="" width="30" height="30">Flisk Ads</a>';
   // Signed in it is a tool with a side menu (docs/adr/0010). A visitor gets a plain bar.
-  const frame = user
+  // The start page has its own look (docs/adr/0011).
+  const frame = start ? `${homeHeader}<main id="main">${words ? `<div class="alerts">${words}</div>` : ''}${body}</main>` : user
     ? `<div class="app"><header class="side">${logo}<nav aria-label="Flisk Ads">${link('/', 'Cards')}${reviewer ? link('/review', 'Review') : ''}${link('/rules', 'Rules')}</nav><form class="who" method="post" action="/auth/out"><small>Signed in as ${esc(user.login)}</small><a class="link" href="/auth/start?switch=1">Switch account</a><button class="link">Sign out</button></form></header>
 <main>${words}${body}</main></div>`
     : `<header class="top">${logo}<nav aria-label="Flisk Ads">${link('/rules', 'Rules')}<a class="btn plain" href="/auth/start">Sign in</a><a class="btn" href="/auth/start">Make your card</a></nav></header>
 <main>${words}${body}</main>`;
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title>
-<meta name="description" content="A free ad exchange. Show our card on your site, and your card shows on Flisk Games, Flisk Videos, Voto and Flisk Ranker."><link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="stylesheet" href="https://flisk.si/assets/fonts/flisk-sans.css?v=1"><style>${CSS}</style>
+<meta name="description" content="A free ad exchange. Make one card, and it shows on the Flisk sites that fit it: Games, Videos, Voto and Ranker. Our card on your site is the price."><link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="https://flisk.si/assets/fonts/flisk-sans.css?v=1"><style>${start ? HOME_CSS + MOCKS : CSS + MOCKS}</style>
 <script src="https://flisk.si/assets/bar.js" data-product="Ads" data-accent="#4f46e5" data-text="Show our card, and we show yours." defer></script><script src="https://flisk.si/assets/footer.js" defer></script>
-<script defer data-domain="ads.flisk.si" src="https://flisk.sh/a.js"></script><script defer src="/app.js"></script></head><body${home ? ' class="home"' : ''}>
+<script defer data-domain="ads.flisk.si" src="https://flisk.sh/a.js"></script><script defer src="${start ? '/site/home.js' : '/app.js'}"></script></head><body>
 ${frame}</body></html>`;
 }
 
@@ -45,12 +48,12 @@ const ours = () => cardView({ ...COURSE, by: 'learn.flisk.si', label: 'From Flis
  */
 export function mock(place, { title, text, image, by, label = 'Partner' }) {
   const pic = `<img data-p="image" src="${esc(image)}" alt="" width="320" height="180">`;
-  const name = `<b data-p="title">${esc(title)}</b>`, line = `<p data-p="text">${esc(text)}</p>`, who = `<b style="display:inline">${esc(label)}</b> · ${esc(by)}`;
+  const name = `<b data-p="title">${esc(title)}</b>`, line = `<p data-p="text">${esc(text)}</p>`, site = `<span data-p="by">${esc(by)}</span>`, who = `<b style="display:inline">${esc(label)}</b> · ${site}`;
   const [look, ad] = {
-    'games-list': ['games', `${pic}<div><i aria-hidden="true">${esc(by[0].toUpperCase())}</i><div>${name}${line}<p class="by">${who}</p></div></div>`],
+    'games-list': ['games', `${pic}<div><i aria-hidden="true" data-p="initial">${esc(by[0].toUpperCase())}</i><div>${name}${line}<p class="by">${who}</p></div></div>`],
     'videos-home': ['videos', `${pic}<div>${name}${line}<p class="by">${who}</p></div>`],
     'voto-board': ['voto', `${pic}<div><p class="by">${who} · not a launch, and nobody paid for it</p>${name}${line}</div>`],
-    'ranker-side': ['ranker', `<span class="lbl">${esc(label)} · ${esc(by)}</span>${pic}${name}${line}<p class="by">Kept apart from the list. Nobody paid for it, and it never changes a rank.</p>`],
+    'ranker-side': ['ranker', `<span class="lbl" data-p="who">${esc(label)} · ${esc(by)}</span>${pic}${name}${line}<p class="by">Kept apart from the list. Nobody paid for it, and it never changes a rank.</p>`],
   }[place];
   const ghost = '<div class="ghost"></div><div class="ghost"></div>';
   return `<div class="mock ${look} mock-${place}"><div class="bar">${PLACES[place].site}</div><div class="page">${ghost}<div class="ad">${ad}</div>${ghost}</div></div>`;
@@ -63,22 +66,9 @@ function preview(category, card) {
   return `<h2>Preview</h2><div class="tabs" role="radiogroup" aria-label="Where">${keys.map((k, i) => `<label><input type="radio" name="at" id="at-${k}" value="${k}"${i ? '' : ' checked'}>${PLACES[k].site.replace('Flisk ', '')}</label>`).join('')}</div>${keys.map((k) => mock(k, card)).join('')}<p class="hint">This is how ${keys.length > 1 ? 'each site shows' : 'the site shows'} it. Their own pages are around it.</p>`;
 }
 
-const ART = '<svg class="art" viewBox="0 0 320 180" aria-hidden="true"><path fill="#ffc53d" d="M0 0h320v180H0z"/><circle cx="238" cy="58" r="30" fill="#fff3d1"/><path fill="#e8590c" d="M0 180 92 74l58 66 40-42 130 82z"/><path fill="#a63a05" d="M0 180 60 132l70 48zM190 180l66-46 64 46z"/></svg>';
-const start = '<a class="btn" href="/auth/start">Start with GitHub</a>';
-export const landing = () => { const own = { ...COURSE, by: 'learn.flisk.si', label: 'From Flisk' }; return `<section class="hero"><div class="in"><div><h1>Show our card. We show yours.</h1>
-<p class="lead">Put one small card on your site. Yours shows on Flisk Games, Videos, Voto and Ranker for as long as ours is there.</p>
-<div class="acts">${start}<a class="btn plain" href="/rules">Read the rules</a></div><small>No money on either side. No tracking.</small></div>
-<div class="swap" aria-hidden="true"><div class="win a"><div class="bar">your-site.com</div><div class="page"><div class="ghost"></div><div class="ghost"></div><div class="in1"><img src="${COURSE.image}" alt="" width="320" height="180"><div><b>${COURSE.title}</b><br>Our card</div></div></div></div>
-<div class="win b"><div class="bar">Flisk Games</div><div class="page"><div class="in1">${ART}<div><b>Your title here</b><br>Your card</div></div></div></div>
-<svg class="arrow x" viewBox="0 0 92 92"><path d="M10 30c30-16 58-4 66 36M58 54l18 14 12-20"/></svg><svg class="arrow y" viewBox="0 0 92 92"><path d="M10 30c30-16 58-4 66 36M58 54l18 14 12-20"/></svg></div></div></section>
-<div class="in"><section class="sec"><h2>Where your card shows</h2><p class="sub">Four sites, each in its own look. These are the real layouts, with the card we show ourselves.</p>
-<div class="places">${Object.entries(PLACES).map(([k, p]) => `<div>${mock(k, own)}<a href="${p.url}">${p.site}</a></div>`).join('')}</div></section>
-<section class="sec"><h2>Live in four steps</h2><p class="sub">You do the first three in about five minutes.</p><div class="four">
-<div><span class="num1">1</span><h3>Add your site</h3><p>Its address and what it is about.</p></div><div><span class="num1">2</span><h3>Make your card</h3><p>A title, a line of text and a picture. You see it on each site while you type.</p></div>
-<div><span class="num1">3</span><h3>Paste our card</h3><p>One piece of HTML, with no script and no cookie.</p></div><div><span class="num1">4</span><h3>A person says yes</h3><p>Then your card is live. You see it here, and we send no email.</p></div></div></section>
-<section class="sec"><h2>The same for everybody</h2><p class="sub">Every partner gets the same share, big or small.</p><div class="four">
-<div><h3>Free</h3><p>Nobody pays, and nobody can buy a better place.</p></div><div><h3>No tracking</h3><p>Every visitor of a page gets the same cards. We do not count who saw one.</p></div><div><h3>Looked at by a person</h3><p>Each card has to be fine for a child to see.</p></div><div><h3>Yours to end</h3><p>Take our card down, or delete your site here. That is all.</p></div></div></section>
-<section class="sec"><div class="end"><div><h2>Your site for ours</h2><p>You need a GitHub account and a site that is free to use.</p></div>${start}</div></section></div>`; };
+/** A piece of HTML to read on the page: escaped, with the values in colour. */
+const shown = (code) => esc(code).replace(/&quot;(?:(?!&quot;).)*&quot;/g, '<span class="s">$&</span>');
+export const landing = () => home({ mock, keywordsToday, code: shown(snippet({ url: 'https://your-site.com/', code: 'your-code' })) });
 
 const STATES = {
   live: ['Live', 'good'], waiting: ['Waiting for a person to look at your card', ''], no: ['Not accepted', 'bad'], card: ['Make your card', ''],

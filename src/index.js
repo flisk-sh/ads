@@ -17,7 +17,7 @@ export { Exchange } from './exchange.js';
 
 const auth = fliskSession({ slug: 'ads', days: 7 });
 const ID = '[a-z0-9]{10}';
-const CSP = "default-src 'none'; script-src 'self' https://flisk.si https://flisk.sh; style-src 'self' 'unsafe-inline' https://flisk.si; font-src https://raw.githubusercontent.com https://flisk.si; img-src 'self' blob: data: https://flisk.si; connect-src 'self' https://analytics.flisk.si https://flisk.sh https://flisk.si; form-action 'self'; frame-ancestors 'self' https://analytics.flisk.si; base-uri 'none'";
+const CSP = "default-src 'none'; script-src 'self' https://flisk.si https://flisk.sh; style-src 'self' 'unsafe-inline' https://flisk.si; font-src 'self' https://raw.githubusercontent.com https://flisk.si; img-src 'self' blob: data: https://flisk.si; connect-src 'self' https://analytics.flisk.si https://flisk.sh https://flisk.si; form-action 'self'; frame-ancestors 'self' https://analytics.flisk.si; base-uri 'none'";
 const html = (body, status = 200) => new Response(body, { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'content-security-policy': CSP } });
 const go = (to) => new Response(null, { status: 303, headers: { location: to, 'cache-control': 'no-store' } });
 

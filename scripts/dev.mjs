@@ -20,7 +20,7 @@ Bun.serve({
   async fetch(request) {
     const url = new URL(request.url);
     if (url.pathname === '/dev-login') return auth.finish({ ...env, SESSION_SECRET: object.store.secret() }, { login: url.searchParams.get('as') || 'ada', id: Number(url.searchParams.get('id') || 1) }, '/');
-    if (/^\/[a-z]+\.(css|js|svg|png)$/.test(url.pathname)) { const f = Bun.file(join(import.meta.dir, '../public', url.pathname)); if (await f.exists()) return new Response(f); }
+    if (/^\/(site\/([a-z]+\/)?)?[\w.-]+\.(css|js|svg|png|woff2)$/.test(url.pathname)) { const f = Bun.file(join(import.meta.dir, '../public', url.pathname)); if (await f.exists()) return new Response(f); }
     return worker.fetch(request, env, {});
   },
 });

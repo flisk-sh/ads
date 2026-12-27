@@ -49,10 +49,27 @@ export class Exchange {
   }
 }
 
+// What only reads, or gives the same when asked twice. A change is never sent again: it may have arrived the first time.
+const AGAIN = new Set(['secret', 'mine', 'sitesOf', 'waiting', 'todo', 'running', 'cards', 'picture']);
+const WAITS = [100, 400]; // ms before the second and the third try
+
 /** The Worker's side of the door. */
 export const exchange = (env) => async (method, args) => {
-  const res = await env.EXCHANGE.get(env.EXCHANGE.idFromName('main')).fetch('https://exchange/', { method: 'POST', body: JSON.stringify({ method, args }) });
-  const { value, problem } = await res.json();
-  if (problem) throw new Problem(problem);
-  return value;
+  const body = JSON.stringify({ method, args });
+  // A stub that has thrown stays broken, so each try gets a new one.
+  const ask = async () => (await env.EXCHANGE.get(env.EXCHANGE.idFromName('main')).fetch('https://exchange/', { method: 'POST', body })).json();
+  for (let i = 0; ; i++) {
+    let answer;
+    try {
+      answer = await ask();
+    } catch (e) {
+      // Each deploy restarts the object, and a call that was with it fails. Cloudflare does not send that one again by itself.
+      if (!AGAIN.has(method) || e?.overloaded || i >= WAITS.length) throw e;
+      console.warn('asked again', method, e?.message);
+      await new Promise((done) => setTimeout(done, WAITS[i]));
+      continue;
+    }
+    if (answer.problem) throw new Problem(answer.problem);
+    return answer.value;
+  }
 };

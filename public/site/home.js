@@ -64,7 +64,7 @@ for (const t of tables) {
     });
   };
   new ResizeObserver(draw).observe(stage);
-  document.fonts?.ready.then(draw);
+  void document.fonts?.ready.then(draw);
 
   // A short bright dash that runs along a wire.
   const send = (path, c, live, ms) => new Promise((done) => {
@@ -98,11 +98,12 @@ for (const t of tables) {
     say.replaceChildren(b, ` ${list.format(sites)}`);
   };
 
+  const resting = () => document.hidden || paused || !seen;
   const go = async () => {
     const id = ++turn, live = () => turn === id;
     if (still()) { key.textContent = says.get(kinds[0]).name; tell(kinds[0]); light(kinds[0]); return; }
     for (let i = 0; live(); i = (i + 1) % kinds.length) {
-      while ((document.hidden || paused || !seen) && live()) await wait(300);
+      while (resting() && live()) await wait(300);
       if (!live()) return;
       const kind = kinds[i];
       light();
@@ -126,7 +127,7 @@ for (const t of tables) {
     tile?.pause(paused);
   });
   new IntersectionObserver(([e]) => { seen = e.isIntersecting; }).observe(stage);
-  const motion = () => { pause.hidden = still(); go(); };
+  const motion = () => { pause.hidden = still(); void go(); };
   REDUCED.addEventListener('change', motion);
   draw();
   motion();
@@ -141,7 +142,7 @@ for (const t of tables) {
       if (tile) { canvas.classList.add('ready'); tile.pause(paused); }
     } catch { /* the icon stays */ }
   };
-  if (document.readyState === 'complete') later(); else addEventListener('load', later);
+  if (document.readyState === 'complete') void later(); else addEventListener('load', later);
 }
 
 // ---- the preview: what you type and the picture you choose stay in this page

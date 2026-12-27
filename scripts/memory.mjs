@@ -1,6 +1,6 @@
 // The exchange on this computer: Bun's SQLite in place of the Durable Object's. For the tests and `bun run dev`.
 import { Database } from 'bun:sqlite';
-import { Exchange } from '../src/exchange.js';
+import { Exchange } from '../worker/exchange.js';
 
 export function memoryExchange({ fetch, now, file = ':memory:' } = {}) {
   const db = new Database(file, { create: true });

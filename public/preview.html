@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Card preview · Flisk Ads</title>
+<link rel="stylesheet" href="https://flisk.si/assets/fonts/flisk-sans.css?v=1">
+<style>
+/* A card as our sites show it (docs/adr/0010). Copied from the sites on 2026-12-26: flisk-sh/games public/app.js, flisk-sh/videos,
+   flisk-sh/voto src/app/components/partner.tsx, flisk-sh/ranker src/ads.js. When a site changes its card, change it here and in preview.js. */
+*{box-sizing:border-box}body{margin:0;background:transparent;font:400 14px/1.4 "Flisk Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+#out{display:flow-root}
+.mocks{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:24px;align-items:start}
+.mock{overflow:hidden;border-radius:14px;color-scheme:light}.bar{display:flex;align-items:center;gap:6px;padding:10px 14px;font-size:13px;font-weight:600}.bar::before{content:"";width:8px;height:8px;border-radius:9px;background:currentColor;opacity:.35;box-shadow:12px 0 currentColor,24px 0 currentColor;margin-right:26px}.page{padding:14px}img{display:block;object-fit:cover;background:#8884}b,p{display:block;margin:0;overflow-wrap:anywhere}.by{font-size:12px}.by b{display:inline}.ghost{height:10px;border-radius:5px;background:currentColor;opacity:.12}.ghost+.ghost{width:60%;margin-top:7px}.ad{margin:16px 0}
+.games{background:#0d0d0f;color:#f3f3f5}.games .ad img{width:100%;height:auto;aspect-ratio:16/9;border-radius:12px}.games .ad>div{display:grid;grid-template-columns:36px minmax(0,1fr);gap:10px;margin-top:10px}.games i{display:grid;place-items:center;width:36px;height:36px;border-radius:99px;background:#6c5ce7;color:#fff;font-style:normal;font-weight:600}.games p{color:#a6a6ad}
+.videos{background:#fff;color:#16181d;box-shadow:inset 0 0 0 1px #e1e3e8}.videos .ad,.voto .ad{display:grid;grid-template-columns:min(132px,40%) minmax(0,1fr);gap:14px;align-items:center;padding:12px;border:1px solid #e1e3e8;border-radius:12px}.videos .ad img,.voto .ad img{width:100%;height:auto;aspect-ratio:16/9;border-radius:8px}.videos .by{margin-top:4px;color:#5d626c}
+.voto{background:#fff7e3;color:#26221b}.voto .ad{border-color:transparent;border-radius:16px;background:#fff}.voto .by{color:#66605a}
+.ranker{background:#000;color:#f2f2f2}.ranker .ad{padding:14px;border:1px dashed #3a3d44;border-radius:14px}.ranker .ad img{width:100%;height:auto;aspect-ratio:16/9;margin:10px 0;border-radius:6px}.ranker p{margin:4px 0 8px;color:#a3a7ae}.ranker .lbl{font:12px/1.4 ui-monospace,Menlo,monospace;letter-spacing:.06em;text-transform:uppercase;color:#a3a7ae}.ranker .by{color:#a3a7ae}
+.card{max-width:320px;overflow:hidden;border:1px solid #d5d9de;border-radius:14px;background:#fff;color:#1f2328;color-scheme:light}.card img{width:100%;height:auto;aspect-ratio:16/9}.card>div{padding:12px 14px}.card p{margin:4px 0}.card small{color:#5a5f64}
+</style>
+</head>
+<body>
+<div id="out"></div>
+<script src="/preview.js"></script>
+</body>
+</html>

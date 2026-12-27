@@ -1,7 +1,8 @@
 // A partner's whole path: sign in, add a site, make a card, paste ours, check, get a yes, show on Games, take ours away again.
-// The built Worker runs in Cloudflare's own runtime (workerd) and a phone-sized Chrome clicks through it. Nothing real is opened:
+// The built Worker runs in Cloudflare's own runtime (workerd), the built pages are served with their own headers, and a phone-sized Chrome
+// clicks through it. Nothing real is opened:
 // the partner's page is pretend, login.flisk.si's signature is made here, and any other address fails.
-//   bun build src/index.js --outfile=e2e/out/index.js && cd e2e && npm ci && npm test
+//   bun run build && bun build worker/index.js --outfile=e2e/out/index.js && cd e2e && npm ci && npm test
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -37,85 +38,123 @@ async function signIn(login, id) {
   const back = new URL(new URL(start.headers.get('location')).searchParams.get('return'));
   back.searchParams.set('flisk_token', await token(login, id));
   const done = await worker.dispatchFetch(back.href, { redirect: 'manual', headers: { cookie: start.headers.getSetCookie()[0].split(';')[0] } });
-  const [name, value] = done.headers.getSetCookie().map((c) => c.split(';')[0]).find((c) => c.startsWith('__Host-flisk_ads=')).split(/=(.*)/s);
-  return { name, value, domain: 'ads.flisk.si', path: '/', secure: true };
+  // the session, and who is signed in for the page to read
+  return done.headers.getSetCookie().map((c) => c.split(';')[0].split(/=(.*)/s)).filter(([name, value]) => name.startsWith('__Host-flisk_ads') && value)
+    .map(([name, value]) => ({ name, value, domain: 'ads.flisk.si', path: '/', secure: true }));
 }
 
-// Each request of the browser goes to the Worker here, never to the internet.
+// Each request of the browser goes to the Worker here or to the built files, never to the internet.
+const csp = /Content-Security-Policy: (.*)/.exec(readFileSync(here('../public/_headers'), 'utf8'))[1];
+const ran = []; // the requests that ran the Worker
+const errors = [];
 async function serve(route) {
   const r = route.request(), url = new URL(r.url());
   if (r.url() === PARTNER) return route.fulfill({ contentType: 'text/html', body: page });
   if (url.origin !== SITE) return route.abort();
-  const file = here(`../public${url.pathname}`);
-  if (url.pathname !== '/' && existsSync(file)) return route.fulfill({ path: file });
+  if (!/^\/(api\/|auth\/|healthz$|i\/)/.test(url.pathname)) {
+    const file = here(`../dist${url.pathname}`);
+    // What is no file is index.html, as with not_found_handling = "single-page-application".
+    const path = url.pathname !== '/' && existsSync(file) ? file : here('../dist/index.html');
+    return route.fulfill({ path, headers: { 'content-security-policy': csp, ...(TYPES[path.split('.').pop()] && { 'content-type': TYPES[path.split('.').pop()] }) } });
+  }
+  ran.push(`${r.method()} ${url.pathname}`);
   const res = await worker.dispatchFetch(url.href, { method: r.method(), headers: await r.allHeaders(), body: r.postDataBuffer() ?? undefined, redirect: 'manual' });
-  // Playwright cannot answer with a redirect that it then catches, so the page itself moves on.
-  if (res.status === 303) return route.fulfill({ contentType: 'text/html', body: `<meta http-equiv="refresh" content="0;url=${res.headers.get('location')}">` });
   return route.fulfill({ status: res.status, headers: Object.fromEntries(res.headers), body: Buffer.from(await res.arrayBuffer()) });
 }
+const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', png: 'image/png' };
 
 const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME, args: ['--no-sandbox'] } : { channel: 'chrome' });
-async function person(login, id) {
+async function open(cookies) {
   const context = await browser.newContext({ viewport: { width: 375, height: 760 } });
-  await context.addCookies([await signIn(login, id)]);
+  if (cookies) await context.addCookies(cookies);
   await context.route('**/*', serve);
   context.setDefaultTimeout(10_000);
-  return context.newPage();
+  const tab = await context.newPage();
+  tab.on('pageerror', (e) => errors.push(e.message));
+  tab.on('console', (m) => { if (/Content Security Policy/.test(m.text()) && !/flisk\.si|flisk\.sh|githubusercontent/.test(m.text())) errors.push(m.text()); });
+  return tab;
 }
+const person = async (login, id) => open(await signIn(login, id));
 const games = async () => (await (await worker.dispatchFetch(GAMES)).json()).cards;
-const says = async (tab, state) => assert.equal(await tab.textContent('.state'), state);
+const says = (tab, state) => tab.locator('.show-mark', { hasText: state }).waitFor();
+const see = (tab, text) => tab.getByText(text).first().waitFor();
+const button = (tab, name) => tab.getByRole('button', { name, exact: true });
 const step = (text) => console.log(`ok  ${text}`);
 
 try {
+  const stranger = await open();
+  await stranger.goto(SITE);
+  await stranger.getByRole('heading', { name: 'Show our card. We show yours.' }).waitFor();
+  await stranger.frameLocator('iframe[title="Our card on the four sites"]').locator('.mock').nth(3).waitFor();
+  await stranger.goto(`${SITE}/rules`);
+  await see(stranger, 'What we do not show');
+  await stranger.goto(`${SITE}/sites/abcdefghij`);
+  await see(stranger, 'Continue with GitHub');
+  assert.deepEqual(ran, []);
+  step('a visitor reads the pages and the Worker does not run');
+
   const partner = await person('partner', 2);
+  ran.length = 0;
   await partner.goto(SITE);
+  await see(partner, 'Make your first card');
+  assert.deepEqual(ran, ['GET /api/sites']);
+  step('a signed-in page asks the Worker once');
   await partner.fill('[name=url]', PARTNER);
-  await partner.selectOption('[name=category]', 'games');
-  await partner.click('button:text("Add site")');
+  await partner.getByRole('combobox', { name: 'What it is about' }).click();
+  await partner.getByRole('option', { name: 'Games', exact: true }).click();
+  await button(partner, 'Add site').click();
   await partner.waitForURL(/\/sites\//);
   await says(partner, 'Make your card');
   step('signed in and added a site');
 
   // Pressing Check, or a no from us, must never empty the form (it did until 2026-12-26).
+  const picture = async () => {
+    await partner.locator('input[type=file]').setInputFiles(here('../public/course.png'));
+    await see(partner, 'course.png is ready');
+  };
+  await partner.fill('[name=title]', 'The <i>Koi</i> Pond');
+  await partner.frameLocator('iframe[title="How your card looks"]').getByText('The <i>Koi</i> Pond').waitFor();
   await partner.fill('[name=title]', 'The Koi Pond');
-  await partner.setInputFiles('[name=image]', here('../public/course.png'));
-  await partner.waitForFunction(() => document.querySelector('[name=image]').files[0]?.name === 'card.jpg');
-  await partner.click('button:text("Check my page")');
+  await picture();
+  await button(partner, 'Check my page').click();
   await partner.waitForURL(/done=missing/);
-  assert.match(await partner.textContent('[data-stay=here] .note'), /did not find our card.*not saved yet: press Save card/);
-  await partner.waitForSelector('.looks li');
+  await see(partner, 'not saved yet: press Save card');
+  await see(partner, 'We opened your page and did not find our card');
   await partner.fill('[name=text]', 'A quiet village to walk in');
   await partner.fill('[name=link]', 'https://other.example.org/');
-  await partner.click('button:text("Save card")');
-  assert.match(await partner.textContent('[data-card] .note.bad'), /The link must go to koi\.example\.org/);
+  await button(partner, 'Save card').click();
+  await see(partner, 'The link must go to koi.example.org');
   assert.equal(await partner.inputValue('[name=title]'), 'The Koi Pond');
-  assert.equal(await partner.locator('[name=image]').evaluate((i) => i.files.length), 1);
-  await partner.fill('[name=link]', PARTNER);
+  await see(partner, 'card.jpg');
   step('Check and a refused card leave what was typed, and the picture');
 
-  await partner.fill('[name=text]', 'A quiet village to walk in');
-  await partner.setInputFiles('[name=image]', here('../public/course.png'));
-  await partner.waitForFunction(() => document.querySelector('[name=image]').files[0]?.name === 'card.jpg'); // app.js made it small
-  // No Trends file in this test (any other address fails), so the picker says so and still works. The fourth tick is refused by the page.
-  assert.match(await partner.textContent('[data-status]'), /no numbers from Flisk Trends/);
-  await partner.click('summary:has-text("Choose keywords")');
-  await partner.click('summary:has-text("Driving and flying")');
-  for (const name of ['Racing', 'Drifting', 'Flying', 'Docking']) await partner.locator('.topic', { hasText: name }).locator('input').click({ force: true, trial: name === 'Docking' }).catch(() => {});
-  assert.equal(await partner.locator('input[name=topic]:checked').count(), 3);
-  assert.equal(await partner.locator('input[name=topic]:disabled').count() > 0, true);
-  await partner.click('button:text("Save card")');
+  // A link that leads away asks first.
+  partner.once('dialog', (d) => d.dismiss());
+  await partner.getByRole('link', { name: 'Cards', exact: true }).first().click();
+  assert.match(partner.url(), /\/sites\//);
+  assert.equal(await partner.inputValue('[name=title]'), 'The Koi Pond');
+  step('leaving with an unsaved card asks first');
+
+  await partner.fill('[name=link]', PARTNER);
+  await button(partner, 'Choose keywords: None picked').click();
+  // No Trends file in this test (any other address fails), so the picker says so and still works. The fourth keyword cannot be ticked.
+  await see(partner, 'no numbers from Flisk Trends');
+  await partner.getByRole('button', { name: /^Driving and flying/ }).click();
+  for (const name of ['Racing', 'Drifting', 'Flying']) await partner.getByRole('checkbox', { name, exact: true }).check();
+  assert.equal(await partner.getByRole('checkbox', { name: 'Docking', exact: true }).isDisabled(), true);
+  await button(partner, 'Save card').click();
   await partner.waitForURL(/done=saved/);
   await says(partner, 'Put our card on your page');
   step('made a card');
 
-  await partner.click('button:text("Check my page")');
-  await partner.waitForSelector('[data-stay=here] .note');
+  await button(partner, 'Check my page').click();
+  await see(partner, 'We did not find our card on your page');
   await says(partner, 'Put our card on your page');
   step('a page without our card is not accepted');
 
   const before = page;
-  page += await partner.inputValue('[data-copy]');
-  await partner.click('button:text("Check my page")');
+  page += await partner.locator('pre code').innerText();
+  await button(partner, 'Check my page').click();
   await partner.waitForURL(/done=found/);
   await says(partner, 'Waiting for a person to look at your card');
   assert.deepEqual(opened.filter((u) => u === PARTNER), [PARTNER, PARTNER, PARTNER]); // the other address is the public Trends file, read for the picker
@@ -132,23 +171,31 @@ try {
   assert.deepEqual(await games(), []);
   const owner = await person('owner', 1);
   await owner.goto(`${SITE}/review`);
-  await owner.click('button:text("Yes, show it")');
-  await owner.waitForSelector('text=No card is waiting');
+  await owner.fill('[name=reason]', 'Not sure yet');
+  ran.length = 0;
+  await owner.press('[name=reason]', 'Enter');
+  await owner.waitForTimeout(500);
+  assert.deepEqual(ran, []);
+  step('Enter in the reason decides nothing');
+  await button(owner, 'Yes, show it').click();
+  await see(owner, 'No card is waiting');
   await partner.reload();
   await says(partner, 'Live');
   const [card] = await games();
   assert.deepEqual([card.title, card.by, card.label], ['The Koi Pond', 'koi.example.org', 'Partner']);
-  const picture = await worker.dispatchFetch(card.image);
-  assert.equal(picture.headers.get('content-type'), 'image/jpeg');
+  const image = await worker.dispatchFetch(card.image);
+  assert.equal(image.headers.get('content-type'), 'image/jpeg');
   step('the owner said yes, and Games gets the card and its picture');
   assert.equal(card.topics.length, 3);
   step('the card comes with the keywords the partner picked');
 
   page = before;
-  await partner.click('button:text("Check my page")');
+  await button(partner, 'Check my page').click();
   await partner.waitForURL(/done=missing/);
   assert.equal((await games()).length, 1); // a failed press is no missed day; the daily look is in test/exchange.test.js
   step('taking our card away is noticed, and one failed press does not stop theirs');
+  assert.deepEqual(errors, []);
+  step('no error and nothing blocked by the security policy');
 } finally {
   await browser.close();
   await worker.dispose();

@@ -1,0 +1,206 @@
+// ads.flisk.si: an ad exchange. Partners show our card, we show theirs (docs/adr/0004). The pages are static files (docs/adr/0011);
+// the Worker runs for these only:
+//   GET  /api/place/<place>   the cards for a place on a Flisk site; the same answer for everybody
+//   GET  /api/todo             how many cards and reports wait for the owner, as two numbers
+//   GET  /i/<id>              a partner's picture
+//   GET  /api/sites  /api/sites/<id>  /api/review    what a signed-in person's pages show
+//   POST /api/sites  /api/sites/<id>/card|check|delete  /api/review  /api/review/hold  /api/report  /api/forget    only from our own pages
+//   /auth/start  /auth/done  /auth/logout
+import { fliskSession } from '../kit/server/flisk-session.js';
+import { forgetWho, whoCookie } from '../kit/server/who.js';
+import { isOldTab } from './old-tab.js';
+import { withSecurityHeaders } from './security-headers.js';
+import { exchange } from './exchange.js';
+import { cardLink, category, keywords, LIMITS, picture, Problem, siteAddress, words } from './rules.js';
+import { loadTrends } from './trends.js';
+import { COURSE, courseLink, PLACES } from './places.js';
+import { detailView, listView, reviewView } from './words.js';
+
+export { Exchange } from './exchange.js';
+
+const DAYS = 7;
+const auth = fliskSession({ slug: 'ads', days: DAYS });
+const ID = '[a-z0-9]{10}';
+// The addresses that are pages. A browser gets them from the static files without this Worker; a robot or a check may come here.
+const PAGES = new RegExp(`^/(new|rules|data|review|report|sites/${ID})?$`);
+let secret; // the same for the whole life of the object, so one request for each start of the Worker
+
+const json = (body, status = 200, headers = {}) => Response.json(body, { status, headers: { 'cache-control': 'no-store', 'x-robots-tag': 'noindex', 'content-security-policy': "default-src 'none'; frame-ancestors 'none'", ...headers } });
+const CLOSED = 'Sign-in and your sites are not available right now. Please come back later.';
+
+const cardOf = (origin) => (c) => ({ id: c.id, title: c.title, text: c.text, link: c.link, image: `${origin}/i/${c.image}`, by: c.by, label: 'Partner', topics: c.topics, report: `${origin}/report?card=${c.id}` });
+async function placeAnswer(place, env, call) {
+  const origin = env.PUBLIC_ORIGIN;
+  const own = { id: 'course', title: COURSE.title, text: COURSE.text, link: courseLink('flisk', place), image: origin + COURSE.image, by: 'learn.flisk.si', label: 'From Flisk' };
+  // Without the object there are no partners' cards, and our own still shows. Asked again after a minute.
+  const cards = await call('cards', { place }).catch((e) => { console.error('no cards', e?.message); return null; });
+  return Response.json({ place, cards: (cards ?? []).map(cardOf(origin)), own }, { headers: { 'access-control-allow-origin': '*', 'cache-control': `public, max-age=${cards ? 3600 : 60}` } });
+}
+
+async function image(id, call) {
+  const p = await call('picture', { id });
+  if (!p) return new Response('Not found', { status: 404 });
+  // The id is a hash of the picture, so a new picture has a new address.
+  return new Response(Uint8Array.from(atob(p.base64), (c) => c.charCodeAt(0)), { headers: { 'content-type': p.type, 'cache-control': 'public, max-age=31536000, immutable', 'cross-origin-resource-policy': 'cross-origin', 'content-security-policy': "default-src 'none'" } });
+}
+
+/** Keeps a public answer in Cloudflare's cache, so the object is not asked each time. */
+async function cached(request, ctx, make) {
+  const cache = globalThis.caches?.default;
+  const key = new Request(new URL(request.url).origin + new URL(request.url).pathname);
+  const hit = await cache?.match(key);
+  if (hit) return hit;
+  const res = await make();
+  if (cache && res.status === 200) ctx?.waitUntil?.(cache.put(key, res.clone()));
+  return res;
+}
+
+const base64 = (b) => { let s = ''; for (const x of b) s += String.fromCharCode(x); return btoa(s); };
+
+async function readForm(request) {
+  if (Number(request.headers.get('content-length') || 0) > LIMITS.imageBytes + 20_000) throw new Problem('That is too big. The picture can have 100 KB.');
+  return request.formData().catch(() => { throw new Problem('The form did not arrive. Please try again.'); });
+}
+
+const isReviewer = (env, user) => String(env.REVIEWERS || '').split(',').map((x) => x.trim()).includes(String(user.id));
+
+/** The answer to a form: the page to show next, or null for what is not there (or not this person's). */
+async function change(path, request, user, reviewer, call) {
+  const form = await readForm(request);
+  const text = (name) => { const v = form.get(name); return typeof v === 'string' ? v : ''; };
+  const owner = user.id;
+  if (path === '/api/sites') {
+    const { id } = await call('addSite', { owner, login: user.login, url: siteAddress(text('url')).href, category: category(text('category')) });
+    return `/sites/${id}`;
+  }
+  if (path === '/api/forget') { if (text('sure') !== 'yes') throw new Problem('Tick the box first.'); await call('forget', { owner }); return '/?done=forgotten'; }
+  if (path === '/api/report') {
+    const done = await call('report', { id: text('site'), by: owner, reason: words(text('reason'), LIMITS.reason, 'What is wrong') });
+    return done && '/?done=reported';
+  }
+  if (path === '/api/review' || path === '/api/review/hold') {
+    if (!reviewer) return null;
+    if (path === '/api/review/hold') await call('hold', { id: text('site'), reason: text('reason') ? words(text('reason'), LIMITS.reason, 'The reason') : null });
+    else await call('decide', { card: Number(text('card')), yes: text('answer') === 'yes', reason: text('reason') ? words(text('reason'), LIMITS.reason, 'The reason') : '', by: user.login, category: category(text('category')) });
+    return '/review';
+  }
+  const m = new RegExp(`^/api/sites/(${ID})/(card|check|delete)$`).exec(path);
+  if (!m) return null;
+  const [, id, what] = m;
+  if (what === 'check') { const found = await call('check', { id, owner }); return found && `/sites/${id}?done=${found.ok ? 'found' : 'missing'}`; }
+  if (what === 'delete') { if (text('sure') !== 'yes') throw new Problem('Tick the box first.'); return (await call('remove', { id, owner })) && '/?done=deleted'; }
+  const site = await call('mine', { id, owner });
+  if (!site) return null;
+  const file = form.get('image');
+  let sent = null;
+  if (file && typeof file !== 'string' && file.size) { const bytes = new Uint8Array(await file.arrayBuffer()); sent = { type: picture(bytes), base64: base64(bytes) }; }
+  await call('saveCard', { id, owner, title: words(text('title'), LIMITS.title, 'The title'), text: words(text('text'), LIMITS.text, 'The text'), link: cardLink(text('link'), site.url), image: sent, topics: keywords(form.getAll('topic').filter((v) => typeof v === 'string'), site.category) });
+  return `/sites/${id}?done=saved`;
+}
+
+/** What a signed-in person's page asks for, or null. */
+async function look(path, user, reviewer, env, call) {
+  if (path === '/api/sites') return listView(await call('sitesOf', { owner: user.id }));
+  if (path === '/api/review') return reviewer ? reviewView(await call('waiting'), await call('running')) : null;
+  const m = new RegExp(`^/api/sites/(${ID})$`).exec(path);
+  if (!m) return null;
+  const s = await call('mine', { id: m[1], owner: user.id });
+  return s && detailView(s, await loadTrends(env.TRENDS_FETCH));
+}
+
+/** A page that asks for itself past the static files: a robot, a check, or an address that is no page. */
+async function pageFile(request, env, url) {
+  if (PAGES.test(url.pathname)) return env.ASSETS.fetch(request);
+  const res = await env.ASSETS.fetch(new Request(url.origin + '/', request));
+  return new Response(res.body, { status: 404, headers: res.headers });
+}
+
+export async function handle(request, env, ctx) {
+  const url = new URL(request.url);
+  const path = url.pathname;
+  const call = exchange(env);
+  const get = request.method === 'GET' || request.method === 'HEAD';
+  if (!get && request.method !== 'POST') return new Response('Method not allowed', { status: 405, headers: { allow: 'GET, HEAD, POST' } });
+
+  if (get) {
+    if (path === '/healthz') return new Response('ok');
+    const place = path.startsWith('/api/place/') ? path.slice(11) : null;
+    if (place !== null) return Object.hasOwn(PLACES, place) ? cached(request, ctx, () => placeAnswer(place, env, call)) : Response.json({ error: 'No such place.' }, { status: 404 });
+    if (path === '/api/todo') return cached(request, ctx, async () => Response.json(await call('todo'), { headers: { 'cache-control': 'public, max-age=300' } }));
+    const img = /^\/i\/([a-f0-9]{32})$/.exec(path);
+    if (img) return cached(request, ctx, () => image(img[1], call));
+    if (!path.startsWith('/api/') && !path.startsWith('/auth/')) return pageFile(request, env, url);
+  }
+
+  if (!get && !auth.fromOurPages(request, env)) return json({ error: 'This request did not come from ads.flisk.si.' }, 403);
+
+  // The object can be closed for hours: all objects of the account share one daily limit, and on 2026-12-26 another site used it up.
+  // The pages are files, so they still open; what is one person's own says that it is not there.
+  try { secret ??= await call('secret'); } catch (e) {
+    console.error('no sign-in', e?.message);
+    return json({ error: CLOSED }, 503);
+  }
+  const site = { ...env, SESSION_SECRET: secret };
+  const who = (user) => whoCookie(site, 'ads', user, { days: DAYS, marks: isReviewer(env, user) ? ['reviewer'] : [] });
+
+  if (path === '/auth/start' && get) {
+    // A session from before the page could read who is signed in (docs/adr/0011) goes on without a trip to GitHub.
+    const now = url.searchParams.has('switch') || url.searchParams.has('as') ? null : await auth.read(request, site);
+    if (!now) return auth.start(request, site);
+    const next = url.searchParams.get('next') || '/';
+    const res = await auth.finish(site, now, next, now.since);
+    res.headers.append('set-cookie', who(now));
+    return res;
+  }
+  if (path === '/auth/done' && get) {
+    const { user, next } = await auth.done(request, site);
+    if (!user) return auth.failed(site, '/?signin=failed');
+    const res = await auth.finish(site, user, next);
+    res.headers.append('set-cookie', who(user));
+    return res;
+  }
+
+  const user = await auth.read(request, site);
+  // The page says which account it was opened with: ?as= or the header of the kit's call().
+  const header = request.headers.get('x-flisk-account');
+  const switched = isOldTab(url, user) || (Boolean(user) && header !== null && header !== String(user.id));
+  if (switched) return json({ error: `You switched to another account in another tab, so nothing was changed. You are signed in as ${user.login} now. Reload this page to go on.`, needs: 'reload' }, 409);
+
+  if (path === '/auth/logout' && !get) {
+    const res = json({ ok: true }, 200, { 'set-cookie': auth.signOut(site) });
+    res.headers.append('set-cookie', forgetWho(site, 'ads'));
+    return res;
+  }
+  if (!path.startsWith('/api/')) return json({ error: 'Not found.' }, 404);
+  if (!user) {
+    const res = json({ error: get ? 'You are signed out. Sign in again.' : 'You are signed out. Sign in again in another tab, then press the button here once more.' }, 401);
+    res.headers.append('set-cookie', forgetWho(site, 'ads'));
+    return res;
+  }
+  const reviewer = isReviewer(env, user);
+  try {
+    if (get) {
+      const seen = await look(path, user, reviewer, env, call);
+      return seen ? json(seen) : json({ error: 'This does not exist.' }, 404);
+    }
+    const to = await change(path, request, user, reviewer, call);
+    return to ? json({ to }) : json({ error: 'This does not exist any more.' }, 404);
+  } catch (e) {
+    if (!(e instanceof Problem)) throw e;
+    return json({ error: e.message }, 400);
+  }
+}
+
+export default {
+  async fetch(request, env, ctx) {
+    let res;
+    try {
+      res = await handle(request, env, ctx);
+    } catch (e) {
+      console.error('request failed', e?.message);
+      res = json({ error: 'Something went wrong here. Please try again in a minute.' }, 500);
+    }
+    const out = withSecurityHeaders(res);
+    return request.method === 'HEAD' ? new Response(null, out) : out;
+  },
+};

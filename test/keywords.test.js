@@ -1,12 +1,13 @@
 import { afterEach, describe, expect, test } from 'bun:test';
-import { picker } from '../src/page.js';
-import { PLACES } from '../src/places.js';
+import { picker } from '../worker/words.js';
+import { PLACES } from '../worker/places.js';
 import { site } from './helpers.js';
-import { readTrends, loadTrends } from '../src/trends.js';
-import { GROUPS, TOPICS } from '../src/topics.js';
-import { lookTwice } from '../src/rules.js';
+import { readTrends, loadTrends } from '../worker/trends.js';
+import { GROUPS, TOPICS } from '../worker/topics.js';
+import { lookTwice } from '../worker/rules.js';
 
-const withKeywords = (s, id, topic, over = {}, as = 2) => s.send(`/sites/${id}/card`, { as, form: { ...s.card(), topic, ...over } });
+const topic = (p, id) => p.groups.flatMap((g) => g.topics).find((t) => t.id === id);
+const withKeywords = (s, id, topic, over = {}, as = 2) => s.send(`/api/sites/${id}/card`, { as, form: { ...s.card(), topic, ...over } });
 
 describe('the list', () => {
   test('has no label that rule 7 would stop, no id twice, and none of the left-out kinds', () => {
@@ -17,40 +18,38 @@ describe('the list', () => {
 });
 
 describe('keywords on a card', () => {
-  test('the picker is on the card form, without numbers when Trends gives none', async () => {
+  test('the picker has the list, without numbers when Trends gives none', async () => {
     const s = site();
     const id = await s.addSite(2);
-    const html = await (await s.send(`/sites/${id}`, { as: 2 })).text();
-    expect(html).toContain('name="topic" value="kind:racing"');
-    expect(html).toContain('Not enough people yet');
-    expect(html).toContain('We have no numbers from Flisk Trends right now');
-    expect(html).not.toMatch(/\d+ people/);
+    const { picker: p } = await s.page(id);
+    expect(topic(p, 'kind:racing')).toEqual({ id: 'kind:racing', label: 'Racing', note: null });
+    expect(p.status).toContain('We have no numbers from Flisk Trends right now');
+    expect(p.rising).toEqual([]);
   });
 
   test('only ids of the list, at most three, and a bad one is refused with words', async () => {
     const s = site();
     const id = await s.addSite(2);
-    expect((await withKeywords(s, id, ['kind:racing', 'about:sea'])).status).toBe(303);
+    expect((await withKeywords(s, id, ['kind:racing', 'about:sea'])).status).toBe(200);
     expect((await withKeywords(s, id, ['sex'])).status).toBe(400);
     expect((await withKeywords(s, id, ['kind:shooter'])).status).toBe(400);
     const four = await withKeywords(s, id, ['kind:racing', 'kind:puzzle', 'about:sea', 'about:sky']);
     expect(four.status).toBe(400);
-    expect(await four.text()).toContain('You can pick 3 keywords');
+    expect((await four.json()).error).toContain('You can pick 3 keywords');
   });
 
   test('a topic for a place that does not take the category is refused', async () => {
     const s = site();
     const id = await s.addSite(2, 'https://news.example.com/', 'books-and-news');
     expect((await withKeywords(s, id, ['kind:racing'], { link: 'https://news.example.com/x' })).status).toBe(400);
-    expect((await withKeywords(s, id, ['watch:art-animation'], { link: 'https://news.example.com/x' })).status).toBe(303);
+    expect((await withKeywords(s, id, ['watch:art-animation'], { link: 'https://news.example.com/x' })).status).toBe(200);
   });
 
   test('a change to the keywords waits for a person, and the reviewer sees them', async () => {
     const s = site();
     const id = await s.live(2);
     await withKeywords(s, id, ['kind:racing']);
-    const review = await (await s.send('/review', { as: 1 })).text();
-    expect(review).toContain('Keywords: Racing');
+    expect((await s.get('/api/review', 1)).waiting[0].keywords).toEqual(['Racing']);
     expect(s.object.store.live(id).topics).toBe('[]');
     await s.yes();
     expect(s.object.store.live(id).topics).toBe('["kind:racing"]');
@@ -81,40 +80,36 @@ describe('what a site gets', () => {
 });
 
 describe('what we tell partners', () => {
-  const told = async (category) => { const s = site(); const id = await s.addSite(2, undefined, category); return (await s.send(`/sites/${id}`, { as: 2 })).text(); };
+  const told = async (category) => { const s = site(); const id = await s.addSite(2, undefined, category); return (await s.page(id)).picker; };
+  const words = (p) => p.intro.map(([stands, rest]) => `${stands} ${rest}`).join(' ');
+  const stands = (p) => p.intro.map(([b]) => b).filter(Boolean);
   const use = (games, videos) => { PLACES['games-list'].keywords = games; PLACES['videos-home'].keywords = videos; };
   const before = [PLACES['games-list'].keywords, PLACES['videos-home'].keywords];
   afterEach(() => use(...before));
   test('while no site uses keywords, it says so', async () => {
     use(false, false);
-    const html = await told('games');
-    expect(html).toContain('No site uses keywords yet.');
-    expect(html).not.toMatch(/On Flisk (Games|Videos)<\/b>/);
+    const p = await told('games');
+    expect(stands(p)).toEqual(['No site uses keywords yet.']);
   });
   test('with both sites, it explains each one that takes the category, and marks what neither uses', async () => {
     use(true, true);
-    const html = await told('games');
-    expect(html).toContain('<b>On Flisk Games</b>');
-    expect(html).toContain('<b>On Flisk Videos</b>');
-    expect(html).toContain('Voto and Flisk Ranker do not use keywords yet.');
-    const row = (id) => html.slice(html.indexOf(`value="${id}"`)).split('</label>')[0];
-    for (const id of ['play:daily', 'about:cars']) expect(row(id), id).toContain('Not used yet');
-    for (const id of ['kind:racing', 'watch:space-moon', 'about:sea']) expect(row(id), id).not.toContain('Not used yet');
-    const tools = await told('developer-tools'); // Videos does not take it
-    expect(tools).toContain('<b>On Flisk Games</b>');
-    expect(tools).not.toContain('<b>On Flisk Videos</b>');
+    const p = await told('games');
+    expect(stands(p)).toEqual(['On Flisk Games', 'On Flisk Videos']);
+    expect(words(p)).toContain('Voto and Flisk Ranker do not use keywords yet.');
+    for (const id of ['play:daily', 'about:cars']) expect(topic(p, id).note, id).toBe('unused');
+    for (const id of ['kind:racing', 'watch:space-moon', 'about:sea']) expect(topic(p, id).note, id).not.toBe('unused');
+    expect(stands(await told('developer-tools'))).toEqual(['On Flisk Games']); // Videos does not take it
   });
   test('when Videos does, it says where, and marks what no site uses', async () => {
     use(false, true);
-    const html = await told('games');
-    expect(html).toContain('<b>On Flisk Videos</b>');
-    expect(html).toContain('Flisk Games, Voto and Flisk Ranker do not use keywords yet.');
-    const row = (id) => html.slice(html.indexOf(`value="${id}"`)).split('</label>')[0];
-    for (const id of ['kind:racing', 'play:daily', 'about:cars']) expect(row(id), id).toContain('Not used yet');
-    for (const id of ['watch:space-moon', 'about:sea']) expect(row(id), id).not.toContain('Not used yet');
+    const p = await told('games');
+    expect(stands(p)).toEqual(['On Flisk Videos']);
+    expect(words(p)).toContain('Flisk Games, Voto and Flisk Ranker do not use keywords yet.');
+    for (const id of ['kind:racing', 'play:daily', 'about:cars']) expect(topic(p, id).note, id).toBe('unused');
+    for (const id of ['watch:space-moon', 'about:sea']) expect(topic(p, id).note, id).not.toBe('unused');
     const numbers = { state: 'ok', updated: '2026-12-26', numbers: { 'kind:racing': { people: 12, before: 9 }, 'about:sea': { people: 6, before: null } } };
-    expect([...picker({ category: 'games' }, [], numbers).matchAll(/data-pick="([^"]+)"/g)].map((m) => m[1])).toEqual(['about:sea']);
-    expect(await told('developer-tools')).toContain('Keywords do nothing for your card today.');
+    expect(picker({ category: 'games' }, [], numbers).rising.map((r) => r.id)).toEqual(['about:sea']);
+    expect(stands(await told('developer-tools'))).toEqual(['Keywords do nothing for your card today.']);
   });
 });
 
@@ -146,18 +141,18 @@ describe('the Trends file', () => {
     const id = await s.addSite(2);
     const today = new Date().toISOString().slice(0, 10);
     const body = JSON.stringify([{ day: today, people: { 'play-driving-racing': 12 } }]);
-    const html = await (await s.send(`/sites/${id}`, { as: 2, env: { TRENDS_FETCH: async () => new Response(body) } })).text();
-    expect(html).toContain('12 people <b class="new">New</b>');
-    expect(html).toContain('not a promise of views');
-    expect(html).toContain('Not enough people yet');
+    const { picker: p } = await s.page(id, 2, { TRENDS_FETCH: async () => new Response(body) });
+    expect(topic(p, 'kind:racing').note).toEqual({ people: 12, move: 'New' });
+    expect(p.status).toContain('Numbers from Flisk Trends');
+    expect(topic(p, 'kind:drifting').note).toBeNull();
   });
   test('a live file with no topic yet says so, and the fetch says who asks', async () => {
     const s = site();
     const id = await s.addSite(2);
     const asked = [];
     const get = async (url, init) => { asked.push(init.headers['user-agent']); return Response.json([{ day: new Date().toISOString().slice(0, 10), people: {} }]); };
-    const html = await (await s.send(`/sites/${id}`, { as: 2, env: { TRENDS_FETCH: get } })).text();
-    expect(html).toContain('no topic has reached 5 people yet');
+    const { picker: p } = await s.page(id, 2, { TRENDS_FETCH: get });
+    expect(p.status).toContain('no topic has reached 5 people yet');
     expect(asked).toEqual(['flisk-ads/1.0']);
   });
 });

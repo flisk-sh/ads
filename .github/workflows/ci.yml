@@ -25,23 +25,10 @@ jobs:
         with:
           bun-version: latest
 
-      - name: Install dependencies
-        run: |
-          if [ -f package.json ]; then
-            bun install --ignore-scripts --frozen-lockfile || bun install --ignore-scripts
-          fi
+      - run: bun install --frozen-lockfile --ignore-scripts
 
-      - name: Lint
-        run: |
-          if [ -f package.json ]; then
-            bun run lint || true
-          fi
-
-      - name: Test
-        run: |
-          if [ -f package.json ]; then
-            bun test
-          fi
+      # lint (no HTML in a page), types, unit tests and the build
+      - run: bun run check
 
   # The partner's whole path in Cloudflare's own runtime and the Chrome that GitHub's machine has. It opens nothing on the internet.
   partner-path:
@@ -57,7 +44,9 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-      - run: bun build src/index.js --outfile=e2e/out/index.js
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - run: bun run build
+      - run: bun build worker/index.js --outfile=e2e/out/index.js
       - run: npm ci --ignore-scripts
         working-directory: e2e
       - run: npm test

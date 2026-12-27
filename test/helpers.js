@@ -43,5 +43,5 @@ export function site() {
     await yes();
     return id;
   };
-  return { send, get, page, to, addSite, card, row, place, snippet, yes, live, pages, opened, clock, object, storage };
+  return { send, get, page, to, addSite, card, row, place, snippet, yes, live, pages, opened, clock, object, storage, binding };
 }

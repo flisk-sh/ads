@@ -25,3 +25,12 @@ test('a sign-in goes on at the new address, and nothing is changed at the old on
   expect((await change.json()).error).toContain('partners.flisk.si');
   expect(s.object.store.one('SELECT COUNT(*) AS n FROM site').n).toBe(0);
 });
+
+test('the server sends a page on, with what was asked, so it also works with an ad blocker', async () => {
+  const s = site();
+  for (const path of ['/', '/review', '/report?card=abc', '/sites/abcdefghij']) {
+    const res = await s.send(path, { at: OLD });
+    expect(res.status).toBe(302);
+    expect(res.headers.get('location')).toBe(ORIGIN + path);
+  }
+});

@@ -1,5 +1,4 @@
-# ads.flisk.si. The pages in dist/ are static files, which cost no Worker requests; the Worker runs for the paths in run_worker_first,
-# and for a robot that asks for a page without saying that it is a browser (docs/adr/0011).
+# ads.flisk.si. The pages in dist/ are static files, which cost no Worker requests; the Worker runs for the paths in run_worker_first (docs/adr/0011).
 name = "flisk-ads"
 main = "worker/index.js"
 compatibility_date = "2026-11-01"

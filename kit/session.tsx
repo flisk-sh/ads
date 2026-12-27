@@ -9,6 +9,7 @@ type Who = Person | null | undefined;
 
 const Session = createContext<{ who: Who; signOut: () => Promise<void>; switched: string; hasSignIn: boolean }>({ who: undefined, signOut: async () => {}, switched: '', hasSignIn: true });
 const SWITCHED = 'portal:switched';
+const SIGNED_OUT = 'portal:signed-out';
 
 export const signInUrl = (next = location.pathname + location.search) => `/auth/start?next=${encodeURIComponent(next)}`;
 export const switchUrl = '/auth/start?switch=1&next=%2F';
@@ -36,7 +37,10 @@ export async function call<T>(path: string, init: { method?: string; body?: unkn
     throw new CallError('No connection. Check your network and try again.');
   }
   const body = await res.json().catch(() => ({})) as T & { error?: string; needs?: string };
-  if (body.needs === 'reload') dispatchEvent(new CustomEvent(SWITCHED, { detail: body.error }));
+  // Only a read takes the screen away. A refused change says why where it was sent from, so nothing that was typed is lost.
+  const isRead = (init.method ?? 'GET') === 'GET';
+  if (body.needs === 'reload' && isRead) dispatchEvent(new CustomEvent(SWITCHED, { detail: body.error }));
+  if (res.status === 401 && isRead) dispatchEvent(new CustomEvent(SIGNED_OUT));
   if (!res.ok) throw new CallError(body.error || `The server answered ${res.status}.`, res.status, body.needs);
   return body;
 }
@@ -47,15 +51,17 @@ export function SessionProvider({ hasSignIn = true, whoCookieOf, children }: { h
   const [who, setWho] = useState<Who>(() => {
     if (!hasSignIn) return null;
     if (!whoCookieOf) return undefined;
-    const me = readWho(globalThis.document?.cookie ?? '', whoCookieOf);
+    const me = readWho(globalThis.document?.cookie ?? '', whoCookieOf, globalThis.location?.protocol !== 'http:');
     openedAs = me?.id ?? null;
     return me;
   });
   const [switched, setSwitched] = useState('');
   useEffect(() => {
     const told = (e: Event) => setSwitched((e as CustomEvent<string>).detail);
+    const out = () => setWho(null);
     addEventListener(SWITCHED, told);
-    return () => removeEventListener(SWITCHED, told);
+    addEventListener(SIGNED_OUT, out);
+    return () => { removeEventListener(SWITCHED, told); removeEventListener(SIGNED_OUT, out); };
   }, []);
   useEffect(() => {
     if (!hasSignIn || whoCookieOf) return;

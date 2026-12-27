@@ -10,20 +10,20 @@ import { TextInput } from '@astryxdesign/core/TextInput';
 import { go } from '../kit/router.ts';
 import { wordsOf } from '../kit/session.tsx';
 import { CATEGORIES } from '../worker/places.js';
-import { send } from './api.ts';
+import { send, useOnce } from './api.ts';
 
 export function AddSite() {
   const [url, setUrl] = useState('');
   const [category, setCategory] = useState('');
   const [error, setError] = useState('');
-  const add = async () => {
+  const add = useOnce(async () => {
     setError('');
     try {
       go((await send('/api/sites', { url, category })).to);
     } catch (e) {
       setError(wordsOf(e));
     }
-  };
+  });
   return (
     <VStack gap={4}>
       <TextInput label="The page that will show our card" htmlName="url" inputMode="url" autoCapitalize="none" autoComplete="url" hasSpellCheck={false}

@@ -208,7 +208,7 @@ test('a page is a file, and the Worker gives it to a robot without asking the ex
     expect(r.status, path).toBe(200);
     expect(r.headers.get('x-content-type-options')).toBe('nosniff');
   }
-  expect(asked).toHaveLength(6);
+  expect(asked).toEqual(Array(6).fill('/'));
   expect((await s.send('/nothing', { env })).status).toBe(404);
   expect((await s.send('/', { method: 'DELETE' })).status).toBe(405);
 });
@@ -245,7 +245,7 @@ describe('who is signed in', () => {
     const who = res.headers.getSetCookie().find((c) => c.startsWith('__Host-flisk_ads_who='));
     expect(who).toStartWith('__Host-flisk_ads_who=1.user1.reviewer;');
     expect(who).not.toContain('HttpOnly');
-    expect(who).toContain('Max-Age=604800');
+    expect(Number(/Max-Age=(\d+)/.exec(who)[1])).toBeWithin(604_790, 604_801);
     expect(new URL((await s.send('/auth/start?switch=1', { as: 1 })).headers.get('location')).origin).toBe('https://login.flisk.si');
   });
   test('signing out, or a session that is over, clears it', async () => {

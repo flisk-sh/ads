@@ -110,9 +110,9 @@ async function look(path, user, reviewer, env, call) {
 
 /** A page that asks for itself past the static files: a robot, a check, or an address that is no page. */
 async function pageFile(request, env, url) {
-  if (PAGES.test(url.pathname)) return env.ASSETS.fetch(request);
+  // Every page is the one file, asked for by its own address so that nothing depends on a fallback.
   const res = await env.ASSETS.fetch(new Request(url.origin + '/', request));
-  return new Response(res.body, { status: 404, headers: res.headers });
+  return PAGES.test(url.pathname) ? res : new Response(res.body, { status: 404, headers: res.headers });
 }
 
 export async function handle(request, env, ctx) {
@@ -141,15 +141,16 @@ export async function handle(request, env, ctx) {
     return json({ error: CLOSED }, 503);
   }
   const site = { ...env, SESSION_SECRET: secret };
-  const who = (user) => whoCookie(site, 'ads', user, { days: DAYS, marks: isReviewer(env, user) ? ['reviewer'] : [] });
+  const who = (user, days = DAYS) => whoCookie(site, 'ads', user, { days, marks: isReviewer(env, user) ? ['reviewer'] : [] });
 
   if (path === '/auth/start' && get) {
     // A session from before the page could read who is signed in (docs/adr/0011) goes on without a trip to GitHub.
     const now = url.searchParams.has('switch') || url.searchParams.has('as') ? null : await auth.read(request, site);
     if (!now) return auth.start(request, site);
     const next = url.searchParams.get('next') || '/';
+    // Both cookies end when this sign-in ends, not seven days from now.
     const res = await auth.finish(site, now, next, now.since);
-    res.headers.append('set-cookie', who(now));
+    res.headers.append('set-cookie', who(now, (now.since - Date.now()) / 86_400_000 + DAYS));
     return res;
   }
   if (path === '/auth/done' && get) {

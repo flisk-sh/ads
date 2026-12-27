@@ -23,7 +23,7 @@ Status: Accepted. The owner asked for it on 2026-12-27: why does Flisk Ads not u
    | A visitor's page | 1 | 0 |
    | A signed-in person's page | 1 | 1 |
 
-   For that, who is signed in is also in a second cookie that the page can read. It gives no right: every answer needs the session cookie, which no page can read. A robot that asks for a page without saying it is a browser still runs the Worker, which gives it the file.
+   For that, who is signed in is also in a second cookie that the page can read. It gives no right: every answer needs the session cookie, which no page can read. If Cloudflare sends a robot that does not say it is a browser to the Worker, the Worker gives it the same file.
 4. **The card previews are a static page of their own** (`public/preview.html` and `preview.js`), shown in a frame. They copy the look of four other sites, which Astryx cannot draw. It takes the card in a message and puts every word in as text.
 5. `/api/place/<place>`, `/api/todo`, `/i/<id>`, the Durable Object and its data are unchanged.
 

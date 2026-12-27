@@ -25,14 +25,17 @@ function Ask({ item, categories, onDone }: { item: Waiting; categories: Reviews[
   const [category, setCategory] = useState(item.category);
   const [reason, setReason] = useState('');
   const [error, setError] = useState('');
+  const [isBusy, setBusy] = useState(false);
   const decide = async (answer: 'yes' | 'no') => {
     setError('');
+    setBusy(true);
     try {
       await send('/api/review', { card: String(item.id), answer, category, reason });
       await onDone();
     } catch (e) {
       setError(wordsOf(e));
     }
+    setBusy(false);
   };
   const { card } = item;
   return (
@@ -52,8 +55,8 @@ function Ask({ item, categories, onDone }: { item: Waiting; categories: Reviews[
           <TextInput label="Reason, for a no" htmlName="reason" placeholder="What the partner should change" value={reason} onChange={(v) => setReason([...v].slice(0, LIMITS.reason).join(''))} />
           {error && <Banner status="error" title={error} />}
           <HStack gap={2} wrap="wrap">
-            <Button variant="primary" label="Yes, show it" clickAction={() => decide('yes')} />
-            <Button variant="destructive" label="No" clickAction={() => decide('no')} />
+            <Button variant="primary" label="Yes, show it" isDisabled={isBusy} clickAction={() => decide('yes')} />
+            <Button variant="destructive" label="No" isDisabled={isBusy} clickAction={() => decide('no')} />
           </HStack>
         </VStack>
       </Grid>
@@ -108,6 +111,7 @@ export default function Review() {
     <Page title="Review" width="mixed" about="Would you be happy for a child to see this card, and the site behind it?" actions={<Button label="The rules" href="/rules" />}>
       {!data ? (error ? <Failed message={error} onRetry={() => void load()} /> : <LoadingRows />) : (
         <VStack gap={8}>
+          {error && <Banner status="error" title={error} />}
           <VStack gap={4}>
             <Heading level={2}>{`Waiting for you (${data.waiting.length})`}</Heading>
             {data.waiting.map((w) => <Ask key={w.id} item={w} categories={data.categories} onDone={load} />)}

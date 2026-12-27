@@ -9,15 +9,14 @@ import { Missing } from '../../kit/states.tsx';
 import { go, useLeaveGuard, leaveNow, useRoute } from '../../kit/router.ts';
 import { wordsOf } from '../../kit/session.tsx';
 import { LIMITS } from '../../worker/rules.js';
-import { send } from '../api.ts';
+import { send, useOnce } from '../api.ts';
 
 export default function Report() {
   const site = useRoute().query.get('card') ?? '';
   const [reason, setReason] = useState('');
   const [error, setError] = useState('');
   useLeaveGuard(Boolean(reason));
-  if (!/^[a-z0-9]{10}$/.test(site)) return <Missing />;
-  const report = async () => {
+  const report = useOnce(async () => {
     setError('');
     try {
       const { to } = await send('/api/report', { site, reason });
@@ -26,7 +25,8 @@ export default function Report() {
     } catch (e) {
       setError(wordsOf(e));
     }
-  };
+  });
+  if (!/^[a-z0-9]{10}$/.test(site)) return <Missing />;
   return (
     <Page title="Report a card" width="text">
       <VStack gap={4}>

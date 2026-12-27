@@ -13,7 +13,7 @@ const cookie = (env, slug, value, age) => {
  * @param {{ days?: number, marks?: string[] }} [options] marks: short words for what the menu shows, such as "reviewer".
  * @returns {string}
  */
-export const whoCookie = (env, slug, { login, id }, { days = 30, marks = [] } = {}) => cookie(env, slug, [id, login, ...marks].join('.'), days * 24 * 3600);
+export const whoCookie = (env, slug, { login, id }, { days = 30, marks = [] } = {}) => cookie(env, slug, [id, login, ...marks].join('.'), Math.round(days * 24 * 3600));
 
 /** @param {{ PUBLIC_ORIGIN: string }} env @param {string} slug @returns {string} */
 export const forgetWho = (env, slug) => cookie(env, slug, '', 0);

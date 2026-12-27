@@ -49,7 +49,7 @@ function Look({ site, shown }: { site: Detail; shown: Shown }) {
   );
 }
 
-function CardScreen({ site, reload }: { site: Detail; reload: () => Promise<Detail | undefined> }) {
+function CardScreen({ site, reload, stale }: { site: Detail; reload: () => Promise<Detail | undefined>; stale: string }) {
   const [saved, setSaved] = useState(() => valuesOf(site));
   const [values, setValues] = useState(saved);
   const [file, setFile] = useState<File | null>(null);
@@ -85,6 +85,8 @@ function CardScreen({ site, reload }: { site: Detail; reload: () => Promise<Deta
   const press = async () => {
     setFormSaid(null);
     setChecked(null);
+    // What is typed while the answer is on its way stays.
+    const sent = values, sentFile = file;
     try {
       await send(`/api/sites/${site.id}/card`, { title: values.title, text: values.text, link: values.link, image: file, topic: values.topics });
     } catch (e) {
@@ -92,8 +94,10 @@ function CardScreen({ site, reload }: { site: Detail; reload: () => Promise<Deta
       return;
     }
     const fresh = await reload();
-    if (fresh) { const now = valuesOf(fresh); setSaved(now); setValues(now); setFile(null); setPicture(''); }
-    else setSaved(values);
+    const now = fresh ? valuesOf(fresh) : sent;
+    setSaved(now);
+    setValues((typed) => (typed === sent ? now : typed));
+    setFile((chosen) => (chosen === sentFile ? null : chosen));
     setFormSaid({ status: 'success', title: DONE.saved });
     go(`/sites/${site.id}?done=saved`, { replace: true });
   };
@@ -102,7 +106,7 @@ function CardScreen({ site, reload }: { site: Detail; reload: () => Promise<Deta
     setChecked(null);
     try {
       const { to } = await send(`/api/sites/${site.id}/check`, {});
-      await reload();
+      if (!(await reload())) { setChecked({ status: 'error', title: 'We looked at your page, but the answer did not load. Reload this page.' }); return; }
       go(to, { replace: true });
       const found = to.endsWith('found') ? DONE.found : DONE.missing;
       setChecked({ status: to.endsWith('found') ? 'success' : 'error', title: dirty ? `${found} Your card in step 1 is not saved yet: press ${save}.` : found });
@@ -128,6 +132,7 @@ function CardScreen({ site, reload }: { site: Detail; reload: () => Promise<Deta
       actions={!isNarrow && !isPanelOpen ? <Button label="Show preview" onClick={() => setPanelOpen(true)} /> : undefined}
       panel={isNarrow ? undefined : { title: 'Preview', isOpen: isPanelOpen, onClose: () => setPanelOpen(false), children: look }}>
       <VStack gap={8}>
+        {stale && <Banner status="error" title={stale} />}
         {done === 'saved' && !formSaid && <Banner status="success" title={DONE.saved} />}
         <VStack gap={4}>
           <Stepper activeStep={Math.min(site.step - 1, 3)} label="From a card to live">
@@ -193,6 +198,6 @@ function CardScreen({ site, reload }: { site: Detail; reload: () => Promise<Deta
 
 export default function Card({ params }: { params: Record<string, string> }) {
   const { data, error, load } = useLoad<Detail>(`/api/sites/${params.id}`);
-  if (data && data.id === params.id) return <CardScreen key={data.id} site={data} reload={load} />;
+  if (data && data.id === params.id) return <CardScreen key={data.id} site={data} reload={load} stale={error} />;
   return <Page title="Card" trail={[{ label: 'Cards', to: '/' }]}>{error ? <Failed message={error} onRetry={() => void load()} /> : <LoadingRows />}</Page>;
 }

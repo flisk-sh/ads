@@ -4,7 +4,8 @@ import { portalVite } from './kit/vite.ts';
 import worker from './worker/index.js';
 
 const memory = async () => {
-  const { memoryExchange } = await import('./scripts/memory.mjs');
+  // By its address, so that a build, which Node runs, does not read bun:sqlite in it.
+  const { memoryExchange } = await import(/* @vite-ignore */ new URL('./scripts/memory.mjs', import.meta.url).href) as typeof import('./scripts/memory.mjs');
   let newest = '';
   const pretend = async () => new Response(`<a href="https://learn.flisk.si/courses/node-react?utm_campaign=${newest}">x</a>`, { headers: { 'content-type': 'text/html' } });
   const made = (memoryExchange as (options: object) => ReturnType<typeof memoryExchange>)({ fetch: process.env.LIVE ? undefined : pretend });

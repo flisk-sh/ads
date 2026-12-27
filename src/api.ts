@@ -1,5 +1,5 @@
 // What the pages ask the Worker (worker/index.js), and what they get.
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { call, wordsOf } from '../kit/session.tsx';
 
 export interface Card { title: string; text: string; link: string; image: string; by: string; state: string; reason: string | null }
@@ -43,6 +43,16 @@ export function send(path: string, fields: Record<string, string | Blob | string
   const form = new FormData();
   for (const [name, value] of Object.entries(fields)) for (const v of Array.isArray(value) ? value : [value]) if (v !== null) form.append(name, v);
   return call<{ to: string }>(path, { method: 'POST', body: form });
+}
+
+/** For what Enter can send twice: while it is on its way, a second press does nothing. */
+export function useOnce(work: () => Promise<void>) {
+  const busy = useRef(false);
+  return async () => {
+    if (busy.current) return;
+    busy.current = true;
+    try { await work(); } finally { busy.current = false; }
+  };
 }
 
 export const day = (t: number) => `${new Date(t).toISOString().slice(0, 16).replace('T', ' ')} UTC`;

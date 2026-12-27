@@ -189,6 +189,17 @@ try {
   assert.equal(card.topics.length, 3);
   step('the card comes with the keywords the partner picked');
 
+  // Switched to another account in another tab: the change is refused, and what is typed stays.
+  await partner.context().addCookies(await signIn('other', 3));
+  await partner.fill('[name=title]', 'Typed before the switch');
+  await button(partner, 'Save changes').click();
+  await see(partner, 'You switched to another account');
+  assert.equal(await partner.inputValue('[name=title]'), 'Typed before the switch');
+  assert.equal((await games())[0].title, 'The Koi Pond');
+  await partner.context().addCookies(await signIn('partner', 2));
+  await partner.fill('[name=title]', 'The Koi Pond');
+  step('another account in another tab changes nothing and loses nothing');
+
   page = before;
   await button(partner, 'Check my page').click();
   await partner.waitForURL(/done=missing/);

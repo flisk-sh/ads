@@ -6,10 +6,10 @@ const many = (n, one, more) => `${n} ${n === 1 ? one : more}`;
 
 /** What to do, from the numbers and the open issues. Only our own issue counts: anybody can open one with the same title. */
 export function plan({ cards, reported }, issues) {
-  if (![cards, reported].every((n) => Number.isInteger(n) && n >= 0)) throw new Error('ads.flisk.si did not answer with two numbers.');
+  if (![cards, reported].every((n) => Number.isInteger(n) && n >= 0)) throw new Error('partners.flisk.si did not answer with two numbers.');
   const open = issues.find((i) => i.title === TITLE && i.user?.login === BOT);
   if (!cards && !reported) return open ? { close: open.number } : null;
-  const body = `${many(cards, 'card waits', 'cards wait')} for a yes or no, and ${many(reported, 'card is', 'cards are')} reported.\n\n[Open the review page](https://ads.flisk.si/review)\n\nThis issue closes by itself when nothing waits.`;
+  const body = `${many(cards, 'card waits', 'cards wait')} for a yes or no, and ${many(reported, 'card is', 'cards are')} reported.\n\n[Open the review page](https://partners.flisk.si/review)\n\nThis issue closes by itself when nothing waits.`;
   if (!open) return { create: { title: TITLE, body } };
   return open.body === body ? null : { update: open.number, body };
 }
@@ -23,7 +23,7 @@ export async function run({ repo, token, owner, fetch_ = fetch }) {
   const github = (path, method = 'GET', body) => ask(`https://api.github.com/repos/${repo}/issues${path}`, {
     method, body: body && JSON.stringify(body), headers: { authorization: `Bearer ${token}`, accept: 'application/vnd.github+json', 'user-agent': 'flisk-ads' },
   });
-  const todo = await ask('https://ads.flisk.si/api/todo');
+  const todo = await ask('https://partners.flisk.si/api/todo');
   const next = plan(todo, await github(`?state=open&creator=${encodeURIComponent(BOT)}&per_page=100`));
   if (next?.create) await github('', 'POST', { ...next.create, assignees: [owner] });
   if (next?.update) await github(`/${next.update}`, 'PATCH', { body: next.body });

@@ -7,11 +7,11 @@ const read = (file) => readFileSync(join(import.meta.dirname, file), "utf8");
 const pages = Array.from(read("../public/sitemap.xml").matchAll(/<loc>([^<]+)<\/loc>/g), (m) => m[1]);
 
 test("the sitemap lists the front page and only pages of this site, each once", () => {
-  expect(pages.slice(0, 1)).toEqual(["https://ads.flisk.si/"]);
-  expect(pages.filter((p) => !p.startsWith("https://ads.flisk.si/"))).toEqual([]);
+  expect(pages.slice(0, 1)).toEqual(["https://partners.flisk.si/"]);
+  expect(pages.filter((p) => !p.startsWith("https://partners.flisk.si/"))).toEqual([]);
   expect(pages.length).toEqual(new Set(pages).size);
 });
 
 test("robots.txt names the sitemap", () => {
-  expect(read("../public/robots.txt").includes("Sitemap: https://ads.flisk.si/sitemap.xml")).toEqual(true);
+  expect(read("../public/robots.txt").includes("Sitemap: https://partners.flisk.si/sitemap.xml")).toEqual(true);
 });

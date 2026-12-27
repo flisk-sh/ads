@@ -1,4 +1,4 @@
-// What the pages of ads.flisk.si say about a site and a card. No HTML but the snippet that a partner pastes. The Worker answers with
+// What the pages of partners.flisk.si say about a site and a card. No HTML but the snippet that a partner pastes. The Worker answers with
 // these, and the pages that need no answer (the rules) import them.
 import { CATEGORIES, COURSE, courseLink, PLACES, placesFor } from './places.js';
 import { fitsPlace, groupsFor, MOST, TOPICS } from './topics.js';
@@ -32,7 +32,7 @@ export function stateOf(s) {
 export const snippet = (site) => {
   const link = esc(courseLink(host(site.url), site.code));
   return `<a href="${link}" target="_blank" rel="sponsored noopener" style="display:block;max-width:320px;font:15px/1.4 system-ui,sans-serif;color:#1f2328;background:#fff;border:1px solid #d5d9de;border-radius:12px;overflow:hidden;text-decoration:none">
-  <img src="https://ads.flisk.si${COURSE.image}" alt="" width="320" height="180" loading="lazy" referrerpolicy="no-referrer" style="display:block;width:100%;height:auto">
+  <img src="https://partners.flisk.si${COURSE.image}" alt="" width="320" height="180" loading="lazy" referrerpolicy="no-referrer" style="display:block;width:100%;height:auto">
   <span style="display:block;padding:10px 14px 12px"><b>${esc(COURSE.title)}</b><br>${esc(COURSE.text)}<br><small style="color:#5a5f64">Partner · learn.flisk.si</small></span>
 </a>`;
 };

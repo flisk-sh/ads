@@ -1,14 +1,15 @@
-# ads.flisk.si. The pages in dist/ are static files, which cost no Worker requests; the Worker runs for the paths in run_worker_first (docs/adr/0012).
+# partners.flisk.si. The pages in dist/ are static files, which cost no Worker requests; the Worker runs for the paths in run_worker_first (docs/adr/0012).
 name = "flisk-ads"
 main = "worker/index.js"
 compatibility_date = "2026-11-01"
 # Without this a request to our own zone goes past its Workers, so Check could never open an app on Ship (*.app.flisk.si).
 compatibility_flags = ["global_fetch_strictly_public"]
 
-# partners.flisk.si is made ready here; the pages move there in the next change, because ad blockers stop the scripts of "ads." addresses.
+# ads.flisk.si was the address until 2026-12-27 and stays for good: the cards on partners' pages take our picture from it, and our own sites
+# ask it for cards (docs/adr/0014).
 routes = [
-  { pattern = "ads.flisk.si", custom_domain = true },
   { pattern = "partners.flisk.si", custom_domain = true },
+  { pattern = "ads.flisk.si", custom_domain = true },
 ]
 
 [build]
@@ -32,7 +33,7 @@ new_sqlite_classes = ["Exchange"]
 
 # No secrets. The key that signs the session cookie is made by the object the first time it is needed and never leaves the Worker.
 [vars]
-PUBLIC_ORIGIN = "https://ads.flisk.si"
+PUBLIC_ORIGIN = "https://partners.flisk.si"
 # The public half of login.flisk.si's signing key (https://login.flisk.si/key). Not a secret.
 LOGIN_PUBLIC_KEY = "g_3cGlqaMDf4mM4Bgfv8EO6js7yW_bcSW7cOUpSwLc0"
 # GitHub numbers, comma separated, of the people who say yes or no to a new card.

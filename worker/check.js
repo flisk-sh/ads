@@ -2,7 +2,7 @@
 import { address, Problem } from './rules.js';
 import { COURSE } from './places.js';
 
-export const UA = 'flisk-ads/1.0 (+https://ads.flisk.si)';
+export const UA = 'flisk-ads/1.0 (+https://partners.flisk.si)';
 const MAX_BYTES = 1_000_000;
 const MAX_MS = 10_000;
 const REDIRECTS = 3;

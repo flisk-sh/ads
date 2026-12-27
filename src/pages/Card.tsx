@@ -165,7 +165,7 @@ function CardScreen({ site, reload, stale }: { site: Detail; reload: () => Promi
           <Text display="block">Paste this into the HTML of <Link href={site.url} isExternalLink>{site.url}</Link>, where people see it. It has no script and sets no cookie.</Text>
           <CodeBlock code={site.snippet} title="HTML to paste" isWrapped maxHeight={240} width="100%" />
           <Preview title="Our card" looks={['card']} card={{ ...OURS, label: 'Partner' }} />
-          <Text type="supporting">The picture comes from ads.flisk.si, so Cloudflare, which runs it, gets your visitor's IP address, as with any picture from another site.</Text>
+          <Text type="supporting">The picture comes from partners.flisk.si, so Cloudflare, which runs it, gets your visitor's IP address, as with any picture from another site.</Text>
           <HStack gap={3} wrap="wrap" vAlign="center">
             <Button label="Check my page" clickAction={check} />
             <Text type="supporting">We open your page now, and then once a day. Missing two days in a row stops your card until ours is back.</Text>

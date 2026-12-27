@@ -10,11 +10,14 @@
 <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="stylesheet" href="https://flisk.si/assets/fonts/flisk-sans.css?v=1">
-<script defer data-domain="ads.flisk.si" src="https://flisk.sh/a.js"></script>
-<script src="https://flisk.si/assets/bar.js" data-product="Ads" data-accent="#4f46e5" data-text="Show our card, and we show yours." defer></script></head>
+<!-- Nothing here may hold the page back: a file of another site that hangs left a blank page. public/font.js adds the font. -->
+<script async src="/font.js"></script>
+<noscript><link rel="stylesheet" href="https://flisk.si/assets/fonts/flisk-sans.css?v=1"></noscript>
+<script async data-domain="ads.flisk.si" src="https://flisk.sh/a.js"></script>
+<script src="https://flisk.si/assets/bar.js" data-product="Ads" data-accent="#4f46e5" data-text="Show our card, and we show yours." async></script></head>
 <body>
-<div id="root"></div>
+<!-- Shown only when the script below has not run after three seconds; the script takes it away. Ad blockers stop the scripts of any address that starts with "ads.". -->
+<div id="root"><style>@keyframes not-open { to { visibility: visible; } } .not-open { visibility: hidden; animation: not-open 0s 3s forwards; max-width: 34rem; margin: 15vh auto; padding: 0 20px; font: 400 16px/1.5 "Flisk Sans", system-ui, sans-serif; } @media (scripting: none) { .not-open { display: none; } }</style><div class="not-open"><h1>This page did not open</h1><p>An ad blocker is the likely reason: many of them stop every address that starts with "ads.". Allow ads.flisk.si in it, or open this page in another browser, and load it again.</p></div></div>
 <noscript><style>body { font: 400 16px/1.5 "Flisk Sans", system-ui, sans-serif; } h1 { font-weight: 450; letter-spacing: -0.016em; } @property --next-cta-angle { syntax: "<angle>"; inherits: false; initial-value: 0deg; } .next-cta { --next-cta-1: var(--accent, currentColor); --next-cta-2: var(--accent-2, var(--next-cta-1)); --next-cta-3: var(--accent-3, var(--next-cta-2)); --next-cta-fill: var(--surface, Canvas); border: 2px solid transparent; border-radius: var(--radius, 8px); background: linear-gradient(var(--next-cta-fill), var(--next-cta-fill)) padding-box, conic-gradient(from var(--next-cta-angle), var(--next-cta-1), var(--next-cta-2), var(--next-cta-3), var(--next-cta-1)) border-box; animation: next-cta-spin 3s linear infinite; } @keyframes next-cta-spin { to { --next-cta-angle: 360deg; } } @media (prefers-reduced-motion: reduce) { .next-cta { animation: none; } }</style><main>
 <h1>Show our card. We show yours.</h1>
 <p>Flisk Ads is a free ad exchange. Put one small card on your site, and yours shows on Flisk Games, Flisk Videos, Voto and Flisk Ranker for as long as ours is there. No money and no tracking. This page needs JavaScript.</p>

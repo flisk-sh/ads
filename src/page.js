@@ -194,7 +194,7 @@ ${picker(s, JSON.parse(c?.topics || '[]'), trends)}
 <button class="btn">${c ? 'Save changes' : 'Save card'}</button></form></section>
 <aside class="box pv" data-preview>${preview(s.category, shown)}</aside>
 <section class="box"><h2><span class="num1">2</span>Our card on your page</h2><p>Paste this into the HTML of <a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.url)}</a>, where people see it. It has no script and sets no cookie.</p>
-<div class="embed"><div><textarea readonly rows="9" aria-label="HTML to paste" data-copy>${esc(snippet(s))}</textarea><p><button type="button" class="btn plain" data-copy-button hidden>Copy</button></p></div><div>${ours()}</div></div>
+<div class="embed"><div><textarea readonly rows="9" aria-label="HTML to paste" data-copy>${esc(snippet(s))}</textarea><p><button type="button" class="btn plain" data-copy-button hidden>Copy</button></p></div><div>${cardView({ ...COURSE, by: 'learn.flisk.si' })}</div></div>
 <p><small>The picture comes from ads.flisk.si, so Cloudflare, which runs it, gets your visitor's IP address, as with any picture from another site.</small></p>
 <form method="post" action="/sites/${s.id}/check" class="run" data-stay="here"><button class="btn">Check my page</button> <small>We open your page now, and then once a day. Missing two days in a row stops your card until ours is back.</small></form>
 <div data-part="looks">${s.looks.length ? `<ul class="looks">${s.looks.map((l) => `<li><b class="${l.ok ? 'good' : 'bad'}">${l.ok ? 'Found' : 'Not found'}</b> <small>${day(l.at)}</small><br>${esc(l.note)}</li>`).join('')}</ul>` : ''}</div></section>

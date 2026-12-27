@@ -13,4 +13,4 @@ These hold for every Flisk repository. This repository's own documents win where
 GEL writes this block. Change it [in flisk-sh/gel](https://github.com/flisk-sh/gel/blob/main/lib/batch/principles.mjs).
 <!-- gel:principles:end -->
 
-The pages come from flisk-sh/portal-template: Astryx only, and the lint refuses HTML. Do not edit `kit/` here; change it in the template and run `bun run kit update`. A card as the other sites show it is drawn by `public/preview.html` and `public/preview.js` (docs/adr/0011).
+The pages come from flisk-sh/portal-template: Astryx only, and the lint refuses HTML. Do not edit `kit/` here; change it in the template and run `bun run kit update`. A card as the other sites show it is drawn by `public/preview.html` and `public/preview.js` (docs/adr/0012).

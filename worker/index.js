@@ -1,4 +1,4 @@
-// ads.flisk.si: an ad exchange. Partners show our card, we show theirs (docs/adr/0004). The pages are static files (docs/adr/0011);
+// ads.flisk.si: an ad exchange. Partners show our card, we show theirs (docs/adr/0004). The pages are static files (docs/adr/0012);
 // the Worker runs for these only:
 //   GET  /api/place/<place>   the cards for a place on a Flisk site; the same answer for everybody
 //   GET  /api/todo             how many cards and reports wait for the owner, as two numbers
@@ -144,7 +144,7 @@ export async function handle(request, env, ctx) {
   const who = (user, days = DAYS) => whoCookie(site, 'ads', user, { days, marks: isReviewer(env, user) ? ['reviewer'] : [] });
 
   if (path === '/auth/start' && get) {
-    // A session from before the page could read who is signed in (docs/adr/0011) goes on without a trip to GitHub.
+    // A session from before the page could read who is signed in (docs/adr/0012) goes on without a trip to GitHub.
     const now = url.searchParams.has('switch') || url.searchParams.has('as') ? null : await auth.read(request, site);
     if (!now) return auth.start(request, site);
     const next = url.searchParams.get('next') || '/';

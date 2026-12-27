@@ -1,4 +1,4 @@
-# 0011. The pages are made from the portal template
+# 0012. The pages are made from the portal template
 
 Status: Accepted. The owner asked for it on 2026-12-27: why does Flisk Ads not use Astryx under the hood, like Ship and Platform? It replaces part 4 of [0010](0010-the-site-looks-and-works-like-an-ads-manager.md), which an earlier session chose and not the owner.
 

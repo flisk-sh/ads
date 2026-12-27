@@ -1,4 +1,4 @@
-// A card as our sites show it, drawn by public/preview.html in a frame (docs/adr/0011).
+// A card as our sites show it, drawn by public/preview.html in a frame (docs/adr/0012).
 import { OwnPage } from '../kit/Window.tsx';
 import { useLook } from '../kit/look.tsx';
 

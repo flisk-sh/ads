@@ -32,7 +32,12 @@ const valuesOf = (s: Detail): Values => ({ title: s.card?.title ?? '', text: s.c
 const STEPS = [['Your card', 'Make it'], ['Our card', 'Paste it'], ['A yes', 'From us'], ['Live', 'While ours is there']] as const;
 const cut = (text: string, max: number) => [...text].slice(0, max).join('');
 // A name that is too long ends at a word.
-const short = (text: string, max: number) => ([...text].length > max ? cut(cut(text, max + 1).replace(/\s+\S*$/, ''), max) : text);
+const short = (text: string, max: number) => {
+  if ([...text].length <= max) return text;
+  const head = cut(text, max + 1);
+  const space = head.lastIndexOf(' ');
+  return space > 0 ? head.slice(0, space) : cut(text, max);
+};
 type Said = { status: 'success' | 'error'; title: string } | null;
 
 function Look({ site, shown }: { site: Detail; shown: Shown }) {

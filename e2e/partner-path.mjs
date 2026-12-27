@@ -173,6 +173,8 @@ try {
   assert.deepEqual(await games(), []);
   const owner = await person('owner', 1);
   await owner.goto(`${SITE}/review`);
+  // The card's picture comes in a frame of its own, sometimes after the page is ready. It is waited for, so it is not counted below.
+  await owner.frameLocator('iframe[title="The card of koi.example.org"]').locator('.card img').evaluate((img) => img.decode());
   await owner.fill('[name=reason]', 'Not sure yet');
   ran.length = 0;
   await owner.press('[name=reason]', 'Enter');

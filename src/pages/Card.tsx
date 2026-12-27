@@ -31,6 +31,8 @@ const valuesOf = (s: Detail): Values => ({ title: s.card?.title ?? '', text: s.c
 // Short names: beside the preview there is room for about twelve characters.
 const STEPS = [['Your card', 'Make it'], ['Our card', 'Paste it'], ['A yes', 'From us'], ['Live', 'While ours is there']] as const;
 const cut = (text: string, max: number) => [...text].slice(0, max).join('');
+// A name that is too long ends at a word.
+const short = (text: string, max: number) => ([...text].length > max ? cut(cut(text, max + 1).replace(/\s+\S*$/, ''), max) : text);
 type Said = { status: 'success' | 'error'; title: string } | null;
 
 function Look({ site, shown }: { site: Detail; shown: Shown }) {
@@ -53,7 +55,7 @@ function CardScreen({ site, reload, stale }: { site: Detail; reload: () => Promi
   const [saved, setSaved] = useState(() => valuesOf(site));
   const { query } = useRoute();
   // A first card can come with a name from an invitation. It is typed for the person, not saved.
-  const [values, setValues] = useState(() => (site.card ? saved : { ...saved, title: cut(query.get('name') ?? '', LIMITS.title) }));
+  const [values, setValues] = useState(() => (site.card ? saved : { ...saved, title: short(query.get('name') ?? '', LIMITS.title) }));
   const [file, setFile] = useState<File | null>(null);
   const [picture, setPicture] = useState('');
   const [isBadPicture, setBadPicture] = useState(false);

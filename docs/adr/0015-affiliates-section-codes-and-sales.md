@@ -1,6 +1,6 @@
 # 0015. The Affiliates section starts with codes and sales
 
-Status: Proposed (2026-12-27). Nothing is built until the owner reviews the scores.
+Status: Accepted by the owner (2026-12-27). Step 1 is built.
 
 ## In short
 
@@ -17,7 +17,7 @@ Status: Proposed (2026-12-27). Nothing is built until the owner reviews the scor
 
 ## Decision
 
-1. **One new part of the menu, Affiliates**, on ads.flisk.si (the address is moving to partners.flisk.si), with the same sign-in ([0001](0001-one-home-for-ads-media-buying-and-affiliates.md)).
+1. **One new part of the menu, Affiliates**, on partners.flisk.si ([0014](0014-flisk-ads-is-at-partners-flisk-si.md)), with the same sign-in ([0001](0001-one-home-for-ads-media-buying-and-affiliates.md)).
 2. **A maker sees their products.** A product has a name, a public https address and the reward in words. A person can have 3.
 3. **A product has codes**, at most 10. A code is the text the maker made in their checkout, a short label, and a number of sales that the maker writes.
 4. **No buyer and no affiliate account.** The label is not a person's name, and we say so beside the field. We keep no email, click or visit ([0003](0003-measure-a-campaign-not-a-person.md)).
@@ -31,7 +31,7 @@ ICE = Impact x Confidence x Ease, each from 1 to 10. The scores are estimates.
 
 | Step | What | I | C | E | ICE | When |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Products, codes and sales, for the maker only | 7 | 5 | 8 | 280 | Now, after the owner's yes |
+| 1 | Products, codes and sales, for the maker only | 7 | 5 | 8 | 280 | Built 2026-12-27 |
 | 2 | A private page for each code, so the person who shares it sees the number | 5 | 5 | 7 | 175 | When a maker has a sale |
 | 3 | A public page where people ask to share a product | 5 | 4 | 5 | 100 | When two makers use step 1 |
 | 4 | Import sales from a checkout's file | 5 | 3 | 4 | 60 | When a maker says typing is too much |
@@ -47,5 +47,5 @@ ICE = Impact x Confidence x Ease, each from 1 to 10. The scores are estimates.
 
 ## Consequences
 
-- The section can stay empty. If no maker adds a product in 30 days after it is live, we take it off the menu.
+- The section can stay empty. If no maker adds a product in 30 days after it is live, we take it off the menu. The Review page shows how many people have a product.
 - A maker who sells through Lemon Squeezy, Creem or Gumroad has affiliates there already, and does not need this.

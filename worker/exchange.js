@@ -6,7 +6,8 @@ import { checkPage } from './check.js';
 const DAY = 24 * 3600_000;
 // The free plan allows 50 outgoing requests in one run, and one look can need 4 of them (three redirects).
 const IN_ONE_RUN = 12;
-const METHODS = new Set(['secret', 'addSite', 'mine', 'sitesOf', 'saveCard', 'waiting', 'todo', 'running', 'decide', 'hold', 'report', 'cards', 'picture', 'remove', 'forget']);
+const METHODS = new Set(['secret', 'addSite', 'mine', 'sitesOf', 'saveCard', 'waiting', 'todo', 'running', 'decide', 'hold', 'report', 'cards', 'picture', 'remove', 'forget',
+  'addProduct', 'productsOf', 'editProduct', 'removeProduct', 'addCode', 'setSales', 'removeCode', 'makers']);
 
 export class Exchange {
   constructor(state, env, deps = {}) {
@@ -50,7 +51,7 @@ export class Exchange {
 }
 
 // What only reads, or gives the same when asked twice. A change is never sent again: it may have arrived the first time.
-const AGAIN = new Set(['secret', 'mine', 'sitesOf', 'waiting', 'todo', 'running', 'cards', 'picture']);
+const AGAIN = new Set(['secret', 'mine', 'sitesOf', 'waiting', 'todo', 'running', 'cards', 'picture', 'productsOf', 'makers']);
 const WAITS = [100, 400]; // ms before the second and the third try
 
 /** The Worker's side of the door. */

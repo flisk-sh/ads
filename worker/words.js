@@ -11,7 +11,7 @@ const host = (url) => new URL(url).hostname;
 /** What the partner calls a site: with its path, because one domain can hold several of them. */
 export const siteName = (url) => { const u = new URL(url); return u.hostname + u.pathname.replace(/\/$/, '') + u.search; };
 
-export const DONE = { saved: 'Saved.', found: 'We found our card on your page.', missing: 'We did not find our card on your page. The reason is below.', deleted: 'The site is deleted.', forgotten: 'Everything about you here is deleted.', reported: 'Thank you. A person will look at it.' };
+export const DONE = { added: 'The product is added.', code: 'The code is added.', removed: 'The product and its codes are deleted.', uncoded: 'The code is deleted.', saved: 'Saved.', found: 'We found our card on your page.', missing: 'We did not find our card on your page. The reason is below.', deleted: 'The site is deleted.', forgotten: 'Everything about you here is deleted.', reported: 'Thank you. A person will look at it.' };
 
 /** tone: what the label says with its colour, next to its words. */
 const STATES = {
@@ -110,7 +110,10 @@ export function detailView(s, trends) {
   };
 }
 
-export const reviewView = (waiting, running) => ({
+export const productsView = (products) => ({ products, most: { products: LIMITS.products, codes: LIMITS.productCodes } });
+
+export const reviewView = (waiting, running, makers) => ({
+  makers,
   categories: CATEGORIES,
   waiting: waiting.map((c) => ({ id: c.id, card: cardOf(c, c.url), login: c.login, created: c.created, proved: Boolean(c.proved), look: lookTwice(c.title, c.text, c.link), held: c.held, keywords: keywordNames(c), category: c.category })),
   running: running.map((s) => ({ id: s.id, card: cardOf(s.card, s.url), login: s.login, category: CATEGORIES[s.category], keywords: keywordNames(s.card), misses: s.misses, held: s.held, reports: s.reports.map((r) => r.reason) })),

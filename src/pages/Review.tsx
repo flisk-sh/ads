@@ -112,6 +112,7 @@ export default function Review() {
       {!data ? (error ? <Failed message={error} onRetry={() => void load()} /> : <LoadingRows />) : (
         <VStack gap={8}>
           {error && <Banner status="error" title={error} />}
+          <Text type="supporting">{`People with a product in Affiliates: ${data.makers}`}</Text>
           <VStack gap={4}>
             <Heading level={2}>{`Waiting for you (${data.waiting.length})`}</Heading>
             {data.waiting.map((w) => <Ask key={w.id} item={w} categories={data.categories} onDone={load} />)}

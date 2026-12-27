@@ -22,6 +22,11 @@ const SCHEMA = [
   'CREATE TABLE IF NOT EXISTS look (id INTEGER PRIMARY KEY AUTOINCREMENT, site TEXT NOT NULL, at INTEGER NOT NULL, ok INTEGER NOT NULL, note TEXT NOT NULL, asked INTEGER NOT NULL)',
   'CREATE INDEX IF NOT EXISTS look_site ON look (site, id)',
   'CREATE TABLE IF NOT EXISTS report (site TEXT NOT NULL, by INTEGER NOT NULL, reason TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (site, by))',
+  // Affiliates (docs/adr/0015): a maker's products, and the codes they made in their own checkout. Nothing about a buyer.
+  'CREATE TABLE IF NOT EXISTS product (id TEXT PRIMARY KEY, owner INTEGER NOT NULL, name TEXT NOT NULL, url TEXT NOT NULL, reward TEXT NOT NULL, created INTEGER NOT NULL)',
+  'CREATE INDEX IF NOT EXISTS product_owner ON product (owner)',
+  'CREATE TABLE IF NOT EXISTS code (id TEXT PRIMARY KEY, product TEXT NOT NULL, code TEXT NOT NULL, label TEXT NOT NULL, sales INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL)',
+  'CREATE INDEX IF NOT EXISTS code_product ON code (product)',
 ];
 
 const random = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join('');
@@ -180,9 +185,56 @@ export class Store {
     this.dropImages();
     return { ok: true };
   }
-  /** Everything about a person: their sites, and the reports they sent. */
+  addProduct({ owner, name, url, reward }) {
+    if (this.one('SELECT count(*) n FROM product WHERE owner = ?', owner).n >= LIMITS.products) throw new Problem(`You can have ${LIMITS.products} products. Delete one first.`);
+    if (this.one('SELECT count(*) n FROM product').n >= LIMITS.allProducts) throw new Problem('Affiliates is full for now. Please come back later.');
+    const id = random(10);
+    this.sql('INSERT INTO product (id, owner, name, url, reward, created) VALUES (?, ?, ?, ?, ?, ?)', id, owner, name, url, reward, this.now());
+    return { id };
+  }
+  /** Is this product this person's? */
+  owns(id, owner) { return Boolean(this.one('SELECT 1 x FROM product WHERE id = ? AND owner = ?', id, owner)); }
+  productsOf({ owner }) {
+    return this.sql('SELECT id, name, url, reward FROM product WHERE owner = ? ORDER BY created, rowid', owner)
+      .map((p) => ({ ...p, codes: this.sql('SELECT id, code, label, sales FROM code WHERE product = ? ORDER BY created, rowid', p.id) }));
+  }
+  editProduct({ id, owner, name, url, reward }) {
+    if (!this.owns(id, owner)) return null;
+    this.sql('UPDATE product SET name = ?, url = ?, reward = ? WHERE id = ?', name, url, reward, id);
+    return { ok: true };
+  }
+  removeProduct({ id, owner }) {
+    if (!this.owns(id, owner)) return null;
+    this.sql('DELETE FROM code WHERE product = ?', id);
+    this.sql('DELETE FROM product WHERE id = ?', id);
+    return { ok: true };
+  }
+  addCode({ id, owner, code, label }) {
+    if (!this.owns(id, owner)) return null;
+    const codes = this.sql('SELECT code FROM code WHERE product = ?', id);
+    if (codes.length >= LIMITS.productCodes) throw new Problem(`A product can have ${LIMITS.productCodes} codes. Delete one first.`);
+    // Checkouts read a code the same in small and capital letters.
+    if (codes.some((c) => c.code.toLowerCase() === code.toLowerCase())) throw new Problem('This product has that code already.');
+    this.sql('INSERT INTO code (id, product, code, label, created) VALUES (?, ?, ?, ?, ?)', random(10), id, code, label, this.now());
+    return { ok: true };
+  }
+  setSales({ id, owner, code, sales }) {
+    if (!this.owns(id, owner) || !this.one('SELECT 1 x FROM code WHERE id = ? AND product = ?', code, id)) return null;
+    this.sql('UPDATE code SET sales = ? WHERE id = ?', sales, code);
+    return { ok: true };
+  }
+  removeCode({ id, owner, code }) {
+    if (!this.owns(id, owner) || !this.one('SELECT 1 x FROM code WHERE id = ? AND product = ?', code, id)) return null;
+    this.sql('DELETE FROM code WHERE id = ?', code);
+    return { ok: true };
+  }
+  /** How many people have a product, for the 30 days in docs/adr/0015. */
+  makers() { return this.one('SELECT count(DISTINCT owner) n FROM product').n; }
+
+  /** Everything about a person: their sites, their products, and the reports they sent. */
   forget({ owner }) {
     for (const s of this.sql('SELECT id FROM site WHERE owner = ?', owner)) this.remove({ id: s.id, owner });
+    for (const p of this.sql('SELECT id FROM product WHERE owner = ?', owner)) this.removeProduct({ id: p.id, owner });
     this.sql('DELETE FROM report WHERE by = ?', owner);
     return { ok: true };
   }

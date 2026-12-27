@@ -56,7 +56,7 @@ function Leave() {
   return (
     <Collapsible trigger="Leave Flisk Ads" defaultIsOpen={false}>
       <VStack gap={3} hAlign="start">
-        <Text>Deletes your sites, your cards and the reports you sent.</Text>
+        <Text>Deletes your sites, your cards, your products and codes in Affiliates, and the reports you sent.</Text>
         <CheckboxInput label="Yes, delete everything about me here" value={sure} onChange={setSure} />
         {error && <Banner status="error" title={error} />}
         <Button variant="destructive" label="Delete everything" clickAction={forget} />

@@ -5,7 +5,8 @@ import { groupsFor, isTopic, MOST, TOPICS } from './topics.js';
 export class Problem extends Error {}
 const no = (text) => { throw new Problem(text); };
 
-export const LIMITS = { sites: 3, allSites: 500, title: 40, text: 90, reason: 300, imageBytes: 100_000, checksAnHour: 10 };
+export const LIMITS = { sites: 3, allSites: 500, title: 40, text: 90, reason: 300, imageBytes: 100_000, checksAnHour: 10,
+  products: 3, allProducts: 500, productCodes: 10, product: 40, reward: 200, code: 30, label: 40 };
 
 const LABEL = /^(?!-)[a-z0-9-]{1,63}(?<!-)$/;
 const INTERNAL = new Set(['local', 'localhost', 'internal', 'lan', 'home', 'corp', 'test', 'example', 'invalid', 'onion', 'arpa']);
@@ -40,6 +41,12 @@ export function siteAddress(value) {
 }
 
 export const category = (value) => (Object.hasOwn(CATEGORIES, String(value)) ? String(value) : no('Choose a category.'));
+
+/** The number of sales of a code, as the maker counted them. */
+export function sales(value) {
+  const s = String(value ?? '').trim();
+  return /^[0-9]{1,7}$/.test(s) ? Number(s) : no('Write the sales as a whole number, from 0 to 9999999.');
+}
 
 // Control characters, and characters that turn the direction of a text or cannot be seen.
 const HIDDEN = /[\u0000-\u001f\u007f-\u009f\u00ad\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g;

@@ -1,6 +1,6 @@
 # 0010. The site looks and works like an ads manager
 
-Status: Accepted. The owner asked for it on 2026-12-26: "it doesn't look like professional ads", "see how Facebook or TikTok looks", and "I like the Voto design that we've made".
+Status: Accepted. The start page and the colours are replaced by [0011](0011-the-start-page-shows-the-routing.md). The owner asked for it on 2026-12-26: "it doesn't look like professional ads", "see how Facebook or TikTok looks", and "I like the Voto design that we've made".
 
 ## In short
 

@@ -15,7 +15,7 @@ EasyList, which many ad blockers use, has the rule `://ads.$~image,~xmlhttpreque
 
 1. **Pages and sign-in are at partners.flisk.si.** No rule of EasyList or EasyPrivacy matched that name on 2026-12-27. People sign in once more, because a session belongs to one address.
 2. **ads.flisk.si keeps answering** `/api/place/<place>`, `/api/todo`, `/i/<id>` and `/course.png`. Partners pasted a card that takes its picture from there. Our sites ask there for cards, and Voto and Ranker refuse a card whose picture has another address than the one they asked. So an answer uses the address that was asked.
-3. **The server sends a page at the old address to the new one** (302, with path and query). The owner asked for this on 2026-12-27. A script cannot do it for everyone, because ad blockers stop scripts at the old address. `public/moved.js` and the text with a link in `index.html` stay for addresses the Worker does not catch.
+3. **The server sends a page at the old address to the new one** (301, with path and query, because the move is for good and a search engine takes a 302 as "away for now"). The owner asked for this on 2026-12-27. A script cannot do it for everyone, because ad blockers stop scripts at the old address. `public/moved.js` and the text with a link in `index.html` stay for addresses the Worker does not catch.
 
 ## What it costs
 

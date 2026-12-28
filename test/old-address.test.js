@@ -30,7 +30,7 @@ test('the server sends a page on, with what was asked, so it also works with an 
   const s = site();
   for (const path of ['/', '/review', '/affiliates', '/report?card=abc', '/sites/abcdefghij']) {
     const res = await s.send(path, { at: OLD });
-    expect(res.status).toBe(302);
+    expect(res.status).toBe(301);
     expect(res.headers.get('location')).toBe(ORIGIN + path);
   }
 });

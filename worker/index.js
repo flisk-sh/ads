@@ -148,7 +148,7 @@ export async function handle(request, env, ctx) {
   if (get) {
     if (path === '/healthz') return new Response('ok');
     // The server sends a page on, because an ad blocker stops the scripts that could do it at the old address. The start is fixed.
-    if (url.hostname === OLD_HOST && PAGES.test(path)) return new Response(null, { status: 302, headers: { location: env.PUBLIC_ORIGIN + path + url.search, 'cache-control': 'no-store' } });
+    if (url.hostname === OLD_HOST && PAGES.test(path)) return new Response(null, { status: 301, headers: { location: env.PUBLIC_ORIGIN + path + url.search, 'cache-control': 'no-store' } });
     const place = path.startsWith('/api/place/') ? path.slice(11) : null;
     if (place !== null) return Object.hasOwn(PLACES, place) ? cached(request, ctx, () => placeAnswer(place, url.origin, call)) : Response.json({ error: 'No such place.' }, { status: 404 });
     if (path === '/api/todo') return cached(request, ctx, async () => Response.json(await call('todo'), { headers: { 'cache-control': 'public, max-age=300' } }));

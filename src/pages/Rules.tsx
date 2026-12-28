@@ -44,7 +44,7 @@ export default function Rules() {
             'Put it where people see it. Do not ask anybody to click it, and do not click it yourself to help us.',
           ]} />
         </VStack>
-        <Text display="block">We can stop a card that breaks a rule. We say why on your page here. <Link href="/data">What Ads keeps</Link> · <Link href="https://flisk.si/privacy/">Privacy</Link></Text>
+        <Text display="block">We can stop a card that breaks a rule. We say why on your page here. <Link href="/data">What Partners keeps</Link> · <Link href="https://flisk.si/privacy/">Privacy</Link></Text>
       </VStack>
     </Page>
   );

@@ -23,7 +23,7 @@ const COOKIES = [
 
 export default function Data() {
   return (
-    <Page title="What Ads keeps" width="mixed" about="What partners.flisk.si keeps, and who can see it.">
+    <Page title="What Partners keeps" width="mixed" about="What partners.flisk.si keeps, and who can see it.">
       <VStack gap={8}>
         <Part title="When you see a card"><Text display="block">Nothing about you is kept. Every visitor of a page gets the same list of cards. We do not count who saw one. Cloudflare, which runs this site, gets your IP address to send you the picture. Flisk Analytics counts clicks on Flisk sites, without cookies.</Text></Part>
         <Part title="When you are a partner">

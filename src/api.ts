@@ -42,11 +42,16 @@ export function useLoad<T>(path: string) {
   return { data, error, load };
 }
 
+/** Something the menu counts may be different now. */
+export const CHANGED = 'ads:changed';
+
 /** One form. A file goes with it as it is. The answer says where to go next, or it fails with words for the person. */
-export function send(path: string, fields: Record<string, string | Blob | string[] | null>) {
+export async function send(path: string, fields: Record<string, string | Blob | string[] | null>) {
   const form = new FormData();
   for (const [name, value] of Object.entries(fields)) for (const v of Array.isArray(value) ? value : [value]) if (v !== null) form.append(name, v);
-  return call<{ to: string }>(path, { method: 'POST', body: form });
+  const answer = await call<{ to: string }>(path, { method: 'POST', body: form });
+  dispatchEvent(new Event(CHANGED));
+  return answer;
 }
 
 /** For what Enter can send twice: while it is on its way, a second press does nothing. */

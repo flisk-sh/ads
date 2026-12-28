@@ -20,7 +20,8 @@ command = "bun run build"
 [assets]
 directory = "dist"
 binding = "ASSETS"
-not_found_handling = "single-page-application"
+# A wrong address answers 404 with public/404.html. Every real address is in run_worker_first, or a redirect in public/_redirects.
+not_found_handling = "404-page"
 run_worker_first = ["/api/*", "/auth/*", "/healthz", "/i/*", "/", "/new", "/rules", "/data", "/review", "/report", "/affiliates", "/sites/*"]
 
 # Everything the exchange keeps, in one object: all 10 D1 databases of the free plan are used (docs/adr/0001).

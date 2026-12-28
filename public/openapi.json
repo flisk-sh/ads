@@ -341,7 +341,7 @@
                   "link": {
                     "type": "string",
                     "format": "uri",
-                    "description": "A page on the host of the site. Without it, the site."
+                    "description": "A page on the host of the site. Without it, the link stays; a first card links to the site."
                   },
                   "image": {
                     "type": "string",

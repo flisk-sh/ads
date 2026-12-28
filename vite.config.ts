@@ -23,4 +23,4 @@ const handle = async (req: Request, env: never) => {
   return worker.fetch(req, { ...(env as object), EXCHANGE: binding, REVIEWERS: '1', TRENDS_FETCH: process.env.SAMPLE_TRENDS ? sample : async () => new Response('', { status: 404 }) }, {});
 };
 
-export default mergeConfig(portalVite({ handle, paths: /^\/i\// }), { plugins: [traceScript()] });
+export default mergeConfig(portalVite({ handle, paths: /^\/(i|v1)(\/|$)|^\/mcp$/ }), { plugins: [traceScript()] });

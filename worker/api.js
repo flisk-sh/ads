@@ -67,9 +67,11 @@ export function operations(call, who, origin) {
     },
     saveCard: async (id, body) => {
       const s = await site(id);
-      const topics = body?.keywords ?? (s.last ? JSON.parse(s.last.topics || '[]') : []);
+      // Kept keywords are those that the site's category, which a reviewer can change, still allows.
+      const allowed = new Set(siteOf(s, origin).keywordChoices.map((k) => k.id));
+      const topics = body?.keywords ?? (s.last ? JSON.parse(s.last.topics || '[]').filter((t) => allowed.has(t)) : []);
       if (!Array.isArray(topics) || topics.some((t) => typeof t !== 'string')) throw new Problem('`keywords` must be a list of ids.');
-      await saveCard(call, s, owner, { title: string(body, 'title'), text: string(body, 'text'), link: string(body, 'link') || s.url, bytes: bytesOf(body?.image), topics });
+      await saveCard(call, s, owner, { title: string(body, 'title'), text: string(body, 'text'), link: string(body, 'link') || s.last?.link || s.url, bytes: bytesOf(body?.image), topics });
       return get(s.id);
     },
     checkSite: async (id) => {

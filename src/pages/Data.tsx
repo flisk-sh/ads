@@ -9,7 +9,7 @@ import { Page } from '../../kit/Page.tsx';
 
 const Part = ({ title, children }: { title: string; children: ReactNode }) => <VStack gap={3}><Heading level={2}>{title}</Heading>{children}</VStack>;
 const KEPT = [
-  ['Your GitHub name and number', 'Until you delete your last site and product'], ['Your sites, their categories, your cards and pictures', 'Until you delete the site. Of older cards only the last accepted one is kept'],
+  ['Your GitHub name and number', 'Until you delete your last site, product and API key'], ['Your sites, their categories, your cards and pictures', 'Until you delete the site. Of older cards only the last accepted one is kept'],
   ['The keywords of your card (up to 3, from our list)', 'As long as the card'], ['The results of the last 30 looks at your page', 'Until you delete the site'], ['Who said yes or no to your card, when and why', 'Until you delete the site'],
   ['Your products in Affiliates: name, address and reward', 'Until you delete the product'], ['Their codes, the label of each code and the sales you wrote', 'Until you delete the code or the product'],
   ['An API key, only as a hash, and how many calls it made today', 'Until you delete the key'],

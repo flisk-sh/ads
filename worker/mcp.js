@@ -24,7 +24,7 @@ export const TOOLS = [
     inputSchema: object({ url: { type: 'string', description: 'The https address of the page that will show our card.' }, category: { type: 'string', description: 'A category id from list_categories.' } }, ['url', 'category']), annotations: writes },
   { name: 'save_card', title: 'Save the card of a site', description: 'Use to create or change the card that shows on Flisk sites. It waits for a yes from a person at Flisk; an accepted card keeps showing until then.',
     inputSchema: object({ id, title: { type: 'string', maxLength: LIMITS.title, description: 'What it is called.' }, text: { type: 'string', maxLength: LIMITS.text, description: 'One line that says why to open it.' },
-      link: { type: 'string', description: 'Where a click goes: a page on the same host as the site. Without it, the site itself.' }, image: { type: 'string', description: 'A PNG, JPEG or WebP picture as base64, at most 100 KB, best 16:9. Needed for the first card.' },
+      link: { type: 'string', description: 'Where a click goes: a page on the same host as the site. Without it, the link stays; a first card links to the site.' }, image: { type: 'string', description: 'A PNG, JPEG or WebP picture as base64, at most 100 KB, best 16:9. Needed for the first card.' },
       keywords: { type: 'array', items: { type: 'string' }, maxItems: 3, description: 'Up to 3 ids from keywordChoices of the site.' } }, ['id', 'title', 'text']), annotations: { ...writes, destructiveHint: true } },
   { name: 'check_site', title: 'Check our card is on the page', description: `Use after the snippet is pasted. Opens the page and looks for our card. At most ${LIMITS.checksAnHour} times an hour.`, inputSchema: object({ id }, ['id']), annotations: writes },
 ];

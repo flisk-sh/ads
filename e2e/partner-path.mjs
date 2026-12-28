@@ -138,6 +138,11 @@ try {
   await says(partner, 'Put our ad on your page');
   step('signed in and added a site');
 
+  // Their page is read, and its name is typed for them (docs/adr/0023).
+  await partner.waitForFunction(() => document.querySelector('[name=title]')?.value === 'Koi');
+  await see(partner, 'We filled this in from koi.example.org');
+  step('the ad is filled in from their page');
+
   // Pressing Check, or a no from us, must never empty the form (it did until 2026-12-26).
   const picture = async () => {
     await partner.locator('input[type=file]').setInputFiles(here('../public/course.png'));
@@ -188,7 +193,7 @@ try {
   await button(partner, 'Check my page').click();
   await partner.waitForURL(/done=found/);
   await says(partner, 'Waiting for a person to look at your ad');
-  assert.deepEqual(opened.filter((u) => u === PARTNER), [PARTNER, PARTNER, PARTNER]); // the other address is the public Trends file, read for the picker
+  assert.deepEqual(opened.filter((u) => u === PARTNER), [PARTNER, PARTNER, PARTNER, PARTNER]); // the first fills the form, three are checks; the other address is the public Trends file, read for the picker
   step('pasted our ad, and Check found it');
 
   const visitor = await (await browser.newContext()).newPage();

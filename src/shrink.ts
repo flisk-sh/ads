@@ -1,9 +1,9 @@
-// A picture cut to 16:9 and made small in the browser, so a partner does not have to.
-export async function shrink(file: File): Promise<File> {
+// A picture cut to 16:9 and made small in the browser, so a partner does not have to. A logo stays whole, on white.
+export async function shrink(file: File, isLogo = false): Promise<File> {
   const picture = await createImageBitmap(file);
   const canvas = new OffscreenCanvas(640, 360);
   const g = canvas.getContext('2d')!;
-  const scale = Math.max(640 / picture.width, 360 / picture.height);
+  const scale = isLogo ? Math.min(560 / picture.width, 280 / picture.height) : Math.max(640 / picture.width, 360 / picture.height);
   g.fillStyle = '#fff';
   g.fillRect(0, 0, 640, 360);
   g.drawImage(picture, (640 - picture.width * scale) / 2, (360 - picture.height * scale) / 2, picture.width * scale, picture.height * scale);

@@ -115,3 +115,18 @@ describe('a partner with its own ad manager (docs/adr/0022)', () => {
     expect((await s.send(`/api/sites/${s.id}/check`, { as: 2, form: { page: 'https://elsewhere.example.org/' } })).status).toBe(400);
   });
 });
+
+describe('the ad is filled in from their page (docs/adr/0023)', () => {
+  test('the words and the picture their page names, for them and for nobody else', async () => {
+    const s = await partner();
+    s.pages[URL_] = '<head><meta property="og:title" content="Striker"><meta property="og:description" content="A free game."><meta property="og:image" content="https://cdn.example.net/a.jpg"></head>';
+    const asked = [];
+    const env = { PICTURE_FETCH: async (url) => { asked.push(url); return new Response(new Uint8Array([0xff, 0xd8, 0xff]), { headers: { 'content-type': 'image/jpeg' } }); } };
+    const get = (path, as = 2) => s.send(`/api/sites/${s.id}/${path}`, { as, env });
+    expect(await (await get('about')).json()).toEqual({ name: 'Striker', text: 'A free game.', picture: 'https://cdn.example.net/a.jpg', isLogo: false });
+    expect((await get('picture')).status).toBe(200);
+    expect(asked).toEqual(['https://cdn.example.net/a.jpg']);
+    expect((await get('about', 3)).status).toBe(404);
+    expect((await get('picture', 3)).status).toBe(404);
+  });
+});

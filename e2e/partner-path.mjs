@@ -25,7 +25,7 @@ const worker = new Miniflare(convertV4MiniflareOptions({
   modules: true, scriptPath: here('out/index.js'), compatibilityDate, cacheAPI: false, // the answer for Games is kept for an hour, and the test looks more often
   bindings: { PUBLIC_ORIGIN: SITE, REVIEWERS: '1', LOGIN_PUBLIC_KEY: b64u(await crypto.subtle.exportKey('raw', keys.publicKey)) },
   durableObjects: { EXCHANGE: { className: 'Exchange', useSQLite: true } },
-  outboundService: (r) => { opened.push(r.url); return r.url === PARTNER ? new Response(page, { headers: { 'content-type': 'text/html' } }) : new Response('not in this test', { status: 502 }); },
+  outboundService: (r) => { opened.push(r.url); if (r.url === 'https://ads.example.org/share/striker.png') return new Response(readFileSync(here('../public/course.png')), { headers: { 'content-type': 'image/png' } }); return r.url === PARTNER ? new Response(page, { headers: { 'content-type': 'text/html' } }) : new Response('not in this test', { status: 502 }); },
 }));
 
 // What login.flisk.si sends back after GitHub (flisk-sh/login src/token.js).
@@ -298,12 +298,16 @@ try {
 
   // A partner with its own ad manager (docs/adr/0022): one link, then our materials, then a person looks.
   const swap = await open(await signIn('adman', 3));
-  await swap.goto(`${SITE}/new?${new URLSearchParams({ url: 'https://ads.example.org/', category: 'games', manager: '1', name: 'Striker', text: 'A free game.' })}`);
+  await swap.goto(`${SITE}/new?${new URLSearchParams({ url: 'https://ads.example.org/', category: 'games', manager: '1', name: 'Striker', text: 'A free game.', picture: 'https://ads.example.org/share/striker.png' })}`);
   await button(swap, 'Add site').click();
   await swap.waitForURL(/\/sites\//);
   await see(swap, 'Copy these into your tool for ads.');
   assert.equal(await swap.inputValue('[name=title]'), 'Striker');
   assert.equal(await swap.inputValue('[name=text]'), 'A free game.');
+  // Their picture came with the link too: one press saves the whole ad.
+  await see(swap, 'striker.png is ready');
+  await button(swap, 'Save your ad').click();
+  await see(swap, 'Saved.');
   const [download] = await Promise.all([swap.waitForEvent('download'), swap.getByRole('link', { name: 'Download picture 640 × 200' }).click()]);
   assert.equal(download.suggestedFilename(), 'flisk-640x200.png');
   assert.equal(await swap.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, 'nothing is wider than the phone');

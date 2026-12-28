@@ -115,6 +115,24 @@ function CardScreen({ site, reload, stale }: { site: Detail; reload: () => Promi
       setBadPicture(true);
     }
   };
+  // An invitation can name the picture too. It is fetched once and chosen, as if from this computer; nothing is saved.
+  const invited = site.card ? null : query.get('picture');
+  const [noPicture, setNoPicture] = useState(false);
+  useEffect(() => {
+    if (!invited) return;
+    let isOn = true;
+    void (async () => {
+      const res = await fetch(`/api/sites/${site.id}/picture?url=${encodeURIComponent(invited)}`).catch(() => null);
+      const blob = res?.ok ? await res.blob() : null;
+      const small = blob ? await shrink(new File([blob], 'picture', { type: blob.type })).catch(() => null) : null;
+      if (!isOn) return;
+      if (!small) { setNoPicture(true); return; }
+      // A picture the person chose while this one was on its way stays.
+      setFile((chosen) => chosen ?? small);
+      setPicture((name) => name || invited.split('/').pop() || 'Your picture');
+    })();
+    return () => { isOn = false; };
+  }, [invited, site.id]);
   const press = async () => {
     setFormSaid(null);
     setChecked(null);
@@ -208,7 +226,7 @@ function CardScreen({ site, reload, stale }: { site: Detail; reload: () => Promi
           <TextInput label="Text" htmlName="text" isRequired description={left('text')} value={values.text} onChange={(v) => set({ text: cut(v, LIMITS.text) })} placeholder="One line that says why to open it" />
           <FileInput label={site.card ? 'New picture' : 'Picture'} mode="dropzone" accept="image/png,image/jpeg,image/webp" isRequired={!site.card}
             value={file} onChange={(f) => void choose(f)} placeholder={site.card ? 'Drop a new picture here, or choose one' : 'Drop a picture here, or choose one'}
-            description={file ? `${picture} is ready. Drop another to change it.` : 'A wide picture works best (16:9). We crop it and make it smaller for you. No GIFs or video.'}
+            description={file ? `${picture} is ready. Drop another to change it.` : noPicture ? 'We could not get your picture from the link. Choose it from your computer.' : 'A wide picture works best (16:9). We crop it and make it smaller for you. No GIFs or video.'}
             status={isBadPicture ? { type: 'error', message: 'This file is not a picture that your browser can open.' } : undefined} />
           <TextInput label="Link" htmlName="link" isRequired inputMode="url" autoCapitalize="none" hasSpellCheck={false} description={`Where a click goes: a page on ${site.host}`} value={values.link} onChange={(v) => set({ link: cut(v, 500) })} />
           <KeywordPicker picker={site.picker} chosen={values.topics} onChange={(topics) => set({ topics })} />

@@ -118,21 +118,42 @@ function CardScreen({ site, reload, stale }: { site: Detail; reload: () => Promi
   // An invitation can name the picture too. It is fetched once and chosen, as if from this computer; nothing is saved.
   const invited = site.card ? null : query.get('picture');
   const [noPicture, setNoPicture] = useState(false);
+  const [isFilled, setFilled] = useState(false);
+  const first = !site.card;
   useEffect(() => {
-    if (!invited) return;
+    if (!first) return;
     let isOn = true;
-    void (async () => {
-      const res = await fetch(`/api/sites/${site.id}/picture?url=${encodeURIComponent(invited)}`).catch(() => null);
+    const fetched = async (path: string, isLogo: boolean) => {
+      const res = await fetch(path).catch(() => null);
       const blob = res?.ok ? await res.blob() : null;
-      const small = blob ? await shrink(new File([blob], 'picture', { type: blob.type })).catch(() => null) : null;
-      if (!isOn) return;
-      if (!small) { setNoPicture(true); return; }
+      return blob ? shrink(new File([blob], 'picture', { type: blob.type }), isLogo).catch(() => null) : null;
+    };
+    const take = (small: File, name: string) => {
       // A picture the person chose while this one was on its way stays.
       setFile((chosen) => chosen ?? small);
-      setPicture((name) => name || invited.split('/').pop() || 'Your picture');
+      setPicture((old) => old || name);
+    };
+    void (async () => {
+      if (invited) {
+        const small = await fetched(`/api/sites/${site.id}/picture?url=${encodeURIComponent(invited)}`, false);
+        if (!isOn) return;
+        if (small) take(small, invited.split('/').pop() || 'Your picture');
+        else setNoPicture(true);
+      }
+      // What their own page says fills what is still empty (docs/adr/0023). Nothing is saved until they press the button.
+      const res = await fetch(`/api/sites/${site.id}/about`).catch(() => null);
+      const found: { name: string; text: string; picture: string | null; isLogo: boolean } | null = res?.ok ? await res.json() : null;
+      if (!isOn || !found) return;
+      setValues((v) => ({ ...v, title: v.title || found.name, text: v.text || found.text }));
+      if (found.name || found.text) setFilled(true);
+      if (invited || !found.picture) return;
+      const small = await fetched(`/api/sites/${site.id}/picture`, found.isLogo);
+      if (!isOn || !small) return;
+      take(small, 'The picture from your page');
+      setFilled(true);
     })();
     return () => { isOn = false; };
-  }, [invited, site.id]);
+  }, [first, invited, site.id]);
   const press = async () => {
     setFormSaid(null);
     setChecked(null);
@@ -222,6 +243,7 @@ function CardScreen({ site, reload, stale }: { site: Detail; reload: () => Promi
         <VStack gap={4}>
           <Heading level={2}>2. Your ad: we show it on our sites</Heading>
           <Text display="block">{`Make the ad for ${site.host} here: a title, one line of text and a picture.`}</Text>
+          {isFilled && !site.card && <Banner status="success" title={`We filled this in from ${site.host}. Change what you like, then press ${save}.`} />}
           <TextInput label="Title" htmlName="title" isRequired description={left('title')} value={values.title} onChange={(v) => set({ title: cut(v, LIMITS.title) })} placeholder="What it is called" />
           <TextInput label="Text" htmlName="text" isRequired description={left('text')} value={values.text} onChange={(v) => set({ text: cut(v, LIMITS.text) })} placeholder="One line that says why to open it" />
           <FileInput label={site.card ? 'New picture' : 'Picture'} mode="dropzone" accept="image/png,image/jpeg,image/webp" isRequired={!site.card}

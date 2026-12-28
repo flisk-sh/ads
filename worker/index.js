@@ -4,6 +4,7 @@
 //   GET  /api/products, and forms under it: a maker's products, codes and sales (docs/adr/0015)
 //   GET  /api/todo             how many cards and reports wait for the owner, as two numbers
 //   GET  /i/<id>              a partner's picture
+//   GET  /api/sites/<id>/about  /picture   what their own page says, to fill in the ad (docs/adr/0023)
 //   GET  /api/sites  /api/sites/<id>  /api/review    what a signed-in person's pages show
 //   POST /api/sites  /api/sites/<id>/card|check|delete  /api/review  /api/review/hold  /api/report  /api/forget    only from our own pages
 //   /auth/start  /auth/done  /auth/logout
@@ -71,7 +72,10 @@ async function theirPicture(id, link, owner, env, call) {
   const site = await call('mine', { id, owner });
   if (!site) return no();
   try {
-    const url = cardLink(link, site.url);
+    // Without a link it is the one their own page names, which may be on another host of theirs, such as a CDN (docs/adr/0023).
+    const named = link ? null : (await call('about', { id, owner }))?.picture;
+    if (!link && !named) return no();
+    const url = link ? cardLink(link, site.url) : named;
     const res = await (env.PICTURE_FETCH ?? fetch)(url, { redirect: 'manual', signal: AbortSignal.timeout(10_000), headers: { 'user-agent': UA, accept: 'image/*' } });
     const type = (res.headers.get('content-type') || '').split(';')[0].trim();
     if (res.status !== 200 || !/^image\/(png|jpeg|webp)$/.test(type) || !res.body) { res.body?.cancel?.().catch(() => {}); return no(); }
@@ -276,6 +280,8 @@ export async function handle(request, env, ctx) {
     if (path === '/api/key' && !get) return json({ key: await newKey(call, user) });
     const picture = new RegExp(`^/api/sites/(${ID})/picture$`).exec(path);
     if (get && picture) return await theirPicture(picture[1], url.searchParams.get('url'), user.id, env, call);
+    const about = new RegExp(`^/api/sites/(${ID})/about$`).exec(path);
+    if (get && about) { const found = await call('about', { id: about[1], owner: user.id }); return found ? json(found) : json({ error: 'We could not read your page.' }, 404); }
     if (get) {
       const seen = await look(path, user, reviewer, env, call);
       return seen ? json(seen) : json({ error: 'This does not exist.' }, 404);

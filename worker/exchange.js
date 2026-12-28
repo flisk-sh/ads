@@ -2,6 +2,7 @@
 import { Store } from './store.js';
 import { Problem } from './rules.js';
 import { checkPage } from './check.js';
+import { readAbout } from './about.js';
 
 const DAY = 24 * 3600_000;
 // The free plan allows 50 outgoing requests in one run, and one look can need 4 of them (three redirects).
@@ -21,9 +22,10 @@ export class Exchange {
 
   async fetch(request) {
     const { method, args } = await request.json();
-    if (method !== 'check' && method !== 'seen' && !METHODS.has(method)) return Response.json({ problem: 'No such call.' }, { status: 400 });
+    const here = method === 'check' || method === 'seen' || method === 'about';
+    if (!here && !METHODS.has(method)) return Response.json({ problem: 'No such call.' }, { status: 400 });
     try {
-      return Response.json({ value: await (method === 'check' || method === 'seen' ? this[method](args) : this.store[method](args ?? {})) });
+      return Response.json({ value: await (here ? this[method](args) : this.store[method](args ?? {})) });
     } catch (e) {
       if (e instanceof Problem) return Response.json({ problem: e.message, status: e.status, retryAfter: e.retryAfter });
       throw e;
@@ -48,6 +50,12 @@ export class Exchange {
     return { ...counted, asked: asked && !counted.ok };
   }
 
+  /** What the partner's own page says, to fill in the ad. Read here for the same reason as check(). */
+  async about({ id, owner }) {
+    const site = this.store.mine({ id, owner });
+    return site ? readAbout(site.url, this.fetch_) : null;
+  }
+
   /** The owner's look at a page. An ad it proves is looked at daily from then on. */
   async seen(args) {
     this.store.seen(args);
@@ -68,7 +76,7 @@ export class Exchange {
 }
 
 // What only reads, or gives the same when asked twice. A change is never sent again: it may have arrived the first time.
-const AGAIN = new Set(['secret', 'mine', 'sitesOf', 'waiting', 'todo', 'running', 'cards', 'picture', 'productsOf', 'makers', 'keyOf', 'unseen']);
+const AGAIN = new Set(['secret', 'mine', 'sitesOf', 'waiting', 'todo', 'running', 'cards', 'picture', 'productsOf', 'makers', 'keyOf', 'unseen', 'about']);
 const WAITS = [100, 400]; // ms before the second and the third try
 
 /** The Worker's side of the door. */

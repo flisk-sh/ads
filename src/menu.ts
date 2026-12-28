@@ -9,7 +9,7 @@ import { CHANGED, readSites, type Site } from './api.ts';
 
 export interface Known { sites?: Site[]; products?: number; waiting?: number }
 const pathOf = (s: Site) => `/sites/${encodeURIComponent(s.id)}`;
-const titleOf = (s: Site) => s.card?.title ?? s.name;
+const titleOf = (s: Site) => s.card?.title ?? (s.host || s.name);
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 
 /** Next to "Your sites": first what needs the partner, then what runs. */

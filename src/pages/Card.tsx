@@ -178,7 +178,7 @@ function CardScreen({ site, reload, stale }: { site: Detail; reload: () => Promi
   const left = (name: 'title' | 'text') => `${[...values[name]].length}/${LIMITS[name]}`;
   const look = <Look site={site} shown={shown} />;
   return (
-    <Page title={site.name} isThing width="mixed" trail={[{ label: 'Your sites', to: '/' }]} mark={<Badge variant={site.tone} label={site.stateText} />}
+    <Page title={site.card?.title ?? 'Your site'} isThing width="mixed" trail={[{ label: 'Your sites', to: '/' }]} mark={<Badge variant={site.tone} label={site.stateText} />}
       actions={!isNarrow && !isPanelOpen ? <Button label="Show preview" onClick={() => setPanelOpen(true)} /> : undefined}
       panel={isNarrow ? undefined : { title: 'Your ad on our sites', isOpen: isPanelOpen, onClose: () => setPanelOpen(false), children: look }}>
       <VStack gap={8}>

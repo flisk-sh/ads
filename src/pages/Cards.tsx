@@ -30,10 +30,10 @@ const picture = (s: Site) => <Thumbnail src={s.card?.image ?? '/empty.svg'} alt=
 
 type Row = Site & Record<string, unknown>;
 const columns: TableColumn<Row>[] = [
-  { key: 'card', header: 'Card', renderCell: (s) => (
+  { key: 'card', header: 'Your card', renderCell: (s) => (
     <HStack gap={3} vAlign="center">
       {picture(s)}
-      <VStack gap={0}><Link href={`/sites/${s.id}`} weight="semibold">{s.card?.title ?? 'No card yet'}</Link><Text type="supporting">{s.name}</Text></VStack>
+      <VStack gap={0}><Link href={`/sites/${s.id}`} weight="semibold">{s.card?.title ?? 'No card of yours yet'}</Link><Text type="supporting">{s.name}</Text></VStack>
     </HStack>
   ) },
   { key: 'state', header: 'Status', renderCell: status },
@@ -73,15 +73,15 @@ export default function Cards() {
   const count = (...states: string[]) => sites.filter((s) => states.includes(s.state)).length;
   const full = data ? sites.length >= data.most : false;
   return (
-    <Page title="Cards" width="wide" about={data ? (sites.length ? `${sites.length} of ${data.most} sites` : 'You have no card yet.') : undefined}
+    <Page title="Your sites" width="wide" about={data ? (sites.length ? `${sites.length} of ${data.most} sites` : 'You have no site here yet.') : undefined}
       // Beside the menu there is the button already; on a phone the menu is closed.
-      actions={isPhone && sites.length && !full ? <Button variant="primary" label="New card" href="/new" /> : undefined}>
+      actions={isPhone && sites.length && !full ? <Button variant="primary" label="Add your site" href="/new" /> : undefined}>
       <VStack gap={6}>
         {done && done in DONE && <Banner status="success" title={DONE[done as keyof typeof DONE]} />}
         {!data && (error ? <Failed message={error} onRetry={() => void load()} /> : <LoadingRows />)}
         {data && !sites.length && (
           <Card maxWidth={640} padding={6}>
-            <VStack gap={4}><Heading level={2}>Make your first card</Heading><Text>It starts with the site that will show ours.</Text><AddSite /></VStack>
+            <VStack gap={4}><Heading level={2}>Add your first site</Heading><Text>Your site shows our card, and our sites show yours.</Text><AddSite /></VStack>
           </Card>
         )}
         {sites.length > 0 && (
@@ -95,7 +95,7 @@ export default function Cards() {
               ? (
                 <List hasDividers>
                   {sites.map((s) => (
-                    <ListItem key={s.id} href={`/sites/${s.id}`} align="start" startContent={picture(s)} label={s.card?.title ?? 'No card yet'}
+                    <ListItem key={s.id} href={`/sites/${s.id}`} align="start" startContent={picture(s)} label={s.card?.title ?? 'No card of yours yet'}
                       description={<VStack gap={1} hAlign="start"><Text type="supporting">{s.name}</Text>{status(s)}<Text type="supporting">{`Our card: ${onPage(s)}. Shows on: ${where(s)}.`}</Text></VStack>} />
                   ))}
                 </List>

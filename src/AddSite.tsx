@@ -46,7 +46,7 @@ export function AddSite() {
         <RadioListItem value="html" label="Paste our HTML" description="One block of HTML, no script." />
         <RadioListItem value="manager" label="With our own ad manager" description="You get our title, button text, link and pictures." />
       </RadioList>
-      {error && <Banner status="error" title={error} endContent={error === ADDED_BEFORE ? <Link href="/">Open your cards</Link> : undefined} />}
+      {error && <Banner status="error" title={error} endContent={error === ADDED_BEFORE ? <Link href="/">Open your sites</Link> : undefined} />}
       <Button variant="primary" label="Add site" clickAction={add} />
     </VStack>
   );

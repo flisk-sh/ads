@@ -15,12 +15,13 @@ export const DONE = { asked: 'A person at Flisk will look at your page.', unkeye
 
 /** tone: what the label says with its colour, next to its words. */
 const STATES = {
-  live: ['Live', 'success'], waiting: ['Waiting for a person to look at your card', 'warning'], no: ['Not accepted', 'error'], card: ['Make your card', 'warning'],
+  live: ['Live', 'success'], waiting: ['Waiting for a person to look at your card', 'warning'], no: ['Not accepted', 'error'], card: ['Make your own card', 'warning'],
   snippet: ['Put our card on your page', 'warning'], stopped: ['Stopped: our card is gone from your page', 'error'], held: ['On hold', 'error'], category: ['No place for this category yet', 'neutral'],
 };
 export function stateOf(s) {
   if (s.held) return 'held';
-  if (!s.last) return 'card';
+  // Ours goes up first (their step 1), then they make theirs (step 2).
+  if (!s.last) return !s.proved ? 'snippet' : s.misses >= MISSES ? 'stopped' : 'card';
   // A no comes first: with a card that is refused, nobody should have to put ours up to hear it.
   if (s.last.state === 'no' && !s.live) return 'no';
   if (!s.proved) return 'snippet';
@@ -106,12 +107,12 @@ export function detailView(s, trends) {
     live: `Your card shows on ${new Intl.ListFormat('en-GB').format(placesFor(s.category))} while our card is on your page.${c?.state === 'waiting' ? ' Your change is waiting for a person. The card that was accepted shows until then.' : ''}${c?.state === 'no' ? ` Your last change was not accepted: ${c.reason}` : ''}`,
     waiting: 'You are done. A person looks at every new card. You see the answer here.',
     no: `${c?.reason ?? ''} Change the card and save it, and we look again.`,
-    card: 'Start with step 1.', snippet: 'Your card is saved. Now step 2.', held: `We stopped your card: ${s.held} Put it right, then change your card and save it, and a person looks again.`,
-    stopped: s.manager ? 'Put our card back in your ad manager, then press "It is on this page".' : 'Put our card back and press Check. Yours starts again at once.', category: 'A person will move your site to a category that has a place, or tell you why not.',
+    card: 'Our card is on your site. Now step 2: make your own card.', snippet: s.last ? 'Your card is saved. Now step 1: show our card on your site.' : 'Start with step 1: show our card on your site.', held: `We stopped your card: ${s.held} Put it right, then change your card and save it, and a person looks again.`,
+    stopped: s.manager ? 'Put our card back in your ad manager, then press "It is on this page".' : s.last ? 'Put our card back and press Check. Yours starts again at once.' : 'Put our card back and press Check.', category: 'A person will move your site to a category that has a place, or tell you why not.',
   }[state];
   return {
     ...siteView(s), says: asked(s, state) ? 'You are done for now. A person at Flisk will look at your page. You see the answer here.' : says, asked: asked(s, state), materials: s.manager ? materials(s) : null,
-    step: { card: 1, snippet: 2, stopped: 2, waiting: 3, no: 3, category: 3, held: 3, live: 5 }[state],
+    step: { snippet: 1, stopped: 1, card: 2, no: 2, held: 2, waiting: 3, category: 3, live: 5 }[state],
     snippet: snippet(s), looks: s.looks.map((l) => ({ at: l.at, ok: Boolean(l.ok), note: l.note })),
     picker: picker(s, topicsOf(c), trends),
   };

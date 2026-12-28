@@ -127,7 +127,7 @@ try {
   const partner = await person('partner', 2);
   ran.length = 0;
   await partner.goto(SITE);
-  await see(partner, 'Make your first card');
+  await see(partner, 'Add your first site');
   assert.deepEqual(ran, ['GET /api/sites']);
   step('a signed-in page asks the Worker once');
   await partner.fill('[name=url]', PARTNER);
@@ -135,7 +135,7 @@ try {
   await partner.getByRole('option', { name: 'Games', exact: true }).click();
   await button(partner, 'Add site').click();
   await partner.waitForURL(/\/sites\//);
-  await says(partner, 'Make your card');
+  await says(partner, 'Put our card on your page');
   step('signed in and added a site');
 
   // Pressing Check, or a no from us, must never empty the form (it did until 2026-12-26).
@@ -149,11 +149,11 @@ try {
   await picture();
   await button(partner, 'Check my page').click();
   await partner.waitForURL(/done=missing/);
-  await see(partner, 'not saved yet: press Save card');
+  await see(partner, 'not saved yet: press Save your card');
   await see(partner, 'We opened your page and did not find our card');
   await partner.fill('[name=text]', 'A quiet village to walk in');
   await partner.fill('[name=link]', 'https://other.example.org/');
-  await button(partner, 'Save card').click();
+  await button(partner, 'Save your card').click();
   await see(partner, 'The link must go to koi.example.org');
   assert.equal(await partner.inputValue('[name=title]'), 'The Koi Pond');
   await see(partner, 'card.jpg');
@@ -161,7 +161,7 @@ try {
 
   // A link that leads away asks first.
   partner.once('dialog', (d) => d.dismiss());
-  await partner.getByRole('link', { name: 'Cards', exact: true }).first().click();
+  await partner.getByRole('link', { name: 'Your sites', exact: true }).first().click();
   assert.match(partner.url(), /\/sites\//);
   assert.equal(await partner.inputValue('[name=title]'), 'The Koi Pond');
   step('leaving with an unsaved card asks first');
@@ -173,7 +173,7 @@ try {
   await partner.getByRole('button', { name: /^Driving and flying/ }).click();
   for (const name of ['Racing', 'Drifting', 'Flying']) await partner.getByRole('checkbox', { name, exact: true }).check();
   assert.equal(await partner.getByRole('checkbox', { name: 'Docking', exact: true }).isDisabled(), true);
-  await button(partner, 'Save card').click();
+  await button(partner, 'Save your card').click();
   await partner.waitForURL(/done=saved/);
   await says(partner, 'Put our card on your page');
   step('made a card');
@@ -260,7 +260,7 @@ try {
   let asked = 0;
   partner.on('dialog', (d) => { asked++; void d.dismiss(); });
   await partner.setViewportSize({ width: 1280, height: 800 }); // the menu
-  await partner.getByRole('link', { name: /^Cards/ }).first().click();
+  await partner.getByRole('link', { name: /^Your sites/ }).first().click();
   await partner.setViewportSize({ width: 375, height: 760 });
   assert.equal(asked, 1, 'asked before leaving');
   assert.match(partner.url(), /\/affiliates/);
@@ -285,7 +285,7 @@ try {
   await partner.getByRole('option', { name: 'Games', exact: true }).click();
   await button(partner, 'Add site').click();
   await partner.waitForURL(/\/sites\//);
-  await says(partner, 'Make your card');
+  await says(partner, 'Put our card on your page');
   assert.equal(await partner.inputValue('[name=title]'), 'Pond Pro');
   // The same button a second time leads on to the cards, not into a dead end.
   await partner.goto(link);
@@ -293,7 +293,7 @@ try {
   await partner.getByRole('option', { name: 'Games', exact: true }).click();
   await button(partner, 'Add site').click();
   await see(partner, 'You have this site already.');
-  assert.equal(await partner.getByRole('link', { name: 'Open your cards' }).getAttribute('href'), '/');
+  assert.equal(await partner.getByRole('link', { name: 'Open your sites' }).getAttribute('href'), '/');
   step('an invitation link fills in the address and the name');
 
   // A partner with its own ad manager (docs/adr/0022): one link, then our materials, then a person looks.

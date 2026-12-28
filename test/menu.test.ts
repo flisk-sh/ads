@@ -22,6 +22,6 @@ test('the alert leads to the card, and is gone on its own page', () => {
 test('signed out there is only Start, and Review is for reviewers', () => {
   const rows = (o: Partial<Parameters<typeof liveOf>[0]>) => liveOf({ ...on, known: {}, ...o }).first?.[0]?.items.map((i) => i.label);
   expect(rows({ isSignedIn: false })).toEqual(['Start']);
-  expect(rows({})).toEqual(['Cards', 'Affiliates']);
-  expect(rows({ isReviewer: true })).toEqual(['Cards', 'Affiliates', 'Review']);
+  expect(rows({})).toEqual(['Your sites', 'Affiliates']);
+  expect(rows({ isReviewer: true })).toEqual(['Your sites', 'Affiliates', 'Review']);
 });

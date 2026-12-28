@@ -12,7 +12,7 @@ const pathOf = (s: Site) => `/sites/${encodeURIComponent(s.id)}`;
 const titleOf = (s: Site) => s.card?.title ?? s.name;
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 
-/** Next to "Cards": first what needs the partner, then what runs. */
+/** Next to "Your sites": first what needs the partner, then what runs. */
 export function cardsSignal(sites?: Site[]): Signal | undefined {
   if (!sites?.length) return undefined;
   const count = (tone: Site['tone']) => sites.filter((s) => s.tone === tone).length;
@@ -25,13 +25,13 @@ export function liveOf({ isSignedIn, isReviewer, known: { sites = [], products, 
   const now = sites.find((s) => pathOf(s) === path);
   const broken = sites.find((s) => s.tone === 'error');
   const items: MenuItem[] = isSignedIn ? [
-    { label: 'Cards', to: '/', icon: RectangleStackIcon, selectedIcon: RectangleStackSolid, picture: 'stack', signal: cardsSignal(sites) },
+    { label: 'Your sites', to: '/', icon: RectangleStackIcon, selectedIcon: RectangleStackSolid, picture: 'stack', signal: cardsSignal(sites) },
     { label: 'Affiliates', to: '/affiliates', icon: TicketIcon, selectedIcon: TicketSolid, picture: 'business', signal: products ? { text: plural(products, 'product'), tone: 'quiet' } : undefined },
     ...(isReviewer ? [{ label: 'Review', to: '/review', icon: CheckCircleIcon, selectedIcon: CheckCircleSolid, picture: 'checks', signal: waiting === undefined ? undefined : waiting ? { text: `${waiting} waiting`, tone: 'warn' as const } : { text: 'All done', tone: 'good' as const } }] : []),
   ] : [{ label: 'Start', to: '/', icon: HomeIcon, selectedIcon: HomeSolid, picture: 'websites' }];
   return {
     scope: sites.length ? {
-      label: 'Your cards', placeholder: 'Choose a card', now: now && pathOf(now), all: { label: 'All cards', to: '/' },
+      label: 'Your sites', placeholder: 'Choose a site', now: now && pathOf(now), all: { label: 'All your sites', to: '/' },
       options: sites.map((s) => ({ label: titleOf(s), to: pathOf(s), about: s.name, status: { variant: s.tone, label: s.stateText } })),
     } : undefined,
     first: [{ title: 'Flisk Ads', isTitleHidden: true, items }],

@@ -218,7 +218,7 @@ test('the headers of the files allow only our own frame, and the Worker is not r
   const csp = /Content-Security-Policy: (.*)/.exec(read('../public/_headers'))[1];
   for (const rule of ["default-src 'none'", "frame-src 'self'", "frame-ancestors 'self' https://analytics.flisk.si", "script-src 'self' "]) expect(csp).toContain(rule);
   expect(csp).not.toMatch(/script-src[^;]*unsafe/);
-  expect(/run_worker_first = (.*)/.exec(read('../wrangler.toml'))[1]).toBe('["/api/*", "/auth/*", "/healthz", "/i/*", "/", "/new", "/rules", "/data", "/review", "/report", "/affiliates", "/sites/*"]');
+  expect(/run_worker_first = (.*)/.exec(read('../wrangler.toml'))[1]).toBe('["/api/*", "/auth/*", "/healthz", "/i/*", "/", "/new", "/rules", "/data", "/review", "/report", "/affiliates", "/developers", "/sites/*", "/v1", "/v1/*", "/mcp"]');
 });
 
 test('Voto takes every category but "other"', async () => {

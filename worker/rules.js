@@ -2,11 +2,15 @@
 import { CATEGORIES, PLACES } from './places.js';
 import { groupsFor, isTopic, MOST, TOPICS } from './topics.js';
 
-export class Problem extends Error {}
+/** Words for a person, and the HTTP status a program gets for them (docs/adr/0021). */
+export class Problem extends Error {
+  constructor(message, status = 400, retryAfter) { super(message); this.status = status; this.retryAfter = retryAfter; }
+}
 const no = (text) => { throw new Problem(text); };
 
 export const LIMITS = { sites: 3, allSites: 500, title: 40, text: 90, reason: 300, imageBytes: 100_000, checksAnHour: 10,
-  products: 3, allProducts: 500, productCodes: 10, product: 40, reward: 200, code: 30, label: 40 };
+  products: 3, allProducts: 500, productCodes: 10, product: 40, reward: 200, code: 30, label: 40,
+  keyCallsADay: 300, allCallsADay: 3000, keys: 1000 };
 
 const LABEL = /^(?!-)[a-z0-9-]{1,63}(?<!-)$/;
 const INTERNAL = new Set(['local', 'localhost', 'internal', 'lan', 'home', 'corp', 'test', 'example', 'invalid', 'onion', 'arpa']);

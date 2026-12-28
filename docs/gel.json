@@ -1,5 +1,6 @@
 {
   "mode": "report",
+  "mcp_server": { "url": "https://partners.flisk.si/mcp" },
   "guards": {
     "secret-scan": "report",
     "pinned-actions": "report",

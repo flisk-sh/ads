@@ -7,16 +7,19 @@
 //   GET  /api/sites  /api/sites/<id>  /api/review    what a signed-in person's pages show
 //   POST /api/sites  /api/sites/<id>/card|check|delete  /api/review  /api/review/hold  /api/report  /api/forget    only from our own pages
 //   /auth/start  /auth/done  /auth/logout
+//   /v1/*  /mcp               programs, with an API key (docs/adr/0021, public/openapi.json)
 import { fliskSession } from '../kit/server/flisk-session.js';
 import { fromBrowser } from '../kit/server/trace.js';
 import { forgetWho, whoCookie } from '../kit/server/who.js';
 import { isOldTab } from './old-tab.js';
 import { withSecurityHeaders } from './security-headers.js';
 import { exchange } from './exchange.js';
-import { cardLink, category, keywords, LIMITS, picture, Problem, siteAddress, words, address, sales } from './rules.js';
+import { category, LIMITS, Problem, siteAddress, words, address, sales } from './rules.js';
 import { loadTrends } from './trends.js';
 import { COURSE, courseLink, PLACES } from './places.js';
 import { detailView, listView, productsView, reviewView } from './words.js';
+import { api, apiError, isProgram, newKey, saveCard } from './api.js';
+import { mcp } from './mcp.js';
 
 export { Exchange } from './exchange.js';
 
@@ -25,7 +28,7 @@ const OLD_HOST = 'ads.flisk.si'; // it answers for cards and pictures as before;
 const auth = fliskSession({ slug: 'ads', days: DAYS });
 const ID = '[a-z0-9]{10}';
 // The addresses that are pages. A browser gets them from the static files without this Worker; a robot or a check may come here.
-const PAGES = new RegExp(`^/(new|rules|data|review|report|affiliates|sites/${ID})?$`);
+const PAGES = new RegExp(`^/(new|rules|data|review|report|affiliates|developers|sites/${ID})?$`);
 let secret; // the same for the whole life of the object, so one request for each start of the Worker
 
 const json = (body, status = 200, headers = {}) => Response.json(body, { status, headers: { 'cache-control': 'no-store', 'x-robots-tag': 'noindex', 'content-security-policy': "default-src 'none'; frame-ancestors 'none'", ...headers } });
@@ -58,8 +61,6 @@ async function cached(request, ctx, make) {
   return res;
 }
 
-const base64 = (b) => { let s = ''; for (const x of b) s += String.fromCharCode(x); return btoa(s); };
-
 async function readForm(request) {
   if (Number(request.headers.get('content-length') || 0) > LIMITS.imageBytes + 20_000) throw new Problem('That is too big. The picture can have 100 KB.');
   return request.formData().catch(() => { throw new Problem('The form did not arrive. Please try again.'); });
@@ -76,6 +77,7 @@ async function change(path, request, user, reviewer, call) {
     const { id } = await call('addSite', { owner, login: user.login, url: siteAddress(text('url')).href, category: category(text('category')) });
     return `/sites/${id}`;
   }
+  if (path === '/api/key/delete') { await call('removeKey', { owner }); return '/developers?done=unkeyed'; }
   if (path === '/api/forget') { if (text('sure') !== 'yes') throw new Problem('Tick the box first.'); await call('forget', { owner }); return '/?done=forgotten'; }
   if (path === '/api/report') {
     const done = await call('report', { id: text('site'), by: owner, reason: words(text('reason'), LIMITS.reason, 'What is wrong') });
@@ -96,9 +98,8 @@ async function change(path, request, user, reviewer, call) {
   const site = await call('mine', { id, owner });
   if (!site) return null;
   const file = form.get('image');
-  let sent = null;
-  if (file && typeof file !== 'string' && file.size) { const bytes = new Uint8Array(await file.arrayBuffer()); sent = { type: picture(bytes), base64: base64(bytes) }; }
-  await call('saveCard', { id, owner, title: words(text('title'), LIMITS.title, 'The title'), text: words(text('text'), LIMITS.text, 'The text'), link: cardLink(text('link'), site.url), image: sent, topics: keywords(form.getAll('topic').filter((v) => typeof v === 'string'), site.category) });
+  const bytes = file && typeof file !== 'string' && file.size ? new Uint8Array(await file.arrayBuffer()) : null;
+  await saveCard(call, site, owner, { title: text('title'), text: text('text'), link: text('link'), bytes, topics: form.getAll('topic').filter((v) => typeof v === 'string') });
   return `/sites/${id}?done=saved`;
 }
 
@@ -128,6 +129,7 @@ async function look(path, user, reviewer, env, call) {
     const sites = listView(await call('sitesOf', { owner: user.id }));
     return { ...sites, menu: { products: (await call('productsOf', { owner: user.id })).length, ...(reviewer && { waiting: (await call('waiting')).length }) } };
   }
+  if (path === '/api/key') return call('keyOf', { owner: user.id });
   if (path === '/api/review') return reviewer ? reviewView(await call('waiting'), await call('running'), await call('makers')) : null;
   if (path === '/api/products') return productsView(await call('productsOf', { owner: user.id }));
   const m = new RegExp(`^/api/sites/(${ID})$`).exec(path);
@@ -161,7 +163,7 @@ export async function handle(request, env, ctx) {
   const path = url.pathname;
   const call = exchange(env);
   const get = request.method === 'GET' || request.method === 'HEAD';
-  if (!get && request.method !== 'POST') return new Response('Method not allowed', { status: 405, headers: { allow: 'GET, HEAD, POST' } });
+  if (!get && request.method !== 'POST' && !isProgram(path)) return new Response('Method not allowed', { status: 405, headers: { allow: 'GET, HEAD, POST' } });
 
   if (get) {
     if (path === '/healthz') return new Response('ok');
@@ -172,7 +174,13 @@ export async function handle(request, env, ctx) {
     if (path === '/api/todo') return cached(request, ctx, async () => Response.json(await call('todo'), { headers: { 'cache-control': 'public, max-age=300' } }));
     const img = /^\/i\/([a-f0-9]{32})$/.exec(path);
     if (img) return cached(request, ctx, () => image(img[1], call));
-    if (!path.startsWith('/api/') && !path.startsWith('/auth/')) return pageFile(request, env, url);
+    if (!path.startsWith('/api/') && !path.startsWith('/auth/') && !isProgram(path)) return pageFile(request, env, url);
+  }
+
+  // Programs (docs/adr/0021). A key in a header and no cookie, so there is nothing another site could use from a browser.
+  if (isProgram(path)) {
+    if (url.hostname === OLD_HOST) return apiError(404, 'not_found', `The API is at ${env.PUBLIC_ORIGIN}.`);
+    return path === '/mcp' ? mcp(request, env, call) : api(request, env, call, ctx, cached);
   }
 
   if (url.hostname === OLD_HOST) {
@@ -227,6 +235,8 @@ export async function handle(request, env, ctx) {
   }
   const reviewer = isReviewer(env, user);
   try {
+    // The key is shown in this one answer and never again, so it is not a form that leads to a page.
+    if (path === '/api/key' && !get) return json({ key: await newKey(call, user) });
     if (get) {
       const seen = await look(path, user, reviewer, env, call);
       return seen ? json(seen) : json({ error: 'This does not exist.' }, 404);

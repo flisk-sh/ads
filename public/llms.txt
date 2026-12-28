@@ -1,0 +1,8 @@
+# Flisk Partners
+
+> A card exchange: your site shows our card, and your card shows on Flisk sites. No money and no tracking. A person says yes to every new card.
+
+- [API description](https://partners.flisk.si/openapi.json): OpenAPI 3.1. Add a site, make its card, check the page.
+- [MCP server](https://partners.flisk.si/mcp): Streamable HTTP, the same operations as tools.
+- [Get a key](https://partners.flisk.si/developers): sign in with GitHub and make one. Send it as `Authorization: Bearer partners_…`.
+- [Rules](https://partners.flisk.si/rules): categories and what we do not show.

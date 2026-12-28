@@ -268,7 +268,6 @@ try {
   partner.removeAllListeners('dialog');
   partner.on('dialog', (d) => d.accept());
   assert.equal(await partner.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, 'nothing is wider than the phone');
-  if (process.env.SHOT) await partner.screenshot({ path: process.env.SHOT, fullPage: true });
   await button(partner, 'Delete code').click();
   await partner.getByRole('alertdialog').getByRole('button', { name: 'Delete code', exact: true }).click();
   await see(partner, 'The code is deleted.');
@@ -296,6 +295,20 @@ try {
   await see(partner, 'You have this site already.');
   assert.equal(await partner.getByRole('link', { name: 'Open your cards' }).getAttribute('href'), '/');
   step('an invitation link fills in the address and the name');
+
+  // A key for programs (docs/adr/0021): made on the page, shown once, and it works on the API.
+  await partner.goto(`${SITE}/developers`);
+  await button(partner, 'Make a key').click();
+  await see(partner, 'Copy the key now.');
+  const key = /partners_[a-z0-9]{32}/.exec(await partner.locator('body').innerText())[0];
+  const mine = () => worker.dispatchFetch(`${SITE}/v1/sites`, { headers: { authorization: `Bearer ${key}` } });
+  assert.ok((await (await mine()).json()).items.length >= 2);
+  assert.equal(await partner.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, 'nothing is wider than the phone');
+  if (process.env.SHOT) await partner.screenshot({ path: process.env.SHOT, fullPage: true });
+  await button(partner, 'Delete key').click();
+  await see(partner, 'The key is deleted.');
+  assert.equal((await mine()).status, 401);
+  step('a key is made on the page, works on the API and stops when deleted');
 
   assert.deepEqual(errors, []);
   step('no error and nothing blocked by the security policy');

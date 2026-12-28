@@ -149,11 +149,11 @@ try {
   await picture();
   await button(partner, 'Check my page').click();
   await partner.waitForURL(/done=missing/);
-  await see(partner, 'not saved yet: press Save card');
+  await see(partner, 'not saved yet: press Save your card');
   await see(partner, 'We opened your page and did not find our card');
   await partner.fill('[name=text]', 'A quiet village to walk in');
   await partner.fill('[name=link]', 'https://other.example.org/');
-  await button(partner, 'Save card').click();
+  await button(partner, 'Save your card').click();
   await see(partner, 'The link must go to koi.example.org');
   assert.equal(await partner.inputValue('[name=title]'), 'The Koi Pond');
   await see(partner, 'card.jpg');
@@ -173,7 +173,7 @@ try {
   await partner.getByRole('button', { name: /^Driving and flying/ }).click();
   for (const name of ['Racing', 'Drifting', 'Flying']) await partner.getByRole('checkbox', { name, exact: true }).check();
   assert.equal(await partner.getByRole('checkbox', { name: 'Docking', exact: true }).isDisabled(), true);
-  await button(partner, 'Save card').click();
+  await button(partner, 'Save your card').click();
   await partner.waitForURL(/done=saved/);
   await says(partner, 'Put our card on your page');
   step('made a card');

@@ -94,7 +94,7 @@ function CardScreen({ site, reload, stale }: { site: Detail; reload: () => Promi
   const dirty = Boolean(file) || JSON.stringify(values) !== JSON.stringify(saved);
   useLeaveGuard(dirty);
   const set = (more: Partial<Values>) => setValues((v) => ({ ...v, ...more }));
-  const save = site.card ? 'Save changes' : 'Save card';
+  const save = site.card ? 'Save changes' : 'Save your card';
 
   const local = useMemo(() => (file ? URL.createObjectURL(file) : ''), [file]);
   useEffect(() => () => { if (local) URL.revokeObjectURL(local); }, [local]);

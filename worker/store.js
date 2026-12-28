@@ -93,8 +93,6 @@ export class Store {
   mayCheck({ id, owner }) {
     const site = this.one('SELECT id, url, code, manager, page FROM site WHERE id = ? AND owner = ?', id, owner);
     if (!site) return null;
-    // A person is asked to look at a page only for a site with a card, so the card comes first.
-    if (site.manager && !this.one('SELECT 1 x FROM card WHERE site = ?', id)) throw new Problem('Save your card first, in step 1.');
     const n = this.one('SELECT count(*) n FROM look WHERE site = ? AND asked = 1 AND at > ?', id, this.now() - HOUR).n;
     if (n >= LIMITS.checksAnHour) throw new Problem(`You can check ${LIMITS.checksAnHour} times an hour. Please wait a little.`, 429, 3600);
     return site;
@@ -124,7 +122,7 @@ export class Store {
   /** Pages that the daily look cannot read: never seen by a person, or the look is about to end. */
   unseen() {
     return this.sql(`SELECT id, login, page, code, url FROM site WHERE manager = 1 AND page IS NOT NULL AND (proved IS NULL OR misses > 0 OR confirmed IS NOT NULL)
-      AND (confirmed IS NULL OR confirmed <= ?) AND EXISTS (SELECT 1 FROM card WHERE card.site = site.id) ORDER BY confirmed, created LIMIT 50`, this.now() - SEEN + EARLY);
+      AND (confirmed IS NULL OR confirmed <= ?) ORDER BY confirmed, created LIMIT 50`, this.now() - SEEN + EARLY);
   }
 
   looked({ id, ok, note, asked = false }) {

@@ -29,7 +29,7 @@ import { shrink } from '../shrink.ts';
 interface Values { title: string; text: string; link: string; topics: string[] }
 const valuesOf = (s: Detail): Values => ({ title: s.card?.title ?? '', text: s.card?.text ?? '', link: s.card?.link ?? s.url, topics: s.picker.chosen });
 // Short names: beside the preview there is room for about twelve characters.
-const STEPS = [['Your card', 'Make it'], ['Our card', 'Show it'], ['A yes', 'From us'], ['Live', 'While ours is there']] as const;
+const STEPS = [['Our card', 'On your site'], ['Your card', 'On ours'], ['A yes', 'From us'], ['Live', 'While ours is there']] as const;
 const cut = (text: string, max: number) => [...text].slice(0, max).join('');
 // A name that is too long ends at a word.
 const short = (text: string, max: number) => {
@@ -138,7 +138,7 @@ function CardScreen({ site, reload, stale }: { site: Detail; reload: () => Promi
       if (!(await reload())) { setChecked({ status: 'error', title: 'We looked at your page, but the answer did not load. Reload this page.' }); return; }
       go(to, { replace: true });
       const found = to.endsWith('found') ? DONE.found : to.endsWith('asked') ? DONE.asked : DONE.missing;
-      setChecked({ status: to.endsWith('missing') ? 'error' : 'success', title: dirty ? `${found} Your card in step 1 is not saved yet: press ${save}.` : found });
+      setChecked({ status: to.endsWith('missing') ? 'error' : 'success', title: dirty ? `${found} Your card in step 2 is not saved yet: press ${save}.` : found });
     } catch (e) {
       setChecked({ status: 'error', title: wordsOf(e) });
     }
@@ -157,7 +157,7 @@ function CardScreen({ site, reload, stale }: { site: Detail; reload: () => Promi
   const left = (name: 'title' | 'text') => `${[...values[name]].length}/${LIMITS[name]}`;
   const look = <Look site={site} shown={shown} />;
   return (
-    <Page title={site.name} isThing width="mixed" trail={[{ label: 'Cards', to: '/' }]} mark={<Badge variant={site.tone} label={site.stateText} />}
+    <Page title={site.name} isThing width="mixed" trail={[{ label: 'Your sites', to: '/' }]} mark={<Badge variant={site.tone} label={site.stateText} />}
       actions={!isNarrow && !isPanelOpen ? <Button label="Show preview" onClick={() => setPanelOpen(true)} /> : undefined}
       panel={isNarrow ? undefined : { title: 'Preview', isOpen: isPanelOpen, onClose: () => setPanelOpen(false), children: look }}>
       <VStack gap={8}>
@@ -167,30 +167,15 @@ function CardScreen({ site, reload, stale }: { site: Detail; reload: () => Promi
           <Stepper activeStep={Math.min(site.step - 1, 3)} label="From a card to live">
             {STEPS.map(([label, about], i) => (
               <Step key={label} step={i} label={label} status={stops && i === site.step - 1 ? 'error' : site.step > 4 ? 'success' : undefined}
-                description={i < site.step - 1 || site.step > 4 ? 'Done' : stops && i === site.step - 1 ? 'Needs you' : about} />
+                description={i < site.step - 1 || site.step > 4 || (i === 1 && site.card && site.step === 1) ? 'Done' : stops && i === site.step - 1 ? 'Needs you' : about} />
             ))}
           </Stepper>
           <Text type="large" display="block">{site.says}</Text>
         </VStack>
 
         <VStack gap={4}>
-          <Heading level={2}>1. Your card</Heading>
-          <TextInput label="Title" htmlName="title" isRequired description={left('title')} value={values.title} onChange={(v) => set({ title: cut(v, LIMITS.title) })} placeholder="What it is called" />
-          <TextInput label="Text" htmlName="text" isRequired description={left('text')} value={values.text} onChange={(v) => set({ text: cut(v, LIMITS.text) })} placeholder="One line that says why to open it" />
-          <FileInput label={site.card ? 'New picture' : 'Picture'} mode="dropzone" accept="image/png,image/jpeg,image/webp" isRequired={!site.card}
-            value={file} onChange={(f) => void choose(f)} placeholder={site.card ? 'Drop a new picture here, or choose one' : 'Drop a picture here, or choose one'}
-            description={file ? `${picture} is ready. Drop another to change it.` : 'Wide, 16:9. We cut it and make it smaller for you. No moving pictures.'}
-            status={isBadPicture ? { type: 'error', message: 'This file is not a picture that your browser can open.' } : undefined} />
-          <TextInput label="Link" htmlName="link" isRequired inputMode="url" autoCapitalize="none" hasSpellCheck={false} description={`Where a click goes: a page on ${site.host}`} value={values.link} onChange={(v) => set({ link: cut(v, 500) })} />
-          <KeywordPicker picker={site.picker} chosen={values.topics} onChange={(topics) => set({ topics })} />
-          {formSaid && <Banner status={formSaid.status} title={formSaid.title} />}
-          <HStack><Button variant="primary" label={save} clickAction={press} /></HStack>
-        </VStack>
-
-        {isNarrow && <VStack gap={3}><Heading level={2}>Preview</Heading>{look}</VStack>}
-
-        <VStack gap={4}>
-          <Heading level={2}>2. Our card on your page</Heading>
+          <Heading level={2}>1. Our cards, to show on your site</Heading>
+          <Text display="block">There is one today: our free course.</Text>
           {site.materials ? <Materials of={site.materials} page={page} onPage={setPage} onCheck={check} /> : (
             <>
             <Text display="block">Paste this into the HTML of <Link href={site.url} isExternalLink>{site.url}</Link>, where people see it. It has no script and sets no cookie.</Text>
@@ -216,6 +201,23 @@ function CardScreen({ site, reload, stale }: { site: Detail; reload: () => Promi
           )}
         </VStack>
 
+        <VStack gap={4}>
+          <Heading level={2}>2. Your card, to show on our sites</Heading>
+          <Text display="block">{`The ad for ${site.host}. You make it here, and our sites show it.`}</Text>
+          <TextInput label="Title" htmlName="title" isRequired description={left('title')} value={values.title} onChange={(v) => set({ title: cut(v, LIMITS.title) })} placeholder="What it is called" />
+          <TextInput label="Text" htmlName="text" isRequired description={left('text')} value={values.text} onChange={(v) => set({ text: cut(v, LIMITS.text) })} placeholder="One line that says why to open it" />
+          <FileInput label={site.card ? 'New picture' : 'Picture'} mode="dropzone" accept="image/png,image/jpeg,image/webp" isRequired={!site.card}
+            value={file} onChange={(f) => void choose(f)} placeholder={site.card ? 'Drop a new picture here, or choose one' : 'Drop a picture here, or choose one'}
+            description={file ? `${picture} is ready. Drop another to change it.` : 'Wide, 16:9. We cut it and make it smaller for you. No moving pictures.'}
+            status={isBadPicture ? { type: 'error', message: 'This file is not a picture that your browser can open.' } : undefined} />
+          <TextInput label="Link" htmlName="link" isRequired inputMode="url" autoCapitalize="none" hasSpellCheck={false} description={`Where a click goes: a page on ${site.host}`} value={values.link} onChange={(v) => set({ link: cut(v, 500) })} />
+          <KeywordPicker picker={site.picker} chosen={values.topics} onChange={(topics) => set({ topics })} />
+          {formSaid && <Banner status={formSaid.status} title={formSaid.title} />}
+          <HStack><Button variant="primary" label={save} clickAction={press} /></HStack>
+        </VStack>
+
+        {isNarrow && <VStack gap={3}><Heading level={2}>Preview</Heading>{look}</VStack>}
+
         <Collapsible trigger="Delete this site" defaultIsOpen={false}>
           <VStack gap={3} hAlign="start">
             <Text>Your card goes from our sites within about two hours. You can take our card off your page.</Text>
@@ -232,5 +234,5 @@ function CardScreen({ site, reload, stale }: { site: Detail; reload: () => Promi
 export default function Card({ params }: { params: Record<string, string> }) {
   const { data, error, load } = useLoad<Detail>(`/api/sites/${params.id}`);
   if (data && data.id === params.id) return <CardScreen key={data.id} site={data} reload={load} stale={error} />;
-  return <Page title="Card" trail={[{ label: 'Cards', to: '/' }]}>{error ? <Failed message={error} onRetry={() => void load()} /> : <LoadingRows />}</Page>;
+  return <Page title="Your site" trail={[{ label: 'Your sites', to: '/' }]}>{error ? <Failed message={error} onRetry={() => void load()} /> : <LoadingRows />}</Page>;
 }

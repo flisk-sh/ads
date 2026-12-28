@@ -24,7 +24,7 @@ describe('the API (docs/adr/0021)', () => {
     const made = await s.call('/v1/sites', { body: SITE });
     expect(made.status).toBe(201);
     const { id, snippet, state } = await made.json();
-    expect(state).toBe('card');
+    expect(state).toBe('snippet');
     const saved = await (await s.call(`/v1/sites/${id}/card`, { body: { title: 'Koi Pond', text: 'A quiet village', image: png } })).json();
     expect(saved.card).toMatchObject({ title: 'Koi Pond', link: SITE.url, state: 'waiting' });
     s.pages[SITE.url] = snippet;

@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test';
 import type { Site } from '../src/api.ts';
 import { cardsSignal, liveOf } from '../src/menu.ts';
 
-const site = (id: string, tone: Site['tone'], stateText: string): Site => ({ id, url: '', name: `${id}.com`, host: '', category: '', state: '', stateText, tone, places: [], placeKeys: [], proved: true, misses: 0, checked: null, card: null, keywords: [] });
+const site = (id: string, tone: Site['tone'], stateText: string): Site => ({ id, url: '', name: `${id}.com`, host: '', category: '', state: '', stateText, tone, places: [], placeKeys: [], proved: true, misses: 0, checked: null, card: null, keywords: [], manager: false, page: null });
 const live = site('a', 'success', 'Live'), refused = site('b', 'error', 'Not accepted');
 const on = { isSignedIn: true, isReviewer: false, path: '/' };
 

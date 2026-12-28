@@ -8,7 +8,8 @@ const DAY = 24 * 3600_000;
 const IN_ONE_RUN = 12;
 const METHODS = new Set(['secret', 'addSite', 'mine', 'sitesOf', 'saveCard', 'waiting', 'todo', 'running', 'decide', 'hold', 'report', 'cards', 'picture', 'remove', 'forget',
   'addProduct', 'productsOf', 'editProduct', 'removeProduct', 'addCode', 'setSales', 'removeCode', 'makers',
-  'makeKey', 'keyOf', 'removeKey', 'useKey']);
+  'makeKey', 'keyOf', 'removeKey', 'useKey',
+  'setPage', 'unseen']);
 
 export class Exchange {
   constructor(state, env, deps = {}) {
@@ -20,9 +21,9 @@ export class Exchange {
 
   async fetch(request) {
     const { method, args } = await request.json();
-    if (method !== 'check' && !METHODS.has(method)) return Response.json({ problem: 'No such call.' }, { status: 400 });
+    if (method !== 'check' && method !== 'seen' && !METHODS.has(method)) return Response.json({ problem: 'No such call.' }, { status: 400 });
     try {
-      return Response.json({ value: await (method === 'check' ? this.check(args) : this.store[method](args ?? {})) });
+      return Response.json({ value: await (method === 'check' || method === 'seen' ? this[method](args) : this.store[method](args ?? {})) });
     } catch (e) {
       if (e instanceof Problem) return Response.json({ problem: e.message, status: e.status, retryAfter: e.retryAfter });
       throw e;
@@ -33,10 +34,23 @@ export class Exchange {
   async check({ id, owner }) {
     const site = this.store.mayCheck({ id, owner });
     if (!site) return null;
-    const found = await checkPage(site.url, site.code, this.fetch_);
-    this.store.looked({ id, ...found, asked: true });
-    if (found.ok) await this.wake();
-    return found;
+    // Without a page of its own, the site's address is the page that shows our card.
+    const page = site.page ?? site.url;
+    if (site.manager && !site.page) this.store.setPage({ id, owner, page });
+    let found = await checkPage(page, site.code, this.fetch_);
+    // An ad manager often draws with scripts, which we do not run. Then a person looks (docs/adr/0022).
+    const asked = Boolean(site.manager && found.unread);
+    if (asked) found = { ok: false, note: 'We cannot read our card on that page, because a script may draw it. A person at Flisk will look. There is nothing else for you to do.' };
+    const counted = this.store.looked({ id, ok: found.ok, note: found.note, asked: true });
+    if (counted.ok) await this.wake();
+    return { ...counted, asked: asked && !counted.ok };
+  }
+
+  /** The owner's look at a page. A card it proves is looked at daily from then on. */
+  async seen(args) {
+    this.store.seen(args);
+    await this.wake();
+    return { ok: true };
   }
 
   async wake() {
@@ -52,7 +66,7 @@ export class Exchange {
 }
 
 // What only reads, or gives the same when asked twice. A change is never sent again: it may have arrived the first time.
-const AGAIN = new Set(['secret', 'mine', 'sitesOf', 'waiting', 'todo', 'running', 'cards', 'picture', 'productsOf', 'makers', 'keyOf']);
+const AGAIN = new Set(['secret', 'mine', 'sitesOf', 'waiting', 'todo', 'running', 'cards', 'picture', 'productsOf', 'makers', 'keyOf', 'unseen']);
 const WAITS = [100, 400]; // ms before the second and the third try
 
 /** The Worker's side of the door. */

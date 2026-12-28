@@ -4,6 +4,7 @@ import { Badge } from '@astryxdesign/core/Badge';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
+import { CodeBlock } from '@astryxdesign/core/CodeBlock';
 import { Grid } from '@astryxdesign/core/Grid';
 import { Link } from '@astryxdesign/core/Link';
 import { List, ListItem } from '@astryxdesign/core/List';
@@ -18,7 +19,7 @@ import { Page } from '../../kit/Page.tsx';
 import { Empty, Failed, LoadingRows } from '../../kit/states.tsx';
 import { wordsOf } from '../../kit/session.tsx';
 import { LIMITS } from '../../worker/rules.js';
-import { day, send, useLoad, type Reviews, type Running, type Waiting } from '../api.ts';
+import { day, send, useLoad, type PageToSee, type Reviews, type Running, type Waiting } from '../api.ts';
 import { OURS, Preview } from '../Preview.tsx';
 
 function Ask({ item, categories, onDone }: { item: Waiting; categories: Reviews['categories']; onDone: () => Promise<unknown> }) {
@@ -105,6 +106,35 @@ function Runs({ item, onDone }: { item: Running; onDone: () => Promise<unknown> 
   );
 }
 
+/** A partner with its own ad manager: open the page, see our card, say so (docs/adr/0022). */
+function See({ item, onDone }: { item: PageToSee; onDone: () => Promise<unknown> }) {
+  const [error, setError] = useState('');
+  const seen = async (answer: 'yes' | 'no') => {
+    setError('');
+    try {
+      await send('/api/review/seen', { site: item.id, page: item.page, answer });
+      await onDone();
+    } catch (e) {
+      setError(wordsOf(e));
+    }
+  };
+  return (
+    <Card padding={5}>
+      <VStack gap={3}>
+        <Text display="block">{`${item.login} says our card is on this page:`}</Text>
+        <Link href={item.page} isExternalLink rel="noopener noreferrer nofollow">{item.page}</Link>
+        <CodeBlock code={item.link} title="Our card there must lead to this link" isWrapped width="100%" />
+        <Preview title="Our card" looks={['card']} card={{ ...OURS, label: 'Partner' }} />
+        {error && <Banner status="error" title={error} />}
+        <HStack gap={2} wrap="wrap">
+          <Button variant="primary" label="I see our card there" clickAction={() => seen('yes')} />
+          <Button variant="destructive" label="Not there" clickAction={() => seen('no')} />
+        </HStack>
+      </VStack>
+    </Card>
+  );
+}
+
 export default function Review() {
   const { data, error, load } = useLoad<Reviews>('/api/review');
   return (
@@ -118,6 +148,12 @@ export default function Review() {
             {data.waiting.map((w) => <Ask key={w.id} item={w} categories={data.categories} onDone={load} />)}
             {!data.waiting.length && <Empty icon={CheckCircleIcon} title="No card is waiting" message="When a partner sends a card, you say yes or no to it here." />}
           </VStack>
+          {data.pages.length > 0 && (
+            <VStack gap={4}>
+              <Heading level={2}>{`Pages to look at (${data.pages.length})`}</Heading>
+              {data.pages.map((s) => <See key={s.id} item={s} onDone={load} />)}
+            </VStack>
+          )}
           <VStack gap={4}>
             <Heading level={2}>{`Running (${data.running.length})`}</Heading>
             {data.running.map((r) => <Runs key={r.id} item={r} onDone={load} />)}

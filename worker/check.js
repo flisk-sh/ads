@@ -94,7 +94,8 @@ export async function checkPage(pageUrl, code, fetchImpl = fetch) {
       const { text, cut } = await readSome(res);
       if (hasCard(text, code)) return { ok: true, note: 'Our card is on your page.' };
       if (cut) return { ok: false, note: 'Your page is bigger than 1 MB. We read only the first 1 MB and our card is not in it. Put our card higher in the HTML, before any big script or picture.' };
-      return { ok: false, note: 'We opened your page and did not find our card. It must be in the HTML that your server sends, not added later by a script, and it must be visible. Did you change the page just now? Some hosts, such as GitHub Pages, send the old one for about ten minutes. Then try again.' };
+      // `unread`: the page opened and our card is not in its HTML, which a script could explain.
+      return { ok: false, unread: true, note: 'We opened your page and did not find our card. It must be in the HTML that your server sends, not added later by a script, and it must be visible. Did you change the page just now? Some hosts, such as GitHub Pages, send the old one for about ten minutes. Then try again.' };
     }
   } catch (e) {
     if (e instanceof Problem) return { ok: false, note: 'Your page sends us on to an address that we do not open.' };

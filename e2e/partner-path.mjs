@@ -296,6 +296,20 @@ try {
   assert.equal(await partner.getByRole('link', { name: 'Open your cards' }).getAttribute('href'), '/');
   step('an invitation link fills in the address and the name');
 
+  // A partner with its own ad manager (docs/adr/0022): one link, then our materials, then a person looks.
+  const swap = await open(await signIn('adman', 3));
+  await swap.goto(`${SITE}/new?${new URLSearchParams({ url: 'https://ads.example.org/', category: 'games', manager: '1', name: 'Striker', text: 'A free game.' })}`);
+  await button(swap, 'Add site').click();
+  await swap.waitForURL(/\/sites\//);
+  await see(swap, 'Put these into your ad manager.');
+  assert.equal(await swap.inputValue('[name=title]'), 'Striker');
+  assert.equal(await swap.inputValue('[name=text]'), 'A free game.');
+  const [download] = await Promise.all([swap.waitForEvent('download'), swap.getByRole('link', { name: 'Download 640 × 200' }).click()]);
+  assert.equal(download.suggestedFilename(), 'flisk-640x200.png');
+  assert.equal(await swap.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, 'nothing is wider than the phone');
+  await swap.context().close();
+  step('a partner with its own ad manager gets our materials from one link');
+
   // A key for programs (docs/adr/0021): made on the page, shown once, and it works on the API.
   await partner.goto(`${SITE}/developers`);
   await button(partner, 'Make a key').click();

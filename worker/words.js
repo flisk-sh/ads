@@ -1,17 +1,17 @@
 // What the pages of partners.flisk.si say about a site and a card. No HTML but the snippet that a partner pastes. The Worker answers with
 // these, and the pages that need no answer (the rules) import them.
-import { CATEGORIES, COURSE, courseLink, PLACES, placesFor } from './places.js';
+import { CATEGORIES, COURSE, courseLink, MATERIALS, PLACES, placesFor } from './places.js';
 import { fitsPlace, groupsFor, MOST, TOPICS } from './topics.js';
 import { move } from './trends.js';
 import { LIMITS, lookTwice } from './rules.js';
-import { MISSES } from './store.js';
+import { MISSES, SEEN } from './store.js';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const host = (url) => new URL(url).hostname;
 /** What the partner calls a site: with its path, because one domain can hold several of them. */
 export const siteName = (url) => { const u = new URL(url); return u.hostname + u.pathname.replace(/\/$/, '') + u.search; };
 
-export const DONE = { unkeyed: 'The key is deleted.', added: 'The product is added.', code: 'The code is added.', removed: 'The product and its codes are deleted.', uncoded: 'The code is deleted.', saved: 'Saved.', found: 'We found our card on your page.', missing: 'We did not find our card on your page. The reason is below.', deleted: 'The site is deleted.', forgotten: 'Everything about you here is deleted.', reported: 'Thank you. A person will look at it.' };
+export const DONE = { asked: 'A person at Flisk will look at your page.', unkeyed: 'The key is deleted.', added: 'The product is added.', code: 'The code is added.', removed: 'The product and its codes are deleted.', uncoded: 'The code is deleted.', saved: 'Saved.', found: 'We found our card on your page.', missing: 'We did not find our card on your page. The reason is below.', deleted: 'The site is deleted.', forgotten: 'Everything about you here is deleted.', reported: 'Thank you. A person will look at it.' };
 
 /** tone: what the label says with its colour, next to its words. */
 const STATES = {
@@ -80,11 +80,18 @@ export function picker(site, chosen, trends) {
 
 const cardOf = (c, url) => c && { title: c.title, text: c.text, link: c.link, image: `/i/${c.image}`, by: host(url), state: c.state, reason: c.reason };
 
+/** Our card for a partner with its own ad manager, with the link that carries their code. */
+export const materials = (site) => ({ title: MATERIALS.title, button: MATERIALS.button, link: courseLink(host(site.url), site.code), pictures: MATERIALS.pictures });
+
+/** A partner with its own ad manager said where our card is, and a person has not looked yet. */
+const asked = (s, state) => state === 'snippet' && Boolean(s.manager && s.page) && !(s.confirmed > Date.now() - SEEN);
+
 const siteView = (s) => {
   const state = stateOf(s);
   return {
     id: s.id, url: s.url, name: siteName(s.url), host: host(s.url), category: s.category,
-    state, stateText: STATES[state][0], tone: STATES[state][1],
+    state, stateText: asked(s, state) ? 'Waiting for a person to see our card' : STATES[state][0], tone: STATES[state][1],
+    manager: Boolean(s.manager), page: s.manager ? s.page ?? s.url : null,
     places: placesFor(s.category), placeKeys: Object.keys(PLACES).filter((k) => PLACES[k].takes.includes(s.category)),
     proved: Boolean(s.proved), misses: s.misses, checked: s.checked, card: cardOf(s.last, s.url), keywords: keywordNames(s.last),
   };
@@ -100,10 +107,10 @@ export function detailView(s, trends) {
     waiting: 'You are done. A person looks at every new card. You see the answer here.',
     no: `${c?.reason ?? ''} Change the card and save it, and we look again.`,
     card: 'Start with step 1.', snippet: 'Your card is saved. Now step 2.', held: `We stopped your card: ${s.held} Put it right, then change your card and save it, and a person looks again.`,
-    stopped: 'Put our card back and press Check. Yours starts again at once.', category: 'A person will move your site to a category that has a place, or tell you why not.',
+    stopped: s.manager ? 'Put our card back in your ad manager, then press "It is on this page".' : 'Put our card back and press Check. Yours starts again at once.', category: 'A person will move your site to a category that has a place, or tell you why not.',
   }[state];
   return {
-    ...siteView(s), says,
+    ...siteView(s), says: asked(s, state) ? 'You are done for now. A person at Flisk will look at your page. You see the answer here.' : says, asked: asked(s, state), materials: s.manager ? materials(s) : null,
     step: { card: 1, snippet: 2, stopped: 2, waiting: 3, no: 3, category: 3, held: 3, live: 5 }[state],
     snippet: snippet(s), looks: s.looks.map((l) => ({ at: l.at, ok: Boolean(l.ok), note: l.note })),
     picker: picker(s, topicsOf(c), trends),
@@ -112,8 +119,9 @@ export function detailView(s, trends) {
 
 export const productsView = (products) => ({ products, most: { products: LIMITS.products, codes: LIMITS.productCodes } });
 
-export const reviewView = (waiting, running, makers) => ({
+export const reviewView = (waiting, running, makers, unseen) => ({
   makers,
+  pages: unseen.map((s) => ({ id: s.id, login: s.login, page: s.page, link: courseLink(host(s.url), s.code) })),
   categories: CATEGORIES,
   waiting: waiting.map((c) => ({ id: c.id, card: cardOf(c, c.url), login: c.login, created: c.created, proved: Boolean(c.proved), look: lookTwice(c.title, c.text, c.link), held: c.held, keywords: keywordNames(c), category: c.category })),
   running: running.map((s) => ({ id: s.id, card: cardOf(s.card, s.url), login: s.login, category: CATEGORIES[s.category], keywords: keywordNames(s.card), misses: s.misses, held: s.held, reports: s.reports.map((r) => r.reason) })),

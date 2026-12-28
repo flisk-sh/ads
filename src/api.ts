@@ -7,6 +7,7 @@ export type Tone = 'success' | 'warning' | 'error' | 'neutral';
 export interface Site {
   id: string; url: string; name: string; host: string; category: string; state: string; stateText: string; tone: Tone;
   places: string[]; placeKeys: string[]; proved: boolean; misses: number; checked: number | null; card: Card | null; keywords: string[];
+  manager: boolean; page: string | null;
 }
 export interface Topic { id: string; label: string; note: 'unused' | null | { people: number; move: string } }
 export interface Picker {
@@ -14,10 +15,12 @@ export interface Picker {
   rising: { id: string; label: string; people: number }[];
   groups: { id: string; label: string; topics: Topic[] }[];
 }
-export interface Detail extends Site { says: string; step: number; snippet: string; looks: { at: number; ok: boolean; note: string }[]; picker: Picker }
+export interface Detail extends Site { says: string; step: number; snippet: string; looks: { at: number; ok: boolean; note: string }[]; picker: Picker; asked: boolean; materials: Materials | null }
+export interface Materials { title: string; button: string; link: string; pictures: { width: number; height: number; path: string }[] }
+export interface PageToSee { id: string; login: string; page: string; link: string }
 export interface Waiting { id: number; card: Card; login: string; created: number; proved: boolean; look: string[]; held: string | null; keywords: string[]; category: string }
 export interface Running { id: string; card: Card; login: string; category: string; keywords: string[]; misses: number; held: string | null; reports: string[] }
-export interface Reviews { categories: Record<string, string>; waiting: Waiting[]; running: Running[]; makers: number }
+export interface Reviews { categories: Record<string, string>; waiting: Waiting[]; running: Running[]; makers: number; pages: PageToSee[] }
 
 export interface Code { id: string; code: string; label: string; sales: number }
 export interface Product { id: string; name: string; url: string; reward: string; codes: Code[] }

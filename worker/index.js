@@ -18,7 +18,7 @@ import { category, LIMITS, Problem, siteAddress, words, address, sales } from '.
 import { loadTrends } from './trends.js';
 import { COURSE, courseLink, PLACES } from './places.js';
 import { detailView, listView, productsView, reviewView } from './words.js';
-import { api, apiError, isProgram, newKey, saveCard } from './api.js';
+import { api, apiError, isProgram, newKey, saveCard, setPage } from './api.js';
 import { mcp } from './mcp.js';
 
 export { Exchange } from './exchange.js';
@@ -74,7 +74,7 @@ async function change(path, request, user, reviewer, call) {
   const text = (name) => { const v = form.get(name); return typeof v === 'string' ? v : ''; };
   const owner = user.id;
   if (path === '/api/sites') {
-    const { id } = await call('addSite', { owner, login: user.login, url: siteAddress(text('url')).href, category: category(text('category')) });
+    const { id } = await call('addSite', { owner, login: user.login, url: siteAddress(text('url')).href, category: category(text('category')), manager: text('manager') === 'yes' });
     return `/sites/${id}`;
   }
   if (path === '/api/key/delete') { await call('removeKey', { owner }); return '/developers?done=unkeyed'; }
@@ -83,8 +83,9 @@ async function change(path, request, user, reviewer, call) {
     const done = await call('report', { id: text('site'), by: owner, reason: words(text('reason'), LIMITS.reason, 'What is wrong') });
     return done && '/?done=reported';
   }
-  if (path === '/api/review' || path === '/api/review/hold') {
+  if (path === '/api/review' || path === '/api/review/hold' || path === '/api/review/seen') {
     if (!reviewer) return null;
+    if (path === '/api/review/seen') { await call('seen', { id: text('site'), page: text('page'), there: text('answer') === 'yes' }); return '/review'; }
     if (path === '/api/review/hold') await call('hold', { id: text('site'), reason: text('reason') ? words(text('reason'), LIMITS.reason, 'The reason') : null });
     else await call('decide', { card: Number(text('card')), yes: text('answer') === 'yes', reason: text('reason') ? words(text('reason'), LIMITS.reason, 'The reason') : '', by: user.login, category: category(text('category')) });
     return '/review';
@@ -93,7 +94,15 @@ async function change(path, request, user, reviewer, call) {
   const m = new RegExp(`^/api/sites/(${ID})/(card|check|delete)$`).exec(path);
   if (!m) return null;
   const [, id, what] = m;
-  if (what === 'check') { const found = await call('check', { id, owner }); return found && `/sites/${id}?done=${found.ok ? 'found' : 'missing'}`; }
+  if (what === 'check') {
+    if (form.has('page')) {
+      const site = await call('mine', { id, owner });
+      if (!site) return null;
+      if (site.manager) await setPage(call, site, owner, text('page'));
+    }
+    const found = await call('check', { id, owner });
+    return found && `/sites/${id}?done=${found.ok ? 'found' : found.asked ? 'asked' : 'missing'}`;
+  }
   if (what === 'delete') { if (text('sure') !== 'yes') throw new Problem('Tick the box first.'); return (await call('remove', { id, owner })) && '/?done=deleted'; }
   const site = await call('mine', { id, owner });
   if (!site) return null;
@@ -127,10 +136,10 @@ async function look(path, user, reviewer, env, call) {
   // One request answers the Cards page and the whole menu: `menu` is what stands next to its other rows.
   if (path === '/api/sites') {
     const sites = listView(await call('sitesOf', { owner: user.id }));
-    return { ...sites, menu: { products: (await call('productsOf', { owner: user.id })).length, ...(reviewer && { waiting: (await call('waiting')).length }) } };
+    return { ...sites, menu: { products: (await call('productsOf', { owner: user.id })).length, ...(reviewer && { waiting: (await call('waiting')).length + (await call('unseen')).length }) } };
   }
   if (path === '/api/key') return call('keyOf', { owner: user.id });
-  if (path === '/api/review') return reviewer ? reviewView(await call('waiting'), await call('running'), await call('makers')) : null;
+  if (path === '/api/review') return reviewer ? reviewView(await call('waiting'), await call('running'), await call('makers'), await call('unseen')) : null;
   if (path === '/api/products') return productsView(await call('productsOf', { owner: user.id }));
   const m = new RegExp(`^/api/sites/(${ID})$`).exec(path);
   if (!m) return null;

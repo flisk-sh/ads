@@ -42,6 +42,9 @@ export function siteAddress(value) {
 
 export const category = (value) => (Object.hasOwn(CATEGORIES, String(value)) ? String(value) : no('Choose a category.'));
 
+/** Said when a site is added twice; the page then offers the way to the card. */
+export const ADDED_BEFORE = 'You have this site already.';
+
 /** The number of sales of a code, as the maker counted them. */
 export function sales(value) {
   const s = String(value ?? '').trim();

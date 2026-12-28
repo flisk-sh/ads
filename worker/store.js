@@ -1,5 +1,5 @@
 // Everything the exchange keeps, in the SQLite of one Durable Object. `sql(query, ...values)` gives rows, so the tests run it on Bun's SQLite.
-import { LIMITS, Problem, sameSite } from './rules.js';
+import { LIMITS, Problem, sameSite, ADDED_BEFORE } from './rules.js';
 import { PLACES } from './places.js';
 import { isTopic } from './topics.js';
 
@@ -50,7 +50,7 @@ export class Store {
   addSite({ owner, login, url, category }) {
     if (this.one('SELECT count(*) n FROM site WHERE owner = ?', owner).n >= LIMITS.sites) throw new Problem(`You can have ${LIMITS.sites} sites. Delete one first.`);
     if (this.one('SELECT count(*) n FROM site').n >= LIMITS.allSites) throw new Problem('The exchange is full for now. Please come back later.');
-    if (this.sql('SELECT url FROM site WHERE owner = ?', owner).some((s) => sameSite(s.url, url))) throw new Problem('You have this site already.');
+    if (this.sql('SELECT url FROM site WHERE owner = ?', owner).some((s) => sameSite(s.url, url))) throw new Problem(ADDED_BEFORE);
     const id = random(10);
     this.sql('INSERT INTO site (id, owner, login, url, category, code, created) VALUES (?, ?, ?, ?, ?, ?, ?)', id, owner, login, url, category, `x-${random(10)}`, this.now());
     return { id };

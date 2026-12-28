@@ -254,6 +254,19 @@ try {
   await partner.getByRole('textbox', { name: /^Sales with KOI10/ }).fill('3');
   await button(partner, 'Save').click();
   await see(partner, 'Sales you wrote: 3.');
+  // Something typed and not saved is not lost by following a link.
+  await partner.getByRole('textbox', { name: /^Sales with KOI10/ }).fill('4');
+  partner.removeAllListeners('dialog');
+  let asked = 0;
+  partner.on('dialog', (d) => { asked++; void d.dismiss(); });
+  await partner.setViewportSize({ width: 1280, height: 800 }); // the menu
+  await partner.getByRole('link', { name: 'Cards', exact: true }).first().click();
+  await partner.setViewportSize({ width: 375, height: 760 });
+  assert.equal(asked, 1, 'asked before leaving');
+  assert.match(partner.url(), /\/affiliates/);
+  await partner.getByRole('textbox', { name: /^Sales with KOI10/ }).fill('3');
+  partner.removeAllListeners('dialog');
+  partner.on('dialog', (d) => d.accept());
   assert.equal(await partner.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, 'nothing is wider than the phone');
   if (process.env.SHOT) await partner.screenshot({ path: process.env.SHOT, fullPage: true });
   await button(partner, 'Delete code').click();

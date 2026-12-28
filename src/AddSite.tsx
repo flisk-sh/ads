@@ -11,6 +11,7 @@ import { go, useRoute } from '../kit/router.ts';
 import { wordsOf } from '../kit/session.tsx';
 import { CATEGORIES } from '../worker/places.js';
 import { send, useOnce } from './api.ts';
+import { ADDED_BEFORE } from '../worker/rules.js';
 
 export function AddSite() {
   // An invitation fills this in: /new?url=…&name=… (docs/adr/0017). Nothing is sent until the person presses the button.
@@ -38,7 +39,7 @@ export function AddSite() {
         options={Object.entries(CATEGORIES).map(([value, label]) => ({ value, label }))}
         description={'It decides where your card can show. "Something else" shows nowhere until we find a place for it.'} />
       <Text type="supporting"><Link href="/rules" type="supporting">See the table of categories</Link></Text>
-      {error && <Banner status="error" title={error} />}
+      {error && <Banner status="error" title={error} endContent={error === ADDED_BEFORE ? <Link href="/">Open your cards</Link> : undefined} />}
       <Button variant="primary" label="Add site" clickAction={add} />
     </VStack>
   );

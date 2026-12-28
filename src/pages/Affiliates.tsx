@@ -1,5 +1,5 @@
 // A maker's products, the discount code of each person who shares one, and what each code sold (docs/adr/0015).
-import { useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useId, useState } from 'react';
 import { AlertDialog } from '@astryxdesign/core/AlertDialog';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
@@ -13,7 +13,7 @@ import { Heading, Text } from '@astryxdesign/core/Text';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { Page } from '../../kit/Page.tsx';
 import { Failed, LoadingRows } from '../../kit/states.tsx';
-import { go, useRoute } from '../../kit/router.ts';
+import { go, useLeaveGuard, useRoute } from '../../kit/router.ts';
 import { wordsOf } from '../../kit/session.tsx';
 import { LIMITS } from '../../worker/rules.js';
 import { DONE } from '../../worker/words.js';
@@ -41,6 +41,14 @@ function useForm(reload: Reload) {
   return { error, submit };
 }
 
+/** Each form says whether something typed in it is not saved, and the page asks before it is left. */
+const Unsaved = createContext<(form: string, is: boolean) => void>(() => {});
+function useUnsaved(is: boolean) {
+  const mark = useContext(Unsaved);
+  const form = useId();
+  useEffect(() => { mark(form, is); return () => mark(form, false); }, [mark, form, is]);
+}
+
 const cut = (text: string, max: number) => [...text].slice(0, max).join('');
 
 function ProductForm({ product, reload }: { product?: Product; reload: Reload }) {
@@ -48,8 +56,12 @@ function ProductForm({ product, reload }: { product?: Product; reload: Reload })
   const [url, setUrl] = useState(product?.url ?? '');
   const [reward, setReward] = useState(product?.reward ?? '');
   const { error, submit } = useForm(reload);
+  // What was last saved here. The server tidies what it gets, so this is compared with what was typed, not with what came back.
+  const [saved, setSaved] = useState({ name, url, reward });
+  useUnsaved(name !== saved.name || url !== saved.url || reward !== saved.reward);
   const save = useOnce(async () => {
     const ok = await submit(product ? `/api/products/${product.id}` : '/api/products', { name, url, reward });
+    if (ok && product) setSaved({ name, url, reward });
     if (ok && !product) { setName(''); setUrl(''); setReward(''); }
   });
   return (
@@ -71,7 +83,9 @@ function CodeRow({ product, sold, reload }: { product: Product; sold: Sold; relo
   if (seen !== sold.sales) { setSeen(sold.sales); setSales(String(sold.sales)); }
   const { error, submit } = useForm(reload);
   const at = `/api/products/${product.id}/codes/${sold.id}`;
-  const save = useOnce(async () => { await submit(`${at}/sales`, { sales }); });
+  useUnsaved(sales !== String(sold.sales));
+  // " 07 " is saved as 7: the field shows that, so it does not look unsaved.
+  const save = useOnce(async () => { if (await submit(`${at}/sales`, { sales })) setSales((now) => (now === sales ? String(Number(sales)) : now)); });
   return (
     <VStack gap={2} role="listitem">
       <HStack gap={3} wrap="wrap" vAlign="end">
@@ -91,6 +105,7 @@ function AddCode({ product, reload }: { product: Product; reload: Reload }) {
   const [code, setCode] = useState('');
   const [label, setLabel] = useState('');
   const { error, submit } = useForm(reload);
+  useUnsaved(Boolean(code || label));
   const add = useOnce(async () => {
     if (await submit(`/api/products/${product.id}/codes`, { code, label })) { setCode(''); setLabel(''); }
   });
@@ -142,9 +157,18 @@ function ProductCard({ product, most, reload }: { product: Product; most: number
 export default function Affiliates() {
   const { data, error, load } = useLoad<Products>('/api/products');
   const done = useRoute().query.get('done');
+  const [unsaved, setUnsaved] = useState<ReadonlySet<string>>(new Set());
+  const mark = useCallback((form: string, is: boolean) => setUnsaved((old) => {
+    if (old.has(form) === is) return old;
+    const next = new Set(old);
+    if (is) next.add(form); else next.delete(form);
+    return next;
+  }), []);
+  useLeaveGuard(unsaved.size > 0);
   const about = 'People share your product with a discount code. You write down what each code sold.';
   return (
     <Page title="Affiliates" width="text" about={about}>
+      <Unsaved.Provider value={mark}>
       <VStack gap={6}>
         {done && done in DONE && <Banner status="success" title={DONE[done as keyof typeof DONE]} />}
         {error && data && <Banner status="error" title={error} />}
@@ -163,6 +187,7 @@ export default function Affiliates() {
           </>
         )}
       </VStack>
+      </Unsaved.Provider>
     </Page>
   );
 }

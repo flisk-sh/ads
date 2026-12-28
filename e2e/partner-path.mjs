@@ -166,7 +166,7 @@ try {
 
   // A link that leads away asks first.
   partner.once('dialog', (d) => d.dismiss());
-  await partner.getByRole('link', { name: 'Your sites', exact: true }).first().click();
+  await partner.getByRole('link', { name: /^Cross-promotion/ }).first().click();
   assert.match(partner.url(), /\/sites\//);
   assert.equal(await partner.inputValue('[name=title]'), 'The Koi Pond');
   step('leaving with an unsaved card asks first');
@@ -265,7 +265,7 @@ try {
   let asked = 0;
   partner.on('dialog', (d) => { asked++; void d.dismiss(); });
   await partner.setViewportSize({ width: 1280, height: 800 }); // the menu
-  await partner.getByRole('link', { name: /^Your sites/ }).first().click();
+  await partner.getByRole('link', { name: /^Cross-promotion/ }).first().click();
   await partner.setViewportSize({ width: 375, height: 760 });
   assert.equal(asked, 1, 'asked before leaving');
   assert.match(partner.url(), /\/affiliates/);

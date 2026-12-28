@@ -70,7 +70,7 @@ export default function Spend() {
   const { data, error, load } = useLoad<Data>('/api/spend');
   const done = useRoute().query.get('done');
   return (
-    <Page title="Ads you paid for" width="text" about="Did you pay another company to show your ad, for example Google, Facebook or Reddit? Write down what you paid and what you got. We work out what one visitor and one sale cost, so you see which ad is worth paying for again.">
+    <Page title="Ad cost tracker" width="text" about="Did you pay another company to show your ad, for example Google, Facebook or Reddit? Write down what you paid and what you got. We work out what one visitor and one sale cost, so you see which ad is worth paying for again.">
       <Unsaved>
         <VStack gap={6}>
           {done && done in DONE && <Banner status="success" title={DONE[done as keyof typeof DONE]} />}

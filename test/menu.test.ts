@@ -20,8 +20,8 @@ test('the alert leads to the card, and is gone on its own page', () => {
 });
 
 test('signed out there is only Start, and Review is for reviewers', () => {
-  const rows = (o: Partial<Parameters<typeof liveOf>[0]>) => liveOf({ ...on, known: {}, ...o }).first?.[0]?.items.map((i) => i.label);
-  expect(rows({ isSignedIn: false })).toEqual(['Start', 'Pay to be shown']);
-  expect(rows({})).toEqual(['Your sites', 'Affiliates', 'Ads you paid for', 'Pay to be shown']);
-  expect(rows({ isReviewer: true })).toEqual(['Your sites', 'Affiliates', 'Ads you paid for', 'Pay to be shown', 'Review']);
+  const rows = (o: Partial<Parameters<typeof liveOf>[0]>) => liveOf({ ...on, known: {}, ...o }).first?.flatMap((s) => s.items.map((i) => i.label));
+  expect(rows({ isSignedIn: false })).toEqual(['Start', 'Advertise']);
+  expect(rows({})).toEqual(['Cross-promotion', 'Advertise', 'Affiliates']);
+  expect(rows({ isReviewer: true })).toEqual(['Cross-promotion', 'Advertise', 'Affiliates', 'Review']);
 });

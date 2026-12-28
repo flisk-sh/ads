@@ -199,7 +199,7 @@ function CardScreen({ site, reload, stale }: { site: Detail; reload: () => Promi
   const left = (name: 'title' | 'text') => `${[...values[name]].length}/${LIMITS[name]}`;
   const look = <Look site={site} shown={shown} />;
   return (
-    <Page title={site.card?.title ?? 'Your site'} isThing width="mixed" trail={[{ label: 'Your sites', to: '/' }]} mark={<Badge variant={site.tone} label={site.stateText} />}
+    <Page title={site.card?.title ?? 'Your site'} isThing width="mixed" trail={[{ label: 'Cross-promotion', to: '/' }]} mark={<Badge variant={site.tone} label={site.stateText} />}
       actions={!isNarrow && !isPanelOpen ? <Button label="Show preview" onClick={() => setPanelOpen(true)} /> : undefined}
       panel={isNarrow ? undefined : { title: 'Your ad on our sites', isOpen: isPanelOpen, onClose: () => setPanelOpen(false), children: look }}>
       <VStack gap={8}>
@@ -228,7 +228,7 @@ function CardScreen({ site, reload, stale }: { site: Detail; reload: () => Promi
             </>
           )}
           {checked && <Banner status={checked.status} title={checked.title} />}
-          {!site.paidUntil && <Text type="supporting" display="block">You do not want our ad on your site? <Link href="/advertise">Pay to be shown</Link> instead.</Text>}
+          {!site.paidUntil && <Text type="supporting" display="block">You do not want our ad on your site? <Link href="/advertise">Advertise</Link> instead, and pay.</Text>}
           {site.looks.length > 0 && !site.asked && (
             <VStack gap={3} role="list" aria-label="What we found">
               {site.looks.map((l) => (
@@ -275,5 +275,5 @@ function CardScreen({ site, reload, stale }: { site: Detail; reload: () => Promi
 export default function Card({ params }: { params: Record<string, string> }) {
   const { data, error, load } = useLoad<Detail>(`/api/sites/${params.id}`);
   if (data && data.id === params.id) return <CardScreen key={data.id} site={data} reload={load} stale={error} />;
-  return <Page title="Your site" trail={[{ label: 'Your sites', to: '/' }]}>{error ? <Failed message={error} onRetry={() => void load()} /> : <LoadingRows />}</Page>;
+  return <Page title="Your site" trail={[{ label: 'Cross-promotion', to: '/' }]}>{error ? <Failed message={error} onRetry={() => void load()} /> : <LoadingRows />}</Page>;
 }

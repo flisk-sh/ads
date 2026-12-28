@@ -125,7 +125,7 @@ function ProductCard({ product, most, reload }: { product: Product; most: number
 export default function Affiliates() {
   const { data, error, load } = useLoad<Products>('/api/products');
   const done = useRoute().query.get('done');
-  const about = 'Affiliates are people who tell others about your product and get a reward when somebody buys. Each one gets a discount code of their own, and you write down what each code sold.';
+  const about = 'A YouTuber shares your product and brings a buyer. You pay them a part. Each person who shares gets a discount code of their own, and you write down what each code sold.';
   return (
     <Page title="Affiliates" width="text" about={about}>
       <Unsaved>

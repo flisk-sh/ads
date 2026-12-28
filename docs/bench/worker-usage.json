@@ -1,0 +1,12 @@
+{
+  "measuredAt": "2026-12-28T17:09:48.911Z",
+  "day": "2026-12-27",
+  "dailyLimit": 100000,
+  "scripts": [
+    {
+      "script": "flisk-ads",
+      "requests": 850,
+      "errors": 0
+    }
+  ]
+}

@@ -63,7 +63,7 @@ function Key() {
         <Button variant="primary" label={data.made ? 'Make a new key' : 'Make a key'} clickAction={make} />
         {data.made !== null && <Button variant="destructive" label="Delete key" clickAction={remove} />}
       </HStack>
-      <Text type="supporting">A new key stops the old one. Whoever has the key can change your cards, so keep it on your own computer or server.</Text>
+      <Text type="supporting">A new key stops the old one. Whoever has the key can change your ads, so keep it on your own computer or server.</Text>
     </VStack>
   );
 }
@@ -71,7 +71,7 @@ function Key() {
 export default function Developers() {
   const { who } = useSession();
   return (
-    <Page title="API" width="text" about="A program or an agent can add your site and make your card.">
+    <Page title="API" width="text" about="A program or an agent can add your site and make your ad.">
       <VStack gap={8}>
         <VStack gap={3}>
           <Heading level={2}>Your key</Heading>
@@ -81,7 +81,7 @@ export default function Developers() {
           <Heading level={2}>API</Heading>
           <CodeBlock code={CURL} title="Your sites" isWrapped width="100%" />
           <CodeBlock code={ADD} title="Add a site" isWrapped width="100%" />
-          <Text display="block">Every call is described in <Link href="/openapi.json" isExternalLink>openapi.json</Link>. A new card still waits for a yes from a person.</Text>
+          <Text display="block">Every call is described in <Link href="/openapi.json" isExternalLink>openapi.json</Link>. A new ad still waits for a yes from a person.</Text>
         </VStack>
         <VStack gap={3}>
           <Heading level={2}>MCP</Heading>

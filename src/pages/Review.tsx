@@ -1,4 +1,4 @@
-// Yes or no to each card that waits, and what runs. The reason is in no form, so Enter in it never says yes.
+// Yes or no to each ad that waits, and what runs. The reason is in no form, so Enter in it never says yes.
 import { useState } from 'react';
 import { Badge } from '@astryxdesign/core/Badge';
 import { Banner } from '@astryxdesign/core/Banner';
@@ -42,19 +42,20 @@ function Ask({ item, categories, onDone }: { item: Waiting; categories: Reviews[
   return (
     <Card padding={5}>
       <Grid columns={{ minWidth: 280, max: 2 }} gap={6}>
-        <Preview title={`The card of ${card.by}`} looks={['card']} card={{ ...card, label: 'Partner' }} />
+        <Preview title={`The ad of ${card.by}`} looks={['card']} card={{ ...card, label: 'Partner' }} />
         <VStack gap={4}>
           <MetadataList>
-            <MetadataListItem label="Goes to"><Link href={card.link} isExternalLink rel="noopener noreferrer nofollow">{card.link}</Link></MetadataListItem>
+            <MetadataListItem label="A click opens"><Link href={card.link} isExternalLink rel="noopener noreferrer nofollow">{card.link}</Link></MetadataListItem>
             <MetadataListItem label="From">{`${item.login}, ${day(item.created)}`}</MetadataListItem>
-            <MetadataListItem label="Our card">{item.proved ? 'On their page' : 'Not on their page yet. A yes counts from the day it is.'}</MetadataListItem>
+            <MetadataListItem label="Our ad">{item.proved ? 'On their page' : 'Not on their page yet. If you say yes, their ad starts when ours is there.'}</MetadataListItem>
             {item.look.length > 0 && <MetadataListItem label="Look twice"><Badge variant="error" label={item.look.join(', ')} /></MetadataListItem>}
-            {item.held && <MetadataListItem label="On hold">{`${item.held} A yes lets the card run again.`}</MetadataListItem>}
-            <MetadataListItem label="Keywords">{`${item.keywords.join(', ') || 'none'}. A no stops the card with them.`}</MetadataListItem>
+            {item.held && <MetadataListItem label="On hold">{`${item.held} A yes lets the ad run again.`}</MetadataListItem>}
+            {item.keywords.length > 0 && <MetadataListItem label="Keywords">{`${item.keywords.join(', ')}. Say no if these do not fit the ad.`}</MetadataListItem>}
           </MetadataList>
           <Selector label="Category" value={category} onChange={(v) => setCategory(v ?? item.category)} options={Object.entries(categories).map(([value, label]) => ({ value, label }))} />
           <TextInput label="Reason, for a no" htmlName="reason" placeholder="What the partner should change" value={reason} onChange={(v) => setReason([...v].slice(0, LIMITS.reason).join(''))} />
           {error && <Banner status="error" title={error} />}
+          <Text weight="semibold">Is this ad, and the site behind it, fine for a child to see?</Text>
           <HStack gap={2} wrap="wrap">
             <Button variant="primary" label="Yes, show it" isDisabled={isBusy} clickAction={() => decide('yes')} />
             <Button variant="destructive" label="No" isDisabled={isBusy} clickAction={() => decide('no')} />
@@ -88,7 +89,7 @@ function Runs({ item, onDone }: { item: Running; onDone: () => Promise<unknown> 
           <MetadataListItem label="Category">{item.category}</MetadataListItem>
           <MetadataListItem label="From">{item.login}</MetadataListItem>
           <MetadataListItem label="Keywords">{item.keywords.join(', ') || 'None'}</MetadataListItem>
-          <MetadataListItem label="Our card">{item.misses ? `Missing for ${item.misses} ${item.misses === 1 ? 'day' : 'days'}` : 'On their page'}</MetadataListItem>
+          <MetadataListItem label="Our ad">{item.misses ? `Missing for ${item.misses} ${item.misses === 1 ? 'day' : 'days'}` : 'On their page'}</MetadataListItem>
           {item.held && <MetadataListItem label="On hold">{item.held}</MetadataListItem>}
         </MetadataList>
         {item.reports.length > 0 && <List header={<Badge variant="error" label="Reports" />}>{item.reports.map((r, i) => <ListItem key={i} label={<Text>{r}</Text>} />)}</List>}
@@ -98,7 +99,7 @@ function Runs({ item, onDone }: { item: Running; onDone: () => Promise<unknown> 
           : (
             <HStack gap={2} wrap="wrap" vAlign="end">
               <TextInput label="Reason" value={reason} onChange={(v) => setReason([...v].slice(0, LIMITS.reason).join(''))} />
-              <Button variant="destructive" label="Stop this card" isDisabled={!reason.trim()} clickAction={() => hold(reason)} />
+              <Button variant="destructive" label="Stop this ad" isDisabled={!reason.trim()} clickAction={() => hold(reason)} />
             </HStack>
           )}
       </VStack>
@@ -106,7 +107,7 @@ function Runs({ item, onDone }: { item: Running; onDone: () => Promise<unknown> 
   );
 }
 
-/** A partner with its own ad manager: open the page, see our card, say so (docs/adr/0022). */
+/** A partner with its own ad manager: open the page, see our ad, say so (docs/adr/0022). */
 function See({ item, onDone }: { item: PageToSee; onDone: () => Promise<unknown> }) {
   const [error, setError] = useState('');
   const seen = async (answer: 'yes' | 'no') => {
@@ -121,15 +122,16 @@ function See({ item, onDone }: { item: PageToSee; onDone: () => Promise<unknown>
   return (
     <Card padding={5}>
       <VStack gap={3}>
-        <Text display="block">{`${item.login} says our card is on this page:`}</Text>
+        <Text display="block">{`${item.login} says our ad is on this page:`}</Text>
         <Link href={item.page} isExternalLink rel="noopener noreferrer nofollow">{item.page}</Link>
-        <CodeBlock code={item.link} title="Our card there must lead to this link" isWrapped width="100%" />
-        <Preview title="Our card" looks={['card']} card={{ ...OURS, label: 'Partner' }} />
+        <CodeBlock code={item.link} title="Our ad there must lead to this link" isWrapped width="100%" />
+        <Preview title="Our ad" looks={['card']} card={{ ...OURS, label: 'Partner' }} />
         {error && <Banner status="error" title={error} />}
         <HStack gap={2} wrap="wrap">
-          <Button variant="primary" label="I see our card there" clickAction={() => seen('yes')} />
-          <Button variant="destructive" label="Not there" clickAction={() => seen('no')} />
+          <Button variant="primary" label="Yes, our ad is there" clickAction={() => seen('yes')} />
+          <Button variant="destructive" label="No, it is not there" clickAction={() => seen('no')} />
         </HStack>
+        <Text type="supporting">If you press no, they see that on their page and can try again.</Text>
       </VStack>
     </Card>
   );
@@ -138,29 +140,29 @@ function See({ item, onDone }: { item: PageToSee; onDone: () => Promise<unknown>
 export default function Review() {
   const { data, error, load } = useLoad<Reviews>('/api/review');
   return (
-    <Page title="Review" width="mixed" about="Would you be happy for a child to see this card, and the site behind it?" actions={<Button label="The rules" href="/rules" />}>
+    <Page title="Review" width="mixed" about="Say yes or no to each new ad. Then open each page below and see if our ad is there." actions={<Button label="The rules" href="/rules" />}>
       {!data ? (error ? <Failed message={error} onRetry={() => void load()} /> : <LoadingRows />) : (
         <VStack gap={8}>
           {error && <Banner status="error" title={error} />}
-          <Text type="supporting">{`People with a product in Affiliates: ${data.makers}`}</Text>
           <VStack gap={4}>
-            <Heading level={2}>{`Waiting for you (${data.waiting.length})`}</Heading>
+            <Heading level={2}>{`Ads to say yes or no to (${data.waiting.length})`}</Heading>
             {data.waiting.map((w) => <Ask key={w.id} item={w} categories={data.categories} onDone={load} />)}
-            {!data.waiting.length && <Empty icon={CheckCircleIcon} title="No card is waiting" message="When a partner sends a card, you say yes or no to it here." />}
+            {!data.waiting.length && <Empty icon={CheckCircleIcon} title="No ad is waiting" message="When a partner sends an ad, you say yes or no to it here." />}
           </VStack>
           {data.pages.length > 0 && (
             <VStack gap={4}>
-              <Heading level={2}>{`Pages to look at (${data.pages.length})`}</Heading>
+              <Heading level={2}>{`Pages to check (${data.pages.length})`}</Heading>
               {data.pages.map((s) => <See key={s.id} item={s} onDone={load} />)}
             </VStack>
           )}
+          <Text type="supporting">{`People who added a product under Affiliates: ${data.makers}`}</Text>
           <VStack gap={4}>
             <Heading level={2}>{`Running (${data.running.length})`}</Heading>
             {data.running.map((r) => <Runs key={r.id} item={r} onDone={load} />)}
             {!data.running.length && (
               <VStack gap={3}>
-                <Empty icon={MegaphoneIcon} title="No partner is live yet" message="Until then, our sites show our own card:" />
-                <Preview title="Our own card" looks={['card']} card={OURS} />
+                <Empty icon={MegaphoneIcon} title="No partner is live yet" message="Until then, our sites show our own ad:" />
+                <Preview title="Our own ad" looks={['card']} card={OURS} />
               </VStack>
             )}
           </VStack>

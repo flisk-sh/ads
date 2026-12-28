@@ -3,7 +3,7 @@
   "info": {
     "title": "Flisk Partners API",
     "version": "1.0.0",
-    "description": "Add your site to the Flisk card exchange and make its card. A person at Flisk says yes to every new card. Make a key on https://partners.flisk.si/developers. A key can make 300 calls a day."
+    "description": "Add your site to the Flisk card exchange and make its ad. A person at Flisk says yes to every new ad. Make a key on https://partners.flisk.si/developers. A key can make 300 calls a day."
   },
   "servers": [
     {
@@ -33,7 +33,7 @@
     "/v1/sites": {
       "get": {
         "operationId": "listSites",
-        "summary": "Your sites and their cards",
+        "summary": "Your sites and their ads",
         "security": [
           {
             "apiKey": []
@@ -100,7 +100,7 @@
       },
       "post": {
         "operationId": "addSite",
-        "summary": "Add the page that will show our card",
+        "summary": "Add the page that will show our ad",
         "security": [
           {
             "apiKey": []
@@ -309,7 +309,7 @@
     "/v1/sites/{id}/card": {
       "post": {
         "operationId": "saveCard",
-        "summary": "Create or change the card of a site",
+        "summary": "Create or change the ad of a site",
         "security": [
           {
             "apiKey": []
@@ -345,12 +345,12 @@
                   "link": {
                     "type": "string",
                     "format": "uri",
-                    "description": "A page on the host of the site. Without it, the link stays; a first card links to the site."
+                    "description": "A page on the host of the site. Without it, the link stays; a first ad links to the site."
                   },
                   "image": {
                     "type": "string",
                     "contentEncoding": "base64",
-                    "description": "PNG, JPEG or WebP, at most 100 KB, best 16:9. Needed for the first card."
+                    "description": "PNG, JPEG or WebP, at most 100 KB, best 16:9. Needed for the first ad."
                   },
                   "keywords": {
                     "type": "array",
@@ -371,7 +371,7 @@
         },
         "responses": {
           "200": {
-            "description": "The site. The card waits for a yes.",
+            "description": "The site. The ad waits for a yes.",
             "content": {
               "application/json": {
                 "schema": {
@@ -462,7 +462,7 @@
     "/v1/sites/{id}/check": {
       "post": {
         "operationId": "checkSite",
-        "summary": "Look for our card on the page",
+        "summary": "Look for our ad on the page",
         "security": [
           {
             "apiKey": []
@@ -568,7 +568,7 @@
                   "page": {
                     "type": "string",
                     "format": "uri",
-                    "description": "Only with ownAdManager: the page that shows our card, on the host of the site."
+                    "description": "Only with ownAdManager: the page that shows our ad, on the host of the site."
                   }
                 }
               }
@@ -824,7 +824,7 @@
               "null"
             ],
             "format": "uri",
-            "description": "With ownAdManager: the page that shows our card."
+            "description": "With ownAdManager: the page that shows our ad."
           },
           "materials": {
             "oneOf": [
@@ -871,7 +871,7 @@
                 "type": "null"
               }
             ],
-            "description": "With ownAdManager: our card for your ad manager."
+            "description": "With ownAdManager: our ad for your ad manager."
           }
         },
         "required": [

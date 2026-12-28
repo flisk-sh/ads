@@ -1,6 +1,6 @@
-// partners.flisk.si: an ad exchange. Partners show our card, we show theirs (docs/adr/0004). The pages are static files (docs/adr/0012);
+// partners.flisk.si: an ad exchange. Partners show our ad, we show theirs (docs/adr/0004). The pages are static files (docs/adr/0012);
 // the Worker runs for these only:
-//   GET  /api/place/<place>   the cards for a place on a Flisk site; the same answer for everybody
+//   GET  /api/place/<place>   the ads for a place on a Flisk site; the same answer for everybody
 //   GET  /api/products, and forms under it: a maker's products, codes and sales (docs/adr/0015)
 //   GET  /api/todo             how many cards and reports wait for the owner, as two numbers
 //   GET  /i/<id>              a partner's picture
@@ -35,11 +35,11 @@ const json = (body, status = 200, headers = {}) => Response.json(body, { status,
 const CLOSED = 'Sign-in and your sites are not available right now. Please come back later.';
 
 const cardOf = (origin) => (c) => ({ id: c.id, title: c.title, text: c.text, link: c.link, image: `${origin}/i/${c.image}`, by: c.by, label: 'Partner', topics: c.topics, report: `${origin}/report?card=${c.id}` });
-/** The picture and the report link have the address that was asked: Voto and Ranker refuse a card that points to another one. */
+/** The picture and the report link have the address that was asked: Voto and Ranker refuse an ad that points to another one. */
 async function placeAnswer(place, origin, call) {
   const own = { id: 'course', title: COURSE.title, text: COURSE.text, link: courseLink('flisk', place), image: origin + COURSE.image, by: 'learn.flisk.si', label: 'From Flisk' };
   // Without the object there are no partners' cards, and our own still shows. Asked again after a minute.
-  const cards = await call('cards', { place }).catch((e) => { console.error('no cards', e?.message); return null; });
+  const cards = await call('cards', { place }).catch((e) => { console.error('no ads', e?.message); return null; });
   return Response.json({ place, cards: (cards ?? []).map(cardOf(origin)), own }, { headers: { 'access-control-allow-origin': '*', 'cache-control': `public, max-age=${cards ? 3600 : 60}` } });
 }
 

@@ -11,7 +11,7 @@ const send = (path, init) => worker.fetch(new Request(ORIGIN + path, init), env,
 it('the public pages open without the object', async () => {
   for (const path of ['/', '/rules', '/data']) expect((await send(path, { headers: { cookie: 'flisk_ads=whatever' } })).status).toBe(200);
 });
-it('a place shows our own card, and is asked again soon', async () => {
+it('a place shows our own ad, and is asked again soon', async () => {
   const res = await send('/api/place/games-list');
   expect(res.status).toBe(200);
   expect(res.headers.get('cache-control')).toBe('public, max-age=60');

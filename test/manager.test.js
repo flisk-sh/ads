@@ -27,11 +27,11 @@ describe('a partner with its own ad manager (docs/adr/0022)', () => {
     expect(await s.place()).toHaveLength(1);
   });
 
-  test('a card drawn by a script waits for a person, whose look counts for 30 days', async () => {
+  test('an ad drawn by a script waits for a person, whose look counts for 30 days', async () => {
     const s = await partner();
     s.pages[`${URL_}play`] = '<div id="ads"></div>';
     expect(await s.check()).toBe(`/sites/${s.id}?done=asked`);
-    expect(await s.mine()).toMatchObject({ asked: true, stateText: 'Waiting for a person to see our card' });
+    expect(await s.mine()).toMatchObject({ asked: true, stateText: 'We are checking your page' });
     const review = await s.get('/api/review', 1);
     expect(review.pages).toMatchObject([{ id: s.id, page: `${URL_}play` }]);
     expect((await s.send('/api/review/seen', { as: 2, form: { site: s.id, page: `${URL_}play`, answer: 'yes' } })).status).toBe(404);
@@ -54,16 +54,27 @@ describe('a partner with its own ad manager (docs/adr/0022)', () => {
     expect((await s.get('/api/review', 1)).pages).toHaveLength(1);
   });
 
-  test('a page that does not open says why, and "Not there" ends the wait', async () => {
+  test('a page our program proved before says its own error, and nobody is asked', async () => {
     const s = await partner();
-    expect(await s.check(`${URL_}gone`)).toBe(`/sites/${s.id}?done=missing`);
+    s.pages[`${URL_}play`] = `<a href="${(await s.mine()).materials.link}">Course</a>`;
+    await s.check();
+    delete s.pages[`${URL_}play`];
+    expect(await s.check()).toBe(`/sites/${s.id}?done=missing`);
+    expect((await s.get('/api/review', 1)).pages).toEqual([]);
+  });
+
+  test('a page that does not open goes to a person, and "Not there" ends the wait', async () => {
+    const s = await partner();
+    // Our program cannot open it, so a person does: some sites turn programs away.
+    expect(await s.check(`${URL_}gone`)).toBe(`/sites/${s.id}?done=asked`);
+    expect((await s.mine()).asked).toBe(true);
     s.pages[`${URL_}play`] = '<div></div>';
     await s.check();
     await s.send('/api/review/seen', { as: 1, form: { site: s.id, page: `${URL_}play`, answer: 'no' } });
     expect((await s.get('/api/review', 1)).pages).toEqual([]);
     const mine = await s.mine();
     expect(mine.asked).toBe(false);
-    expect(mine.looks[0].note).toContain('did not see our card');
+    expect(mine.looks[0].note).toContain('did not see our ad');
   });
 
   test('ours put up first and then taken away is said, also before theirs exists', async () => {

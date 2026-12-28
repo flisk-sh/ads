@@ -1,4 +1,4 @@
-// The first step: the page that will show our card, and what it is about.
+// The first step: the page that will show our ad, and what it is about.
 import { useState } from 'react';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
@@ -27,7 +27,7 @@ export function AddSite() {
     setError('');
     try {
       const { to } = await send('/api/sites', { url, category, manager: how === 'manager' ? 'yes' : null });
-      // The words go on to the card, where they are typed already.
+      // The words go on to the ad, where they are typed already.
       go(carried.length ? `${to}?${new URLSearchParams(carried)}` : to);
     } catch (e) {
       setError(wordsOf(e));
@@ -35,16 +35,16 @@ export function AddSite() {
   });
   return (
     <VStack gap={4}>
-      <TextInput label="The page that will show our card" htmlName="url" inputMode="url" autoCapitalize="none" autoComplete="url" hasSpellCheck={false}
+      <TextInput label="The page that will show our ad" htmlName="url" inputMode="url" autoCapitalize="none" autoComplete="url" hasSpellCheck={false}
         value={url} onChange={setUrl} onEnter={() => void add()} placeholder="https://your-site.com/" isRequired
-        description="Your home page is the best one. We open this page to check. An app on Ship is fine too: use its address that ends in .app.flisk.si." />
+        description="Your home page is the best one. We open this page to check." />
       <Selector label="What it is about" placeholder="Choose" isRequired value={category} onChange={(v) => setCategory(v ?? '')}
         options={Object.entries(CATEGORIES).map(([value, label]) => ({ value, label }))}
-        description={'It decides where your card can show. "Something else" shows nowhere until we find a place for it.'} />
-      <Text type="supporting"><Link href="/rules" type="supporting">See the table of categories</Link></Text>
-      <RadioList label="How will you show our card?" value={how} onChange={setHow}>
-        <RadioListItem value="html" label="Paste our HTML" description="One block of HTML, no script." />
-        <RadioListItem value="manager" label="With our own ad manager" description="You get our title, button text, link and pictures." />
+        description={'It decides where your ad can show. "Something else" shows nowhere until we find a place for it.'} />
+      <Text type="supporting"><Link href="/rules" type="supporting">See which of our sites would show your ad</Link></Text>
+      <RadioList label="How will you show our ad?" value={how} onChange={setHow}>
+        <RadioListItem value="html" label="Copy and paste our code (easiest)" description="A few lines of HTML that you put into your page." />
+        <RadioListItem value="manager" label="My site already has a tool for ads" description="You get our words, link and pictures, and put them into that tool." />
       </RadioList>
       {error && <Banner status="error" title={error} endContent={error === ADDED_BEFORE ? <Link href="/">Open your sites</Link> : undefined} />}
       <Button variant="primary" label="Add site" clickAction={add} />

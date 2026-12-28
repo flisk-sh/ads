@@ -1,5 +1,5 @@
 // The API for programs (docs/adr/0021), described in public/openapi.json. It does what the pages do, with the same rules and limits;
-// worker/mcp.js calls the same operations. A person makes the key on /developers and every new card still waits for a yes.
+// worker/mcp.js calls the same operations. A person makes the key on /developers and every new ad still waits for a yes.
 import { cardLink, category, keywords, LIMITS, picture, Problem, siteAddress, words } from './rules.js';
 import { CATEGORIES, placesFor } from './places.js';
 import { detailView } from './words.js';
@@ -17,10 +17,10 @@ export async function newKey(call, user) {
   return key;
 }
 
-/** The page that shows our card, for a partner with its own ad manager (docs/adr/0022). On the site's own host, like a card's link. */
+/** The page that shows our ad, for a partner with its own ad manager (docs/adr/0022). On the site's own host, like an ad's link. */
 export const setPage = (call, site, owner, page) => call('setPage', { id: site.id, owner, page: cardLink(page, site.url) });
 
-/** The one place that checks and saves a card, for the pages and for programs. `bytes` is a new picture, or null to keep it. */
+/** The one place that checks and saves an ad, for the pages and for programs. `bytes` is a new picture, or null to keep it. */
 export async function saveCard(call, site, owner, { title, text, link, bytes, topics }) {
   const image = bytes ? { type: picture(bytes), base64: base64(bytes) } : null;
   await call('saveCard', { id: site.id, owner, title: words(title, LIMITS.title, 'The title'), text: words(text, LIMITS.text, 'The text'), link: cardLink(link, site.url), image, topics: keywords(topics, site.category) });
@@ -143,7 +143,7 @@ export async function api(request, env, call, ctx, cached) {
     if (!route) return apiError(405, 'method_not_allowed', 'This address does not take that method.', { allow: here.map(([m]) => m).join(', ') });
     const [, path, run, status = 200] = route;
     const who = await caller(request, call);
-    // A check needs no body. With one, it names the page that shows our card.
+    // A check needs no body. With one, it names the page that shows our ad.
     const body = method === 'POST' ? await readJson(request, { optional: pathname.endsWith('/check') }) : undefined;
     return Response.json(await run(operations(call, who, env.PUBLIC_ORIGIN), path.exec(pathname)[1], body), { status, headers: HEADERS });
   } catch (e) {

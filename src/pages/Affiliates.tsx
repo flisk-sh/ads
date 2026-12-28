@@ -165,7 +165,7 @@ export default function Affiliates() {
     return next;
   }), []);
   useLeaveGuard(unsaved.size > 0);
-  const about = 'People share your product with a discount code. You write down what each code sold.';
+  const about = 'Affiliates are people who tell others about your product and get a reward when somebody buys. Each one gets a discount code of their own, and you write down what each code sold.';
   return (
     <Page title="Affiliates" width="text" about={about}>
       <Unsaved.Provider value={mark}>

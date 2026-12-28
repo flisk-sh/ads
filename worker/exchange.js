@@ -34,19 +34,21 @@ export class Exchange {
   async check({ id, owner }) {
     const site = this.store.mayCheck({ id, owner });
     if (!site) return null;
-    // Without a page of its own, the site's address is the page that shows our card.
+    // Without a page of its own, the site's address is the page that shows our ad.
     const page = site.page ?? site.url;
     if (site.manager && !site.page) this.store.setPage({ id, owner, page });
     let found = await checkPage(page, site.code, this.fetch_);
     // An ad manager often draws with scripts, which we do not run. Then a person looks (docs/adr/0022).
-    const asked = Boolean(site.manager && found.unread);
-    if (asked) found = { ok: false, note: 'We cannot read our card on that page, because a script may draw it. A person at Flisk will look. There is nothing else for you to do.' };
+    // A person can open what our program cannot: a page drawn by scripts, or one that turns programs away.
+    // Only a site that unseen() lists: a page our program proved before keeps its own error.
+    const asked = Boolean(site.manager && !found.ok && (!site.proved || site.misses || site.confirmed));
+    if (asked) found = { ok: false, note: 'Our program could not see our ad on that page, so a person at Flisk will open it. There is nothing else for you to do.' };
     const counted = this.store.looked({ id, ok: found.ok, note: found.note, asked: true });
     if (counted.ok) await this.wake();
     return { ...counted, asked: asked && !counted.ok };
   }
 
-  /** The owner's look at a page. A card it proves is looked at daily from then on. */
+  /** The owner's look at a page. An ad it proves is looked at daily from then on. */
   async seen(args) {
     this.store.seen(args);
     await this.wake();

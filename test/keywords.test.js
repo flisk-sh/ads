@@ -17,7 +17,7 @@ describe('the list', () => {
   });
 });
 
-describe('keywords on a card', () => {
+describe('keywords on an ad', () => {
   test('the picker has the list, without numbers when Trends gives none', async () => {
     const s = site();
     const id = await s.addSite(2);
@@ -57,7 +57,7 @@ describe('keywords on a card', () => {
 });
 
 describe('what a site gets', () => {
-  test('each card comes with its accepted keywords, and ?about= changes nothing', async () => {
+  test('each ad comes with its accepted keywords, and ?about= changes nothing', async () => {
     const s = site();
     const id = await s.live(2);
     expect((await s.place())[0].topics).toEqual([]);
@@ -109,7 +109,7 @@ describe('what we tell partners', () => {
     for (const id of ['watch:space-moon', 'about:sea']) expect(topic(p, id).note, id).not.toBe('unused');
     const numbers = { state: 'ok', updated: '2026-12-26', numbers: { 'kind:racing': { people: 12, before: 9 }, 'about:sea': { people: 6, before: null } } };
     expect(picker({ category: 'games' }, [], numbers).rising.map((r) => r.id)).toEqual(['about:sea']);
-    expect(stands(await told('developer-tools'))).toEqual(['Keywords do nothing for your card today.']);
+    expect(stands(await told('developer-tools'))).toEqual(['Keywords do nothing for your ad today.']);
   });
 });
 

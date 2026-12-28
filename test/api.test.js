@@ -19,7 +19,7 @@ async function program() {
 const SITE = { url: 'https://game.example.com/', category: 'games' };
 
 describe('the API (docs/adr/0021)', () => {
-  test('a program adds a site, makes its card, pastes and checks, and a person still says yes', async () => {
+  test('a program adds a site, makes its ad, pastes and checks, and a person still says yes', async () => {
     const s = await program();
     const made = await s.call('/v1/sites', { body: SITE });
     expect(made.status).toBe(201);

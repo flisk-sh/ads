@@ -28,7 +28,7 @@ export default function Report() {
   });
   if (!/^[a-z0-9]{10}$/.test(site)) return <Missing />;
   return (
-    <Page title="Report a card" width="text">
+    <Page title="Report an ad" width="text">
       <VStack gap={4}>
         <Text display="block">Tell us what is wrong with it. A person reads it. The partner does not see who wrote it.</Text>
         <TextInput label="What is wrong?" htmlName="reason" isRequired value={reason} onChange={(v) => setReason([...v].slice(0, LIMITS.reason).join(''))} onEnter={() => void report()} />

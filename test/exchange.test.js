@@ -3,7 +3,7 @@ import { describe, expect, test } from 'bun:test';
 import { DAY, ORIGIN, PNG, site } from './helpers.js';
 
 describe('from sign-up to live', () => {
-  test('a card shows only when it has a yes AND our card is on the page', async () => {
+  test('an ad shows only when it has a yes AND our ad is on the page', async () => {
     const s = site();
     const id = await s.addSite(2);
     expect((await s.send(`/api/sites/${id}/card`, { as: 2, form: s.card() })).status).toBe(200);
@@ -19,7 +19,7 @@ describe('from sign-up to live', () => {
     expect(new Uint8Array(await img.arrayBuffer())).toEqual(PNG);
   });
 
-  test('our card alone is not enough either, and a no says why', async () => {
+  test('our ad alone is not enough either, and a no says why', async () => {
     const s = site();
     const id = await s.addSite(2);
     await s.send(`/api/sites/${id}/card`, { as: 2, form: s.card() });
@@ -44,7 +44,7 @@ describe('from sign-up to live', () => {
     expect((await s.place())[0].title).toBe('Better name');
   });
 
-  test('a card goes only where its category fits, and the reviewer can correct the category', async () => {
+  test('an ad goes only where its category fits, and the reviewer can correct the category', async () => {
     const s = site();
     await s.live(2, 'https://api.example.com/', 'developer-tools');
     expect(await s.place('games-list')).toHaveLength(1);
@@ -58,7 +58,7 @@ describe('from sign-up to live', () => {
 });
 
 describe('the daily look', () => {
-  test('one missed day is forgiven, two stop the card, and it starts again by itself', async () => {
+  test('one missed day is forgiven, two stop the ad, and it starts again by itself', async () => {
     const s = site();
     const id = await s.live();
     expect(s.storage.alarm).toBe(s.clock.t + DAY);
@@ -102,7 +102,7 @@ describe('who may do what', () => {
     expect(await s.place()).toHaveLength(1);
   });
 
-  test('only a reviewer sees the list, decides or stops a card', async () => {
+  test('only a reviewer sees the list, decides or stops an ad', async () => {
     const s = site();
     const id = await s.live();
     expect((await s.send('/api/review', { as: 2 })).status).toBe(404);
@@ -127,7 +127,7 @@ describe('who may do what', () => {
     expect(s.object.store.one('SELECT count(*) n FROM site').n).toBe(0);
   });
 
-  test('three different people who report a card stop it; one person three times does not', async () => {
+  test('three different people who report an ad stop it; one person three times does not', async () => {
     const s = site();
     const id = await s.live();
     for (let i = 0; i < 3; i++) await s.send('/api/report', { as: 5, form: { site: id, reason: 'Bad' } });
@@ -188,7 +188,7 @@ test('what a partner typed is kept as it is, and the snippet to paste holds noth
   expect(readFileSync(new URL('../public/preview.js', import.meta.url), 'utf8')).not.toMatch(/innerHTML|insertAdjacentHTML|document\.write/);
 });
 
-test('the public answer: any site may read it for an hour, and our own card names the place', async () => {
+test('the public answer: any site may read it for an hour, and our own ad names the place', async () => {
   const s = site();
   const r = await s.send('/api/place/videos-home');
   expect(r.headers.get('access-control-allow-origin')).toBe('*');

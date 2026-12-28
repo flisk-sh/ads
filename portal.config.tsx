@@ -15,7 +15,7 @@ export default definePortal({
   menu: [{ title: 'About', isTitleHidden: true, items: [{ label: 'Rules', to: '/rules', icon: ScaleIcon, selectedIcon: ScaleSolid, picture: 'doc' }, { label: 'API', to: '/developers', icon: CommandLineIcon, selectedIcon: CommandLineSolid, picture: 'doc' }] }],
   screens: [
     { path: '/', title: 'Your sites', page: lazy(() => import('./src/pages/Start.tsx')), words: ['start', 'sites'] },
-    { path: '/new', title: 'Add your site', page: lazy(() => import('./src/pages/NewCard.tsx')), words: ['add', 'create', 'site'], needsSignIn: true },
+    { path: '/new', title: 'Add your site', page: lazy(() => import('./src/pages/NewCard.tsx')), words: ['add', 'create', 'site'] },
     { path: '/affiliates', title: 'Affiliates', page: lazy(() => import('./src/pages/Affiliates.tsx')), words: ['discount', 'code', 'sales', 'product'], needsSignIn: true },
     { path: '/sites/:id', title: 'Your site', page: lazy(() => import('./src/pages/Card.tsx')), needsSignIn: true, isHidden: true },
     { path: '/developers', title: 'API', page: lazy(() => import('./src/pages/Developers.tsx')), words: ['key', 'mcp', 'agent', 'program'] },

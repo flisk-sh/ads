@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { site } from './helpers.js';
 
-test('a no is shown at once, also when our card is not on the page yet', async () => {
+test('a no is shown at once, also when our ad is not on the page yet', async () => {
   const s = site();
   const id = await s.addSite(2);
   await s.send(`/api/sites/${id}/card`, { as: 2, form: s.card() });
@@ -11,19 +11,19 @@ test('a no is shown at once, also when our card is not on the page yet', async (
   expect((await s.page(id)).stateText).toBe('Not accepted');
   expect((await s.page(id)).says).toContain('The picture is blurry.');
   await s.send(`/api/sites/${id}/card`, { as: 2, form: s.card() });
-  expect((await s.page(id)).stateText).toBe('Put our card on your page');
+  expect((await s.page(id)).stateText).toBe('Put our ad on your page');
 });
 test('the reason for a no is in no form, so Enter in it never says yes', () => {
   // The browser test presses Enter there. Here: the review page has no form and no submit button, and nothing happens on Enter.
   const review = readFileSync(new URL('../src/pages/Review.tsx', import.meta.url), 'utf8');
   expect(review).not.toMatch(/type="submit"|onEnter|FormLayout/);
 });
-test('a card on hold runs again with a yes to its next version, and its reports are settled', async () => {
+test('an ad on hold runs again with a yes to its next version, and its reports are settled', async () => {
   const s = site();
   const id = await s.live();
   for (const as of [5, 6, 7]) await s.send('/api/report', { as, form: { site: id, reason: 'Bad' } });
   expect(await s.place()).toHaveLength(0);
-  expect((await s.page(id)).says).toContain('We stopped your card');
+  expect((await s.page(id)).says).toContain('We stopped your ad');
   await s.send(`/api/sites/${id}/card`, { as: 2, form: s.card({ title: 'Better' }) });
   expect((await s.get('/api/review', 1)).waiting[0].held).toContain('Three people');
   await s.yes({ answer: 'no', reason: 'Still bad.' });

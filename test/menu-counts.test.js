@@ -1,8 +1,8 @@
-// The menu's numbers come with the cards, in one request. How many cards wait is only for a reviewer.
+// The menu's numbers come with the ads, in one request. How many cards wait is only for a reviewer.
 import { expect, test } from 'bun:test';
 import { site } from './helpers.js';
 
-test('the answer with the cards has what the menu says next to its other rows', async () => {
+test('the answer with the ads has what the menu says next to its other rows', async () => {
   const s = site();
   const id = await s.addSite(2);
   await s.send(`/api/sites/${id}/card`, { as: 2, form: s.card() });

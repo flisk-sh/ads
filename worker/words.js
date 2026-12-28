@@ -21,7 +21,7 @@ const STATES = {
 export function stateOf(s) {
   if (s.held) return 'held';
   // Ours goes up first (their step 1), then they make theirs (step 2).
-  if (!s.last) return s.proved ? 'card' : 'snippet';
+  if (!s.last) return !s.proved ? 'snippet' : s.misses >= MISSES ? 'stopped' : 'card';
   // A no comes first: with a card that is refused, nobody should have to put ours up to hear it.
   if (s.last.state === 'no' && !s.live) return 'no';
   if (!s.proved) return 'snippet';
@@ -108,7 +108,7 @@ export function detailView(s, trends) {
     waiting: 'You are done. A person looks at every new card. You see the answer here.',
     no: `${c?.reason ?? ''} Change the card and save it, and we look again.`,
     card: 'Our card is on your site. Now step 2: make your own card.', snippet: s.last ? 'Your card is saved. Now step 1: show our card on your site.' : 'Start with step 1: show our card on your site.', held: `We stopped your card: ${s.held} Put it right, then change your card and save it, and a person looks again.`,
-    stopped: s.manager ? 'Put our card back in your ad manager, then press "It is on this page".' : 'Put our card back and press Check. Yours starts again at once.', category: 'A person will move your site to a category that has a place, or tell you why not.',
+    stopped: s.manager ? 'Put our card back in your ad manager, then press "It is on this page".' : s.last ? 'Put our card back and press Check. Yours starts again at once.' : 'Put our card back and press Check.', category: 'A person will move your site to a category that has a place, or tell you why not.',
   }[state];
   return {
     ...siteView(s), says: asked(s, state) ? 'You are done for now. A person at Flisk will look at your page. You see the answer here.' : says, asked: asked(s, state), materials: s.manager ? materials(s) : null,

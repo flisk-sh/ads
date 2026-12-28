@@ -66,6 +66,18 @@ describe('a partner with its own ad manager (docs/adr/0022)', () => {
     expect(mine.looks[0].note).toContain('did not see our card');
   });
 
+  test('ours put up first and then taken away is said, also before theirs exists', async () => {
+    const s = site();
+    const id = await s.addSite(2);
+    const state = async () => (await s.page(id)).state;
+    s.pages[s.row(id).url] = s.snippet(id);
+    await s.send(`/api/sites/${id}/check`, { as: 2, form: {} });
+    expect(await state()).toBe('card');
+    s.pages[s.row(id).url] = '<main></main>';
+    for (let i = 0; i < 3; i++) { s.clock.t += DAY; await s.object.alarm(); }
+    expect(await state()).toBe('stopped');
+  });
+
   test('another page needs another look, and it must be on their site', async () => {
     const s = await partner();
     s.pages[`${URL_}play`] = '<div></div>';

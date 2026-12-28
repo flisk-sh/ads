@@ -21,19 +21,19 @@ export const TOOLS = [
   { name: 'list_categories', title: 'List categories', description: 'Use before add_site to pick a category. Returns each category with the Flisk sites that show it. Needs no key.', inputSchema: object({}), annotations: reads },
   { name: 'list_sites', title: 'List my sites', description: 'Use to see the sites and cards of this key, their state, what to do next and the HTML snippet to paste.', inputSchema: object({}), annotations: reads },
   { name: 'add_site', title: 'Add a site', description: `Use to add the page that will show our card. Returns the site with its id and snippet. One person can have ${LIMITS.sites} sites.`,
-    inputSchema: object({ url: { type: 'string', description: 'The https address of the page that will show our card.' }, category: { type: 'string', description: 'A category id from list_categories.' } }, ['url', 'category']), annotations: writes },
+    inputSchema: object({ url: { type: 'string', description: 'The https address of the page that will show our card.' }, category: { type: 'string', description: 'A category id from list_categories.' }, ownAdManager: { type: 'boolean', description: 'True when the site places ads itself and cannot paste our HTML. The site then comes with materials: title, button text, link and pictures.' } }, ['url', 'category']), annotations: writes },
   { name: 'save_card', title: 'Save the card of a site', description: 'Use to create or change the card that shows on Flisk sites. It waits for a yes from a person at Flisk; an accepted card keeps showing until then.',
     inputSchema: object({ id, title: { type: 'string', maxLength: LIMITS.title, description: 'What it is called.' }, text: { type: 'string', maxLength: LIMITS.text, description: 'One line that says why to open it.' },
       link: { type: 'string', description: 'Where a click goes: a page on the same host as the site. Without it, the link stays; a first card links to the site.' }, image: { type: 'string', description: 'A PNG, JPEG or WebP picture as base64, at most 100 KB, best 16:9. Needed for the first card.' },
       keywords: { type: 'array', items: { type: 'string' }, maxItems: 3, description: 'Up to 3 ids from keywordChoices of the site.' } }, ['id', 'title', 'text']), annotations: { ...writes, destructiveHint: true } },
-  { name: 'check_site', title: 'Check our card is on the page', description: `Use after the snippet is pasted. Opens the page and looks for our card. At most ${LIMITS.checksAnHour} times an hour.`, inputSchema: object({ id }, ['id']), annotations: writes },
+  { name: 'check_site', title: 'Check our card is on the page', description: `Use after the snippet is pasted, or after an own ad manager shows our card. Opens the page and looks for our card. At most ${LIMITS.checksAnHour} times an hour.`, inputSchema: object({ id, page: { type: 'string', description: 'Only with ownAdManager: the page that shows our card. Without it, the last one.' } }, ['id']), annotations: writes },
 ];
 
 const RUN = {
   list_sites: (op) => op.listSites(),
   add_site: (op, args) => op.addSite(args),
   save_card: (op, args) => op.saveCard(args.id, args),
-  check_site: (op, args) => op.checkSite(args.id),
+  check_site: (op, args) => op.checkSite(args.id, args),
 };
 
 const HEADERS = { 'cache-control': 'no-store', 'x-robots-tag': 'noindex', 'content-security-policy': "default-src 'none'; frame-ancestors 'none'" };

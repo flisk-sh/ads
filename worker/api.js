@@ -17,6 +17,9 @@ export async function newKey(call, user) {
   return key;
 }
 
+/** The page that shows our card, for a partner with its own ad manager (docs/adr/0022). On the site's own host, like a card's link. */
+export const setPage = (call, site, owner, page) => call('setPage', { id: site.id, owner, page: cardLink(page, site.url) });
+
 /** The one place that checks and saves a card, for the pages and for programs. `bytes` is a new picture, or null to keep it. */
 export async function saveCard(call, site, owner, { title, text, link, bytes, topics }) {
   const image = bytes ? { type: picture(bytes), base64: base64(bytes) } : null;
@@ -34,7 +37,8 @@ function siteOf(s, origin) {
     card: s.last ? { title: s.last.title, text: s.last.text, link: s.last.link, imageUrl: `${origin}/i/${s.last.image}`, state: s.last.state, reason: s.last.reason ?? null } : null,
     keywords: v.picker.chosen,
     keywordChoices: v.picker.groups.flatMap((g) => g.topics.map((t) => ({ id: t.id, name: t.label }))),
-    snippet: v.snippet,
+    snippet: v.snippet, ownAdManager: v.manager, page: v.page,
+    materials: v.materials && { ...v.materials, pictures: v.materials.pictures.map(({ width, height, path }) => ({ width, height, url: `${origin}${path}` })) },
     checks: v.looks.map((l) => ({ at: time(l.at), found: l.ok, note: l.note })),
   };
 }
@@ -62,7 +66,7 @@ export function operations(call, who, origin) {
     listSites: async () => ({ items: (await call('sitesOf', { owner })).map((s) => siteOf(s, origin)), next: null }),
     getSite: get,
     addSite: async (body) => {
-      const { id } = await call('addSite', { owner, login, url: siteAddress(string(body, 'url')).href, category: category(string(body, 'category')) });
+      const { id } = await call('addSite', { owner, login, url: siteAddress(string(body, 'url')).href, category: category(string(body, 'category')), manager: body?.ownAdManager === true });
       return get(id);
     },
     saveCard: async (id, body) => {
@@ -74,8 +78,9 @@ export function operations(call, who, origin) {
       await saveCard(call, s, owner, { title: string(body, 'title'), text: string(body, 'text'), link: string(body, 'link') || s.last?.link || s.url, bytes: bytesOf(body?.image), topics });
       return get(s.id);
     },
-    checkSite: async (id) => {
+    checkSite: async (id, body) => {
       const s = await site(id);
+      if (body?.page !== undefined) await setPage(call, s, owner, string(body, 'page'));
       found(await call('check', { id: s.id, owner }));
       return get(s.id);
     },
@@ -90,11 +95,12 @@ export async function caller(request, call) {
   return who;
 }
 
-export async function readJson(request) {
+export async function readJson(request, { optional = false } = {}) {
   const tooBig = () => { throw new Problem('That is too big. The picture can have 100 KB.', 413); };
   if (Number(request.headers.get('content-length') || 0) > BODY) tooBig();
   const text = await request.text();
   if (text.length > BODY) tooBig();
+  if (optional && !text) return undefined;
   try { return JSON.parse(text); } catch { throw new Problem('The body is not JSON.'); }
 }
 
@@ -120,7 +126,7 @@ const ROUTES = [
   ['POST', /^\/v1\/sites$/, (op, _, body) => op.addSite(body), 201],
   ['GET', /^\/v1\/sites\/([a-z0-9]{10})$/, (op, id) => op.getSite(id)],
   ['POST', /^\/v1\/sites\/([a-z0-9]{10})\/card$/, (op, id, body) => op.saveCard(id, body)],
-  ['POST', /^\/v1\/sites\/([a-z0-9]{10})\/check$/, (op, id) => op.checkSite(id)],
+  ['POST', /^\/v1\/sites\/([a-z0-9]{10})\/check$/, (op, id, body) => op.checkSite(id, body)],
 ];
 
 export async function api(request, env, call, ctx, cached) {
@@ -137,7 +143,8 @@ export async function api(request, env, call, ctx, cached) {
     if (!route) return apiError(405, 'method_not_allowed', 'This address does not take that method.', { allow: here.map(([m]) => m).join(', ') });
     const [, path, run, status = 200] = route;
     const who = await caller(request, call);
-    const body = method === 'POST' && !pathname.endsWith('/check') ? await readJson(request) : undefined;
+    // A check needs no body. With one, it names the page that shows our card.
+    const body = method === 'POST' ? await readJson(request, { optional: pathname.endsWith('/check') }) : undefined;
     return Response.json(await run(operations(call, who, env.PUBLIC_ORIGIN), path.exec(pathname)[1], body), { status, headers: HEADERS });
   } catch (e) {
     return failed(e);

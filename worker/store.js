@@ -5,6 +5,7 @@ import { isTopic } from './topics.js';
 
 const HOUR = 3600_000;
 const DAY = 24 * HOUR;
+export const SEEN = 30 * 24 * 3600_000; // how long a person's look at a page counts (docs/adr/0022)
 export const MISSES = 2; // days in a row without our card, after which theirs stops
 const GIVE_UP = 30; // days in a row after which we stop opening the page by ourselves
 
@@ -40,6 +41,9 @@ export class Store {
     this.now = now;
     for (const q of SCHEMA) sql(q);
     if (!sql('PRAGMA table_info(card)').some((c) => c.name === 'topics')) sql("ALTER TABLE card ADD COLUMN topics TEXT NOT NULL DEFAULT '[]'");
+    // A partner with its own ad manager (docs/adr/0022): the page that shows our card, and when a person last saw it there.
+    const columns = sql('PRAGMA table_info(site)').map((c) => c.name);
+    for (const [name, type] of [['manager', 'INTEGER NOT NULL DEFAULT 0'], ['page', 'TEXT'], ['confirmed', 'INTEGER']]) if (!columns.includes(name)) sql(`ALTER TABLE site ADD COLUMN ${name} ${type}`);
   }
   one(q, ...v) { return this.sql(q, ...v)[0] ?? null; }
 
@@ -49,12 +53,12 @@ export class Store {
     return this.one('SELECT value FROM setting WHERE name = ?', 'session').value;
   }
 
-  addSite({ owner, login, url, category }) {
+  addSite({ owner, login, url, category, manager = false }) {
     if (this.one('SELECT count(*) n FROM site WHERE owner = ?', owner).n >= LIMITS.sites) throw new Problem(`You can have ${LIMITS.sites} sites. Delete one first.`);
     if (this.one('SELECT count(*) n FROM site').n >= LIMITS.allSites) throw new Problem('The exchange is full for now. Please come back later.');
     if (this.sql('SELECT url FROM site WHERE owner = ?', owner).some((s) => sameSite(s.url, url))) throw new Problem(ADDED_BEFORE);
     const id = random(10);
-    this.sql('INSERT INTO site (id, owner, login, url, category, code, created) VALUES (?, ?, ?, ?, ?, ?, ?)', id, owner, login, url, category, `x-${random(10)}`, this.now());
+    this.sql('INSERT INTO site (id, owner, login, url, category, code, created, manager) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', id, owner, login, url, category, `x-${random(10)}`, this.now(), manager ? 1 : 0);
     return { id };
   }
 
@@ -86,17 +90,39 @@ export class Store {
 
   /** May this person press Check now? Counts the press. */
   mayCheck({ id, owner }) {
-    const site = this.one('SELECT id, url, code FROM site WHERE id = ? AND owner = ?', id, owner);
+    const site = this.one('SELECT id, url, code, manager, page, confirmed FROM site WHERE id = ? AND owner = ?', id, owner);
     if (!site) return null;
     const n = this.one('SELECT count(*) n FROM look WHERE site = ? AND asked = 1 AND at > ?', id, this.now() - HOUR).n;
     if (n >= LIMITS.checksAnHour) throw new Problem(`You can check ${LIMITS.checksAnHour} times an hour. Please wait a little.`, 429, 3600);
     return site;
   }
 
+  /** The page that shows our card, for a partner with its own ad manager. A new page needs a new look by a person. */
+  setPage({ id, owner, page }) {
+    if (!this.one('SELECT 1 x FROM site WHERE id = ? AND owner = ? AND manager = 1', id, owner)) return null;
+    this.sql('UPDATE site SET confirmed = CASE WHEN page = ? THEN confirmed END, page = ? WHERE id = ?', page, page, id);
+    return { ok: true };
+  }
+
+  /** The owner opened the page and our card is there. It counts for SEEN. */
+  seen({ id }) {
+    if (!this.one('SELECT 1 x FROM site WHERE id = ? AND manager = 1 AND page IS NOT NULL', id)) throw new Problem('That page is not waiting for a look any more.');
+    this.sql('UPDATE site SET confirmed = ? WHERE id = ?', this.now(), id);
+    return this.looked({ id, ok: true, note: 'A person at Flisk saw our card on your page.' });
+  }
+
+  /** Pages that the daily look cannot read and no person has seen lately. */
+  unseen() {
+    return this.sql(`SELECT id, login, page, code, url FROM site WHERE manager = 1 AND page IS NOT NULL AND (proved IS NULL OR misses > 0)
+      AND (confirmed IS NULL OR confirmed <= ?) AND EXISTS (SELECT 1 FROM card WHERE card.site = site.id) ORDER BY created LIMIT 50`, this.now() - SEEN);
+  }
+
   looked({ id, ok, note, asked = false }) {
     const site = this.one('SELECT * FROM site WHERE id = ?', id);
     if (!site) return null;
     const now = this.now();
+    // Scripts draw the card on some pages, so a look that misses says nothing while a person saw it lately (docs/adr/0022).
+    if (!ok && site.manager && site.confirmed > now - SEEN) { ok = true; note = 'A person at Flisk saw our card on your page.'; }
     this.sql('INSERT INTO look (site, at, ok, note, asked) VALUES (?, ?, ?, ?, ?)', id, now, ok ? 1 : 0, note, asked ? 1 : 0);
     this.sql('DELETE FROM look WHERE site = ? AND id NOT IN (SELECT id FROM look WHERE site = ? ORDER BY id DESC LIMIT 30)', id, id);
     if (ok) this.sql('UPDATE site SET proved = coalesce(proved, ?), checked = ?, misses = 0 WHERE id = ?', now, now, id);
@@ -110,7 +136,7 @@ export class Store {
     const before = this.now() - DAY;
     const where = 'proved IS NOT NULL AND misses < ?';
     return {
-      sites: this.sql(`SELECT id, url, code FROM site WHERE ${where} AND checked <= ? ORDER BY checked LIMIT ?`, GIVE_UP, before, limit),
+      sites: this.sql(`SELECT id, coalesce(page, url) url, code FROM site WHERE ${where} AND checked <= ? ORDER BY checked LIMIT ?`, GIVE_UP, before, limit),
       next: (this.one(`SELECT min(checked) t FROM site WHERE ${where}`, GIVE_UP).t ?? null),
     };
   }
@@ -122,7 +148,7 @@ export class Store {
   /** How much waits for the owner. Numbers only: this answer is public. A card counts once its partner has put ours up. */
   todo() {
     return {
-      cards: this.one("SELECT count(*) n FROM card JOIN site ON site.id = card.site WHERE card.state = 'waiting' AND site.proved IS NOT NULL").n,
+      cards: this.one("SELECT count(*) n FROM card JOIN site ON site.id = card.site WHERE card.state = 'waiting' AND site.proved IS NOT NULL").n + this.unseen().length,
       reported: this.one('SELECT count(DISTINCT site) n FROM report').n,
     };
   }

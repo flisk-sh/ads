@@ -7,12 +7,14 @@ import { CheckboxInput } from '@astryxdesign/core/CheckboxInput';
 import { CodeBlock } from '@astryxdesign/core/CodeBlock';
 import { Collapsible } from '@astryxdesign/core/Collapsible';
 import { FileInput } from '@astryxdesign/core/FileInput';
+import { Grid } from '@astryxdesign/core/Grid';
 import { Link } from '@astryxdesign/core/Link';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import { HStack, VStack } from '@astryxdesign/core/Stack';
 import { Step, Stepper } from '@astryxdesign/core/Stepper';
 import { Heading, Text } from '@astryxdesign/core/Text';
 import { TextInput } from '@astryxdesign/core/TextInput';
+import { Thumbnail } from '@astryxdesign/core/Thumbnail';
 import { useMediaQuery } from '@astryxdesign/core/hooks';
 import { Page } from '../../kit/Page.tsx';
 import { Failed, LoadingRows } from '../../kit/states.tsx';
@@ -29,7 +31,7 @@ import { shrink } from '../shrink.ts';
 interface Values { title: string; text: string; link: string; topics: string[] }
 const valuesOf = (s: Detail): Values => ({ title: s.card?.title ?? '', text: s.card?.text ?? '', link: s.card?.link ?? s.url, topics: s.picker.chosen });
 // Short names: beside the preview there is room for about twelve characters.
-const STEPS = [['Your card', 'Make it'], ['Our card', 'Paste it'], ['A yes', 'From us'], ['Live', 'While ours is there']] as const;
+const STEPS = [['Your card', 'Make it'], ['Our card', 'Show it'], ['A yes', 'From us'], ['Live', 'While ours is there']] as const;
 const cut = (text: string, max: number) => [...text].slice(0, max).join('');
 // A name that is too long ends at a word.
 const short = (text: string, max: number) => {
@@ -56,16 +58,39 @@ function Look({ site, shown }: { site: Detail; shown: Shown }) {
   );
 }
 
+/** Our card for an ad manager (docs/adr/0022): each field to copy, each picture to download, then the page that shows it. */
+function Materials({ of, page, onPage, onCheck }: { of: NonNullable<Detail['materials']>; page: string; onPage: (v: string) => void; onCheck: () => Promise<void> }) {
+  return (
+    <VStack gap={4}>
+      <Text display="block">Put these into your ad manager.</Text>
+      <CodeBlock code={of.title} title="Title" isWrapped width="100%" />
+      <CodeBlock code={of.button} title="Button text" isWrapped width="100%" />
+      <CodeBlock code={of.link} title="Link" isWrapped width="100%" />
+      <Grid columns={{ minWidth: 200, max: 3 }} gap={3}>
+        {of.pictures.map((p) => (
+          <VStack key={p.path} gap={2} hAlign="start">
+            <Thumbnail src={p.path} alt={`Our picture, ${p.width} by ${p.height}`} label={`${p.width} × ${p.height}`} />
+            <Link href={p.path} download={`flisk-${p.width}x${p.height}.png`}>{`Download ${p.width} × ${p.height}`}</Link>
+          </VStack>
+        ))}
+      </Grid>
+      <TextInput label="The page that shows our card" htmlName="page" inputMode="url" autoCapitalize="none" hasSpellCheck={false} value={page} onChange={onPage} />
+      <HStack><Button variant="primary" label="It is on this page" clickAction={onCheck} /></HStack>
+    </VStack>
+  );
+}
+
 function CardScreen({ site, reload, stale }: { site: Detail; reload: () => Promise<Detail | undefined>; stale: string }) {
   const [saved, setSaved] = useState(() => valuesOf(site));
   const { query } = useRoute();
-  // A first card can come with a name from an invitation. It is typed for the person, not saved.
-  const [values, setValues] = useState(() => (site.card ? saved : { ...saved, title: short(query.get('name') ?? '', LIMITS.title) }));
+  // A first card can come with words from an invitation. They are typed for the person, not saved.
+  const [values, setValues] = useState(() => (site.card ? saved : { ...saved, title: short(query.get('name') ?? '', LIMITS.title), text: short(query.get('text') ?? '', LIMITS.text), link: cut(query.get('link') ?? saved.link, 500) }));
   const [file, setFile] = useState<File | null>(null);
   const [picture, setPicture] = useState('');
   const [isBadPicture, setBadPicture] = useState(false);
   const [formSaid, setFormSaid] = useState<Said>(null);
   const [checked, setChecked] = useState<Said>(null);
+  const [page, setPage] = useState(site.page ?? '');
   const [sure, setSure] = useState(false);
   const [deleteError, setDeleteError] = useState('');
   const [isPanelOpen, setPanelOpen] = useState(true);
@@ -114,11 +139,11 @@ function CardScreen({ site, reload, stale }: { site: Detail; reload: () => Promi
   const check = async () => {
     setChecked(null);
     try {
-      const { to } = await send(`/api/sites/${site.id}/check`, {});
+      const { to } = await send(`/api/sites/${site.id}/check`, site.manager ? { page } : {});
       if (!(await reload())) { setChecked({ status: 'error', title: 'We looked at your page, but the answer did not load. Reload this page.' }); return; }
       go(to, { replace: true });
-      const found = to.endsWith('found') ? DONE.found : DONE.missing;
-      setChecked({ status: to.endsWith('found') ? 'success' : 'error', title: dirty ? `${found} Your card in step 1 is not saved yet: press ${save}.` : found });
+      const found = to.endsWith('found') ? DONE.found : to.endsWith('asked') ? DONE.asked : DONE.missing;
+      setChecked({ status: to.endsWith('missing') ? 'error' : 'success', title: dirty ? `${found} Your card in step 1 is not saved yet: press ${save}.` : found });
     } catch (e) {
       setChecked({ status: 'error', title: wordsOf(e) });
     }
@@ -171,14 +196,18 @@ function CardScreen({ site, reload, stale }: { site: Detail; reload: () => Promi
 
         <VStack gap={4}>
           <Heading level={2}>2. Our card on your page</Heading>
-          <Text display="block">Paste this into the HTML of <Link href={site.url} isExternalLink>{site.url}</Link>, where people see it. It has no script and sets no cookie.</Text>
-          <CodeBlock code={site.snippet} title="HTML to paste" isWrapped maxHeight={240} width="100%" />
-          <Preview title="Our card" looks={['card']} card={{ ...OURS, label: 'Partner' }} />
-          <Text type="supporting">The picture comes from partners.flisk.si, so Cloudflare, which runs it, gets your visitor's IP address, as with any picture from another site.</Text>
-          <HStack gap={3} wrap="wrap" vAlign="center">
-            <Button label="Check my page" clickAction={check} />
-            <Text type="supporting">We open your page now, and then once a day. Missing two days in a row stops your card until ours is back.</Text>
-          </HStack>
+          {site.materials ? <Materials of={site.materials} page={page} onPage={setPage} onCheck={check} /> : (
+            <>
+            <Text display="block">Paste this into the HTML of <Link href={site.url} isExternalLink>{site.url}</Link>, where people see it. It has no script and sets no cookie.</Text>
+            <CodeBlock code={site.snippet} title="HTML to paste" isWrapped maxHeight={240} width="100%" />
+            <Preview title="Our card" looks={['card']} card={{ ...OURS, label: 'Partner' }} />
+            <Text type="supporting">The picture comes from partners.flisk.si, so Cloudflare, which runs it, gets your visitor's IP address, as with any picture from another site.</Text>
+            <HStack gap={3} wrap="wrap" vAlign="center">
+              <Button label="Check my page" clickAction={check} />
+              <Text type="supporting">We open your page now, and then once a day. Missing two days in a row stops your card until ours is back.</Text>
+            </HStack>
+            </>
+          )}
           {checked && <Banner status={checked.status} title={checked.title} />}
           {site.looks.length > 0 && (
             <VStack gap={3} role="list" aria-label="What we found">

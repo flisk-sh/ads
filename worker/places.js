@@ -28,4 +28,10 @@ export const COURSE = {
   image: '/course.png',
   link: 'https://learn.flisk.si/courses/node-react',
 };
+/** For a partner with its own ad manager (docs/adr/0022): our card as fields and pictures. It adds the link, with their own code. */
+export const MATERIALS = {
+  title: COURSE.title,
+  button: 'Start free course',
+  pictures: [[600, 500], [1456, 180], [640, 200]].map(([width, height]) => ({ width, height, path: `/materials/course-${width}x${height}.png` })),
+};
 export const courseLink = (source, campaign) => `${COURSE.link}?utm_source=${encodeURIComponent(source)}&utm_medium=partner&utm_campaign=${encodeURIComponent(campaign)}`;

@@ -1,6 +1,8 @@
 // `bun run dev`: the pages, with the real Worker beside them and an exchange in memory. Sign in with the button; you are "dev", who may
 // review. Check passes: every partner's page is a pretend page with the newest card of ours on it. LIVE=1 opens real pages.
+import { mergeConfig } from 'vite';
 import { portalVite } from './kit/vite.ts';
+import { traceScript } from './scripts/trace-script.ts';
 import worker from './worker/index.js';
 
 const memory = async () => {
@@ -21,4 +23,4 @@ const handle = async (req: Request, env: never) => {
   return worker.fetch(req, { ...(env as object), EXCHANGE: binding, REVIEWERS: '1', TRENDS_FETCH: process.env.SAMPLE_TRENDS ? sample : async () => new Response('', { status: 404 }) }, {});
 };
 
-export default portalVite({ handle, paths: /^\/i\// });
+export default mergeConfig(portalVite({ handle, paths: /^\/i\// }), { plugins: [traceScript()] });

@@ -8,6 +8,7 @@
 //   POST /api/sites  /api/sites/<id>/card|check|delete  /api/review  /api/review/hold  /api/report  /api/forget    only from our own pages
 //   /auth/start  /auth/done  /auth/logout
 import { fliskSession } from '../kit/server/flisk-session.js';
+import { fromBrowser } from '../kit/server/trace.js';
 import { forgetWho, whoCookie } from '../kit/server/who.js';
 import { isOldTab } from './old-tab.js';
 import { withSecurityHeaders } from './security-headers.js';
@@ -229,7 +230,8 @@ export default {
   async fetch(request, env, ctx) {
     let res;
     try {
-      res = await handle(request, env, ctx);
+      // A script of a page that failed (flisk-sh/gel ADR 0098).
+      res = await fromBrowser(request, env, ctx) ?? await handle(request, env, ctx);
     } catch (e) {
       console.error('request failed', e?.message);
       res = json({ error: 'Something went wrong here. Please try again in a minute.' }, 500);

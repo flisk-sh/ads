@@ -140,7 +140,7 @@ export function spendView(buys) {
 /** Pay to be shown: each site of this person and where its offer stands. */
 export const advertiseView = (sites) => ({
   sites: sites.map((s) => ({
-    id: s.id, name: siteName(s.url), host: host(s.url), hasAd: Boolean(s.last), accepted: Boolean(s.live), title: s.last?.title ?? null, places: placesFor(s.category),
+    id: s.id, name: siteName(s.url), host: host(s.url), hasAd: Boolean(s.last), accepted: Boolean(s.live), title: s.last?.title ?? null, text: s.last?.text ?? null, image: s.last ? `/i/${s.last.image}` : null, places: placesFor(s.category),
     offer: s.offer ?? null, contact: s.contact ?? null, paidUntil: s.paid ? WHEN(s.paid_until) : null,
   })),
 });

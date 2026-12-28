@@ -25,7 +25,7 @@ export interface Reviews { categories: Record<string, string>; waiting: Waiting[
 export interface Offer { id: string; login: string; name: string; title: string; accepted: boolean; amount: number | null; email: string | null; paidUntil: string | null }
 export interface Buy { id: string; place: string; cost: string; visitors: number; sales: number; says: string }
 export interface Spend { buys: Buy[]; best: string | null; most: number }
-export interface Advertising { sites: { id: string; name: string; host: string; hasAd: boolean; accepted: boolean; title: string | null; places: string[]; offer: number | null; contact: string | null; paidUntil: string | null }[] }
+export interface Advertising { sites: { id: string; name: string; host: string; hasAd: boolean; accepted: boolean; title: string | null; text: string | null; image: string | null; places: string[]; offer: number | null; contact: string | null; paidUntil: string | null }[] }
 export interface Code { id: string; code: string; label: string; sales: number }
 export interface Product { id: string; name: string; url: string; reward: string; codes: Code[] }
 export interface Products { products: Product[]; most: { products: number; codes: number } }

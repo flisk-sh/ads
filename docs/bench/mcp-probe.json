@@ -1,108 +1,108 @@
 {
- "measuredAt": "2026-12-28T13:29:52.546Z",
- "url": "https://partners.flisk.si/mcp",
- "userAgent": "gel-mcp-probe/1.0 (+https://github.com/flisk-sh/gel)",
- "auth": "none",
- "ok": true,
- "server": {
-  "name": "flisk-partners",
-  "title": "Flisk Partners",
-  "version": "1.0.0"
- },
- "protocol": {
-  "modern": true,
-  "legacy": true,
-  "negotiated": "2025-06-18"
- },
- "capabilities": [
-  "tools"
- ],
- "tools": [
-  {
-   "name": "list_categories",
-   "title": "List categories",
-   "descriptionLength": 110,
-   "annotations": true,
-   "readOnlyHint": true
+  "measuredAt": "2026-12-28T17:10:12.541Z",
+  "url": "https://partners.flisk.si/mcp",
+  "userAgent": "gel-mcp-probe/1.0 (+https://github.com/flisk-sh/gel)",
+  "auth": "none",
+  "ok": true,
+  "server": {
+    "name": "flisk-partners",
+    "title": "Flisk Partners",
+    "version": "1.0.0"
   },
-  {
-   "name": "list_sites",
-   "title": "List my sites",
-   "descriptionLength": 101,
-   "annotations": true,
-   "readOnlyHint": true
+  "protocol": {
+    "modern": true,
+    "legacy": true,
+    "negotiated": "2025-06-18"
   },
-  {
-   "name": "add_site",
-   "title": "Add a site",
-   "descriptionLength": 113,
-   "annotations": true,
-   "readOnlyHint": false
-  },
-  {
-   "name": "save_card",
-   "title": "Save the ad of a site",
-   "descriptionLength": 143,
-   "annotations": true,
-   "readOnlyHint": false
-  },
-  {
-   "name": "check_site",
-   "title": "Check our ad is on the page",
-   "descriptionLength": 136,
-   "annotations": true,
-   "readOnlyHint": false
-  }
- ],
- "steps": [
-  {
-   "step": "discover",
-   "method": "server/discover",
-   "required": false,
-   "ok": true,
-   "status": 200,
-   "ms": 227
-  },
-  {
-   "step": "initialize",
-   "method": "initialize",
-   "required": true,
-   "ok": true,
-   "status": 200,
-   "ms": 44
-  },
-  {
-   "step": "initialized",
-   "method": "notifications/initialized",
-   "required": true,
-   "ok": true,
-   "status": 202,
-   "ms": 10
-  },
-  {
-   "step": "tools/list",
-   "method": "tools/list",
-   "required": true,
-   "ok": true,
-   "status": 200,
-   "ms": 55
-  },
-  {
-   "step": "tools/list (2026-07-28)",
-   "method": "tools/list",
-   "required": true,
-   "ok": true,
-   "status": 200,
-   "ms": 31
-  },
-  {
-   "step": "GET",
-   "method": "GET",
-   "required": true,
-   "ok": true,
-   "status": 405,
-   "ms": 83,
-   "error": "method_not_allowed: Send MCP messages with POST."
-  }
- ]
+  "capabilities": [
+    "tools"
+  ],
+  "tools": [
+    {
+      "name": "list_categories",
+      "title": "List categories",
+      "descriptionLength": 110,
+      "annotations": true,
+      "readOnlyHint": true
+    },
+    {
+      "name": "list_sites",
+      "title": "List my sites",
+      "descriptionLength": 101,
+      "annotations": true,
+      "readOnlyHint": true
+    },
+    {
+      "name": "add_site",
+      "title": "Add a site",
+      "descriptionLength": 113,
+      "annotations": true,
+      "readOnlyHint": false
+    },
+    {
+      "name": "save_card",
+      "title": "Save the ad of a site",
+      "descriptionLength": 143,
+      "annotations": true,
+      "readOnlyHint": false
+    },
+    {
+      "name": "check_site",
+      "title": "Check our ad is on the page",
+      "descriptionLength": 136,
+      "annotations": true,
+      "readOnlyHint": false
+    }
+  ],
+  "steps": [
+    {
+      "step": "discover",
+      "method": "server/discover",
+      "required": false,
+      "ok": true,
+      "status": 200,
+      "ms": 274
+    },
+    {
+      "step": "initialize",
+      "method": "initialize",
+      "required": true,
+      "ok": true,
+      "status": 200,
+      "ms": 49
+    },
+    {
+      "step": "initialized",
+      "method": "notifications/initialized",
+      "required": true,
+      "ok": true,
+      "status": 202,
+      "ms": 54
+    },
+    {
+      "step": "tools/list",
+      "method": "tools/list",
+      "required": true,
+      "ok": true,
+      "status": 200,
+      "ms": 104
+    },
+    {
+      "step": "tools/list (2026-07-28)",
+      "method": "tools/list",
+      "required": true,
+      "ok": true,
+      "status": 200,
+      "ms": 73
+    },
+    {
+      "step": "GET",
+      "method": "GET",
+      "required": true,
+      "ok": true,
+      "status": 405,
+      "ms": 75,
+      "error": "method_not_allowed: Send MCP messages with POST."
+    }
+  ]
 }

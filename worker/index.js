@@ -138,9 +138,22 @@ async function look(path, user, reviewer, env, call) {
 
 /** A page that asks for itself past the static files: a robot, a check, or an address that is no page. */
 async function pageFile(request, env, url) {
+  // The app takes "/rules/" for "/rules"; one address stays.
+  const bare = url.pathname.replace(/(?<=.)\/$/, '');
+  if (bare !== url.pathname && PAGES.test(bare)) return new Response(null, { status: 301, headers: { location: bare + url.search } });
+  if (!PAGES.test(url.pathname)) {
+    const none = await env.ASSETS.fetch(new Request(url.origin + '/404', request));
+    return new Response(none.body, { status: 404, headers: none.headers });
+  }
   // Every page is the one file, asked for by its own address so that nothing depends on a fallback.
   const res = await env.ASSETS.fetch(new Request(url.origin + '/', request));
-  return PAGES.test(url.pathname) ? res : new Response(res.body, { status: 404, headers: res.headers });
+  if (res.status !== 200) return res;
+  // One file serves every page, so each gets its own canonical link here.
+  const headers = new Headers(res.headers);
+  headers.delete('content-length');
+  headers.delete('etag');
+  const html = (await res.text()).replace('</head>', `<link rel="canonical" href="${env.PUBLIC_ORIGIN}${url.pathname}">\n</head>`);
+  return new Response(html, { status: 200, headers });
 }
 
 export async function handle(request, env, ctx) {

@@ -9,6 +9,7 @@ const DAY = 24 * 3600_000;
 const IN_ONE_RUN = 12;
 const METHODS = new Set(['secret', 'addSite', 'mine', 'sitesOf', 'saveCard', 'waiting', 'todo', 'running', 'decide', 'hold', 'report', 'cards', 'picture', 'remove', 'forget',
   'addProduct', 'productsOf', 'editProduct', 'removeProduct', 'addCode', 'setSales', 'removeCode', 'makers',
+  'offer', 'withdraw', 'offers', 'setPaid', 'decline', 'buysOf', 'addBuy', 'editBuy', 'removeBuy',
   'makeKey', 'keyOf', 'removeKey', 'useKey',
   'setPage', 'unseen']);
 
@@ -76,7 +77,7 @@ export class Exchange {
 }
 
 // What only reads, or gives the same when asked twice. A change is never sent again: it may have arrived the first time.
-const AGAIN = new Set(['secret', 'mine', 'sitesOf', 'waiting', 'todo', 'running', 'cards', 'picture', 'productsOf', 'makers', 'keyOf', 'unseen', 'about']);
+const AGAIN = new Set(['secret', 'mine', 'sitesOf', 'waiting', 'todo', 'running', 'cards', 'picture', 'productsOf', 'makers', 'keyOf', 'unseen', 'offers', 'buysOf', 'about']);
 const WAITS = [100, 400]; // ms before the second and the third try
 
 /** The Worker's side of the door. */

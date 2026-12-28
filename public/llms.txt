@@ -1,6 +1,6 @@
 # Flisk Partners
 
-> An ad exchange: your site shows our ad, and your ad shows on Flisk sites. No money and no tracking. A person says yes to every new ad.
+> An ad exchange: your site shows our ad, and your ad shows on Flisk sites. Swapping is free and nobody is tracked. An ad can also be paid for, and is then marked Sponsored. A person says yes to every new ad.
 
 - [API description](https://partners.flisk.si/openapi.json): OpenAPI 3.1. Add a site, make its ad, check the page.
 - [MCP server](https://partners.flisk.si/mcp): Streamable HTTP, the same operations as tools.

@@ -5,11 +5,11 @@ const BOT = 'github-actions[bot]';
 const many = (n, one, more) => `${n} ${n === 1 ? one : more}`;
 
 /** What to do, from the numbers and the open issues. Only our own issue counts: anybody can open one with the same title. */
-export function plan({ cards, reported }, issues) {
-  if (![cards, reported].every((n) => Number.isInteger(n) && n >= 0)) throw new Error('partners.flisk.si did not answer with two numbers.');
+export function plan({ cards, reported, offers = 0 }, issues) {
+  if (![cards, reported, offers].every((n) => Number.isInteger(n) && n >= 0)) throw new Error('partners.flisk.si did not answer with two numbers.');
   const open = issues.find((i) => i.title === TITLE && i.user?.login === BOT);
-  if (!cards && !reported) return open ? { close: open.number } : null;
-  const body = `${many(cards, 'card waits', 'cards wait')} for a yes or no, and ${many(reported, 'card is', 'cards are')} reported.\n\n[Open the review page](https://partners.flisk.si/review)\n\nThis issue closes by itself when nothing waits.`;
+  if (!cards && !reported && !offers) return open ? { close: open.number } : null;
+  const body = `${many(cards, 'card waits', 'cards wait')} for a yes or no, and ${many(reported, 'card is', 'cards are')} reported.${offers ? ` ${many(offers, 'site wants', 'sites want')} to pay to be shown.` : ''}\n\n[Open the review page](https://partners.flisk.si/review)\n\nThis issue closes by itself when nothing waits.`;
   if (!open) return { create: { title: TITLE, body } };
   return open.body === body ? null : { update: open.number, body };
 }

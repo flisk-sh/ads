@@ -19,7 +19,7 @@ import { Page } from '../../kit/Page.tsx';
 import { Empty, Failed, LoadingRows } from '../../kit/states.tsx';
 import { wordsOf } from '../../kit/session.tsx';
 import { LIMITS } from '../../worker/rules.js';
-import { day, send, useLoad, type PageToSee, type Reviews, type Running, type Waiting } from '../api.ts';
+import { day, send, useLoad, type Offer, type PageToSee, type Reviews, type Running, type Waiting } from '../api.ts';
 import { OURS, Preview } from '../Preview.tsx';
 
 function Ask({ item, categories, onDone }: { item: Waiting; categories: Reviews['categories']; onDone: () => Promise<unknown> }) {
@@ -47,7 +47,7 @@ function Ask({ item, categories, onDone }: { item: Waiting; categories: Reviews[
           <MetadataList>
             <MetadataListItem label="A click opens"><Link href={card.link} isExternalLink rel="noopener noreferrer nofollow">{card.link}</Link></MetadataListItem>
             <MetadataListItem label="From">{`${item.login}, ${day(item.created)}`}</MetadataListItem>
-            <MetadataListItem label="Our ad">{item.proved ? 'On their page' : 'Not on their page yet. If you say yes, their ad starts when ours is there.'}</MetadataListItem>
+            <MetadataListItem label="Our ad">{item.paid ? 'Paid ad, so ours is not needed' : item.proved ? 'On their page' : item.wantsToPay ? 'Not on their page. They offered to pay: if you say yes, their ad starts when you write the date it is paid to.' : 'Not on their page yet. If you say yes, their ad starts when ours is there.'}</MetadataListItem>
             {item.look.length > 0 && <MetadataListItem label="Look twice"><Badge variant="error" label={item.look.join(', ')} /></MetadataListItem>}
             {item.held && <MetadataListItem label="On hold">{`${item.held} A yes lets the ad run again.`}</MetadataListItem>}
             {item.keywords.length > 0 && <MetadataListItem label="Keywords">{`${item.keywords.join(', ')}. Say no if these do not fit the ad.`}</MetadataListItem>}
@@ -89,7 +89,7 @@ function Runs({ item, onDone }: { item: Running; onDone: () => Promise<unknown> 
           <MetadataListItem label="Category">{item.category}</MetadataListItem>
           <MetadataListItem label="From">{item.login}</MetadataListItem>
           <MetadataListItem label="Keywords">{item.keywords.join(', ') || 'None'}</MetadataListItem>
-          <MetadataListItem label="Our ad">{item.misses ? `Missing for ${item.misses} ${item.misses === 1 ? 'day' : 'days'}` : 'On their page'}</MetadataListItem>
+          <MetadataListItem label="Our ad">{item.paid ? 'Paid ad, so ours is not needed' : !item.proved ? 'Not on their page' : item.misses ? `Missing for ${item.misses} ${item.misses === 1 ? 'day' : 'days'}` : 'On their page'}</MetadataListItem>
           {item.held && <MetadataListItem label="On hold">{item.held}</MetadataListItem>}
         </MetadataList>
         {item.reports.length > 0 && <List header={<Badge variant="error" label="Reports" />}>{item.reports.map((r, i) => <ListItem key={i} label={<Text>{r}</Text>} />)}</List>}
@@ -137,6 +137,45 @@ function See({ item, onDone }: { item: PageToSee; onDone: () => Promise<unknown>
   );
 }
 
+/** Someone who offers to pay (docs/adr/0023). The money is asked for and received outside this site. */
+function Pays({ item, onDone }: { item: Offer; onDone: () => Promise<unknown> }) {
+  const [until, setUntil] = useState(item.paidUntil ?? '');
+  const [error, setError] = useState('');
+  const paid = async (day: string) => {
+    setError('');
+    try {
+      await send('/api/review/paid', { site: item.id, until: day });
+      setUntil(day);
+      await onDone();
+    } catch (e) {
+      setError(wordsOf(e));
+    }
+  };
+  return (
+    <Card padding={5}>
+      <VStack gap={3}>
+        <Text weight="semibold">{`${item.title || item.name} · ${item.name}`}</Text>
+        <MetadataList>
+          <MetadataListItem label="From">{item.login}</MetadataListItem>
+          <MetadataListItem label="Offers">{item.amount === null ? 'Offer taken back' : `€${item.amount} a month`}</MetadataListItem>
+          {item.email && <MetadataListItem label="Email">{item.email}</MetadataListItem>}
+          <MetadataListItem label="Their ad">{item.accepted ? 'You said yes' : 'Not accepted yet'}</MetadataListItem>
+          <MetadataListItem label="Paid until">{item.paidUntil ?? 'Nothing paid'}</MetadataListItem>
+        </MetadataList>
+        <TextInput label="Paid until (year-month-day)" description="Write it only when the money has arrived." value={until} onChange={setUntil} />
+        {error && <Banner status="error" title={error} />}
+        <HStack gap={2} wrap="wrap">
+          <Button variant="primary" label="Save date" isDisabled={!until.trim()} clickAction={() => paid(until.trim())} />
+          {item.paidUntil && <Button variant="destructive" label="End the paid ad" clickAction={() => paid('')} />}
+          {item.amount !== null && <Button variant="ghost" label="Do not take the offer" clickAction={async () => {
+            try { await send('/api/review/decline', { site: item.id }); await onDone(); } catch (e) { setError(wordsOf(e)); }
+          }} />}
+        </HStack>
+      </VStack>
+    </Card>
+  );
+}
+
 export default function Review() {
   const { data, error, load } = useLoad<Reviews>('/api/review');
   return (
@@ -153,6 +192,13 @@ export default function Review() {
             <VStack gap={4}>
               <Heading level={2}>{`Pages to check (${data.pages.length})`}</Heading>
               {data.pages.map((s) => <See key={s.id} item={s} onDone={load} />)}
+            </VStack>
+          )}
+          {data.offers.length > 0 && (
+            <VStack gap={4}>
+              <Heading level={2}>{`Offers to pay (${data.offers.length})`}</Heading>
+              <Text display="block">Email each one, send an invoice, and write the date once the money has arrived. If you will not take an offer, tell them by email first: pressing the button deletes their address.</Text>
+              {data.offers.map((o) => <Pays key={o.id} item={o} onDone={load} />)}
             </VStack>
           )}
           <Text type="supporting">{`People who added a product under Affiliates: ${data.makers}`}</Text>

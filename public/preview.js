@@ -8,11 +8,12 @@ function mock(place, { title, text, image, by, label = 'Partner' }) {
   const picture = () => Object.assign(el('img'), { src: image, alt: '', width: 320, height: 180 });
   const name = el('b', '', title), line = el('p', '', text);
   const who = (more = '') => el('p', 'by', el('b', '', label), ` · ${by}${more}`);
+  const paid = label === 'Sponsored';
   const ad = {
     'games-list': () => [picture(), el('div', '', Object.assign(el('i', '', (by[0] ?? '').toUpperCase()), { ariaHidden: 'true' }), el('div', '', name, line, who()))],
     'videos-home': () => [picture(), el('div', '', name, line, who())],
-    'voto-board': () => [picture(), el('div', '', who(' · not a launch, and nobody paid for it'), name, line)],
-    'ranker-side': () => [el('span', 'lbl', `${label} · ${by}`), picture(), name, line, el('p', 'by', 'Kept apart from the list. Nobody paid for it, and it never changes a rank.')],
+    'voto-board': () => [picture(), el('div', '', who(paid ? ' · not a launch' : ' · not a launch, and nobody paid for it'), name, line)],
+    'ranker-side': () => [el('span', 'lbl', `${label} · ${by}`), picture(), name, line, el('p', 'by', paid ? 'Kept apart from the list. It never changes a rank.' : 'Kept apart from the list. Nobody paid for it, and it never changes a rank.')],
   }[place]();
   const ghost = () => [el('div', 'ghost'), el('div', 'ghost')];
   return el('div', `mock ${look}`, el('div', 'bar', site), el('div', 'page', ...ghost(), el('div', 'ad', ...ad), ...ghost()));

@@ -11,7 +11,7 @@ const host = (url) => new URL(url).hostname;
 /** What the partner calls a site: with its path, because one domain can hold several of them. */
 export const siteName = (url) => { const u = new URL(url); return u.hostname + u.pathname.replace(/\/$/, '') + u.search; };
 
-export const DONE = { asked: 'A person at Flisk will look at your page.', unkeyed: 'The key is deleted.', added: 'The product is added.', code: 'The code is added.', removed: 'The product and its codes are deleted.', uncoded: 'The code is deleted.', saved: 'Saved.', found: 'We found our ad on your page.', missing: 'We did not find our ad on your page. The reason is below.', deleted: 'The site is deleted.', forgotten: 'Everything about you here is deleted.', reported: 'Thank you. A person will look at it.' };
+export const DONE = { offered: 'We have your offer. We will write to you by email.', withdrawn: 'Your offer is taken back, and your email is deleted.', noted: 'It is written down.', unnoted: 'It is deleted.', asked: 'A person at Flisk will look at your page.', unkeyed: 'The key is deleted.', added: 'The product is added.', code: 'The code is added.', removed: 'The product and its codes are deleted.', uncoded: 'The code is deleted.', saved: 'Saved.', found: 'We found our ad on your page.', missing: 'We did not find our ad on your page. The reason is below.', deleted: 'The site is deleted.', forgotten: 'Everything about you here is deleted.', reported: 'Thank you. A person will look at it.' };
 
 /** tone: what the label says with its colour, next to its words. */
 const STATES = {
@@ -20,6 +20,11 @@ const STATES = {
 };
 export function stateOf(s) {
   if (s.held) return 'held';
+  // A paid ad does not need ours on their page (docs/adr/0023).
+  if (s.paid) {
+    if (s.live) return placesFor(s.category).length ? 'live' : 'category';
+    return !s.last ? 'card' : s.last.state === 'no' ? 'no' : 'waiting';
+  }
   // Ours goes up first (their step 1), then they make theirs (step 2).
   if (!s.last) return !s.proved ? 'snippet' : s.misses >= MISSES ? 'stopped' : 'card';
   // A no comes first: with an ad that is refused, nobody should have to put ours up to hear it.
@@ -94,7 +99,7 @@ const siteView = (s) => {
     state, stateText: asked(s, state) ? 'We are checking your page' : STATES[state][0], tone: STATES[state][1],
     manager: Boolean(s.manager), page: s.manager ? s.page ?? s.url : null,
     places: placesFor(s.category), placeKeys: Object.keys(PLACES).filter((k) => PLACES[k].takes.includes(s.category)),
-    proved: Boolean(s.proved), misses: s.misses, checked: s.checked, card: cardOf(s.last, s.url), keywords: keywordNames(s.last),
+    proved: Boolean(s.proved), misses: s.misses, paidUntil: s.paid ? WHEN(s.paid_until) : null, checked: s.checked, card: cardOf(s.last, s.url), keywords: keywordNames(s.last),
   };
 };
 
@@ -104,10 +109,10 @@ export function detailView(s, trends) {
   const c = s.last;
   const state = stateOf(s);
   const says = {
-    live: `Your ad shows on ${new Intl.ListFormat('en-GB').format(placesFor(s.category))} while our ad is on your page.${c?.state === 'waiting' ? ' Your change is waiting for a person. The ad that was accepted shows until then.' : ''}${c?.state === 'no' ? ` Your last change was not accepted: ${c.reason}` : ''}`,
+    live: `Your ad shows on ${new Intl.ListFormat('en-GB').format(placesFor(s.category))} ${s.paid ? `as a paid ad, until ${WHEN(s.paid_until)}. You do not need our ad on your page for this time.` : 'while our ad is on your page.'}${c?.state === 'waiting' ? ' Your change is waiting for a person. The ad that was accepted shows until then.' : ''}${c?.state === 'no' ? ` Your last change was not accepted: ${c.reason}` : ''}`,
     waiting: 'You are done. A person looks at every new ad. You see the answer here.',
     no: `${c?.reason ?? ''} Change the ad and save it, and we look again.`,
-    card: 'Our ad is on your site. Now step 2: make your own ad.', snippet: s.last ? 'Your ad is saved. Now step 1: show our ad on your site.' : 'Start with step 1: show our ad on your site.', held: `We stopped your ad: ${s.held?.replace(/[^.!?]$/, '$&.')} Put it right, then change your ad and save it, and a person looks again.`,
+    card: s.paid ? 'You paid. Now make your ad in step 2.' : 'Our ad is on your site. Now step 2: make your own ad.', snippet: s.last ? 'Your ad is saved. Now step 1: show our ad on your site.' : 'Start with step 1: show our ad on your site.', held: `We stopped your ad: ${s.held?.replace(/[^.!?]$/, '$&.')} Put it right, then change your ad and save it, and a person looks again.`,
     stopped: s.manager ? 'Put our ad back into your tool for ads, then press "Our ad is on my page, check it".' : s.last ? 'Put our ad back and press Check. Yours starts again at once.' : 'Put our ad back and press Check.', category: 'A person will move your site to a category that has a place, or tell you why not.',
   }[state];
   return {
@@ -120,10 +125,31 @@ export function detailView(s, trends) {
 
 export const productsView = (products) => ({ products, most: { products: LIMITS.products, codes: LIMITS.productCodes } });
 
-export const reviewView = (waiting, running, makers, unseen) => ({
+const euros = (cents) => `€${(cents / 100).toFixed(2)}`;
+/** What the numbers of one paid ad say: what one visitor and one sale cost. */
+export function spendView(buys) {
+  const sold = buys.filter((b) => b.sales > 0).sort((a, b) => a.cost / a.sales - b.cost / b.sales);
+  return {
+    most: LIMITS.buys,
+    buys: buys.map((b) => ({ id: b.id, place: b.place, cost: (b.cost / 100).toFixed(2), visitors: b.visitors, sales: b.sales,
+      says: [b.visitors ? `One visitor cost ${euros(b.cost / b.visitors)}.` : 'No visitor yet.', b.sales ? `One sale cost ${euros(b.cost / b.sales)}.` : 'No sale yet.'].join(' ') })),
+    best: sold.length > 1 ? `Your cheapest sales came from ${sold[0].place}: ${euros(sold[0].cost / sold[0].sales)} for one sale.` : null,
+  };
+}
+
+/** Pay to be shown: each site of this person and where its offer stands. */
+export const advertiseView = (sites) => ({
+  sites: sites.map((s) => ({
+    id: s.id, name: siteName(s.url), host: host(s.url), hasAd: Boolean(s.last), accepted: Boolean(s.live), title: s.last?.title ?? null, places: placesFor(s.category),
+    offer: s.offer ?? null, contact: s.contact ?? null, paidUntil: s.paid ? WHEN(s.paid_until) : null,
+  })),
+});
+
+export const reviewView = (waiting, running, makers, unseen, offers) => ({
+  offers: offers.map((o) => ({ id: o.id, login: o.login, name: siteName(o.url), title: o.card?.title ?? '', accepted: o.live, amount: o.offer, email: o.contact, paidUntil: o.paid ? WHEN(o.paid_until) : null })),
   makers,
   pages: unseen.map((s) => ({ id: s.id, login: s.login, page: s.page, link: courseLink(host(s.url), s.code) })),
   categories: CATEGORIES,
-  waiting: waiting.map((c) => ({ id: c.id, card: cardOf(c, c.url), login: c.login, created: c.created, proved: Boolean(c.proved), look: lookTwice(c.title, c.text, c.link), held: c.held, keywords: keywordNames(c), category: c.category })),
-  running: running.map((s) => ({ id: s.id, card: cardOf(s.card, s.url), login: s.login, category: CATEGORIES[s.category], keywords: keywordNames(s.card), misses: s.misses, held: s.held, reports: s.reports.map((r) => r.reason) })),
+  waiting: waiting.map((c) => ({ id: c.id, card: cardOf(c, c.url), login: c.login, created: c.created, proved: Boolean(c.proved), wantsToPay: c.offer != null, paid: Boolean(c.paid), look: lookTwice(c.title, c.text, c.link), held: c.held, keywords: keywordNames(c), category: c.category })),
+  running: running.map((s) => ({ id: s.id, card: cardOf(s.card, s.url), login: s.login, category: CATEGORIES[s.category], keywords: keywordNames(s.card), misses: s.misses, held: s.held, paid: Boolean(s.paid), proved: Boolean(s.proved), reports: s.reports.map((r) => r.reason) })),
 });

@@ -10,6 +10,7 @@ const no = (text) => { throw new Problem(text); };
 
 export const LIMITS = { sites: 3, allSites: 500, title: 40, text: 90, reason: 300, imageBytes: 100_000, checksAnHour: 10,
   products: 3, allProducts: 500, productCodes: 10, product: 40, reward: 200, code: 30, label: 40,
+  buys: 20, allBuys: 5000, place: 60, amountMin: 5, amountMax: 10000,
   keyCallsADay: 300, allCallsADay: 3000, keys: 1000 };
 
 const LABEL = /^(?!-)[a-z0-9-]{1,63}(?<!-)$/;
@@ -54,6 +55,31 @@ export function sales(value) {
   const s = String(value ?? '').trim();
   return /^[0-9]{1,7}$/.test(s) ? Number(s) : no('Write the sales as a whole number, from 0 to 9999999.');
 }
+
+const whole = (value, problem) => { const s = String(value ?? '').trim(); return /^[0-9]{1,7}$/.test(s) ? Number(s) : no(problem); };
+export const count = (value, what) => whole(value, `Write ${what} as a whole number, from 0 to 9999999.`);
+/** Euros as a person types them, kept in cents. */
+export function money(value) {
+  const m = /^([0-9]{1,6})(?:[.,]([0-9]{1,2}))?$/.exec(String(value ?? '').trim().replace(/^€\s*/, ''));
+  return m ? Number(m[1]) * 100 + Number((m[2] ?? '').padEnd(2, '0')) : no('Write the money as a number in euros, for example 25 or 12.50.');
+}
+export function amount(value) {
+  const n = whole(value, 'Write the amount as whole euros, for example 20.');
+  return n >= LIMITS.amountMin && n <= LIMITS.amountMax ? n : no(`The amount can be from ${LIMITS.amountMin} to ${LIMITS.amountMax} euros a month.`);
+}
+export function email(value) {
+  const s = String(value ?? '').trim();
+  return s.length <= 254 && /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(s) ? s : no('Write an email address we can reach you at.');
+}
+const BAD_DAY = 'Write the date as year-month-day, for example 2027-01-31. It must be in the future.';
+/** The last moment of a day written as 2027-01-31. Whether it is ahead, the object says: it has the clock. */
+export function paidDay(value) {
+  const s = String(value ?? '').trim();
+  const t = /^\d{4}-\d\d-\d\d$/.test(s) ? Date.parse(`${s}T23:59:59Z`) : NaN;
+  return !Number.isNaN(t) && new Date(t).toISOString().startsWith(s) ? t : no(BAD_DAY);
+}
+/** Ahead of now, and at most two years. */
+export function ahead(t, now) { if (t <= now || t > now + 731 * 86_400_000) no(BAD_DAY); }
 
 // Control characters, and characters that turn the direction of a text or cannot be seen.
 const HIDDEN = /[\u0000-\u001f\u007f-\u009f\u00ad\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g;

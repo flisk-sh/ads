@@ -153,15 +153,15 @@ test('the owner can be told how much waits, in two numbers that say nothing abou
   const todo = async () => (await s.send('/api/todo')).json();
   const id = await s.addSite(2);
   await s.send(`/api/sites/${id}/card`, { as: 2, form: s.card() });
-  expect(await todo()).toEqual({ cards: 0, reported: 0 }); // the partner is not ready yet
+  expect(await todo()).toEqual({ cards: 0, offers: 0, reported: 0 }); // the partner is not ready yet
   s.pages['https://game.example.com/'] = s.snippet(id);
   await s.send(`/api/sites/${id}/check`, { as: 2, form: {} });
-  expect(await todo()).toEqual({ cards: 1, reported: 0 });
+  expect(await todo()).toEqual({ cards: 1, offers: 0, reported: 0 });
   await s.yes();
   for (const as of [5, 6]) await s.send('/api/report', { as, form: { site: id, reason: 'Bad' } });
-  expect(await todo()).toEqual({ cards: 0, reported: 1 });
+  expect(await todo()).toEqual({ cards: 0, offers: 0, reported: 1 });
   await s.send('/api/review/hold', { as: 1, form: { site: id } });
-  expect(await todo()).toEqual({ cards: 0, reported: 0 });
+  expect(await todo()).toEqual({ cards: 0, offers: 0, reported: 0 });
 });
 
 test('deleting leaves nothing behind', async () => {
@@ -218,7 +218,7 @@ test('the headers of the files allow only our own frame, and the Worker is not r
   const csp = /Content-Security-Policy: (.*)/.exec(read('../public/_headers'))[1];
   for (const rule of ["default-src 'none'", "frame-src 'self'", "frame-ancestors 'self' https://analytics.flisk.si", "script-src 'self' "]) expect(csp).toContain(rule);
   expect(csp).not.toMatch(/script-src[^;]*unsafe/);
-  expect(/run_worker_first = (.*)/.exec(read('../wrangler.toml'))[1]).toBe('["/api/*", "/auth/*", "/healthz", "/i/*", "/", "/new", "/rules", "/data", "/review", "/report", "/affiliates", "/developers", "/sites/*", "/v1", "/v1/*", "/mcp"]');
+  expect(/run_worker_first = (.*)/.exec(read('../wrangler.toml'))[1]).toBe('["/api/*", "/auth/*", "/healthz", "/i/*", "/", "/new", "/rules", "/data", "/review", "/report", "/affiliates", "/spend", "/advertise", "/developers", "/sites/*", "/v1", "/v1/*", "/mcp"]');
 });
 
 test('Voto takes every category but "other"', async () => {

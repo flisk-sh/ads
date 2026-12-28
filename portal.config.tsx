@@ -17,6 +17,8 @@ export default definePortal({
     { path: '/', title: 'Your sites', page: lazy(() => import('./src/pages/Start.tsx')), words: ['start', 'sites'] },
     { path: '/new', title: 'Add your site', page: lazy(() => import('./src/pages/NewCard.tsx')), words: ['add', 'create', 'site'] },
     { path: '/affiliates', title: 'Affiliates', page: lazy(() => import('./src/pages/Affiliates.tsx')), words: ['discount', 'code', 'sales', 'product'], needsSignIn: true },
+    { path: '/spend', title: 'Ads you paid for', page: lazy(() => import('./src/pages/Spend.tsx')), words: ['media buying', 'cost', 'google', 'reddit'], needsSignIn: true },
+    { path: '/advertise', title: 'Pay to be shown', page: lazy(() => import('./src/pages/Advertise.tsx')), words: ['advertise', 'sponsored', 'paid ad', 'price'] },
     { path: '/sites/:id', title: 'Your site', page: lazy(() => import('./src/pages/Card.tsx')), needsSignIn: true, isHidden: true },
     { path: '/developers', title: 'API', page: lazy(() => import('./src/pages/Developers.tsx')), words: ['key', 'mcp', 'agent', 'program'] },
     { path: '/rules', title: 'Rules', page: lazy(() => import('./src/pages/Rules.tsx')), words: ['categories', 'keywords', 'forbidden'] },

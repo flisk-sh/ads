@@ -14,7 +14,8 @@ import { forgetWho, whoCookie } from '../kit/server/who.js';
 import { isOldTab } from './old-tab.js';
 import { withSecurityHeaders } from './security-headers.js';
 import { exchange } from './exchange.js';
-import { category, LIMITS, Problem, siteAddress, words, address, sales } from './rules.js';
+import { category, LIMITS, Problem, siteAddress, words, address, sales, cardLink } from './rules.js';
+import { UA } from './check.js';
 import { loadTrends } from './trends.js';
 import { COURSE, courseLink, PLACES } from './places.js';
 import { detailView, listView, productsView, reviewView } from './words.js';
@@ -59,6 +60,33 @@ async function cached(request, ctx, make) {
   const res = await make();
   if (cache && res.status === 200) ctx?.waitUntil?.(cache.put(key, res.clone()));
   return res;
+}
+
+const PICTURE_BYTES = 5_000_000;
+const no = () => json({ error: 'We could not get a picture from that link.' }, 404);
+
+/** The picture an invitation names (docs/adr/0022). The page cannot read it from their host itself, so it comes through here: from the
+ *  site's own host only, without redirects, and only a PNG, JPEG or WebP. The page then makes it small, like a picture from a computer. */
+async function theirPicture(id, link, owner, env, call) {
+  const site = await call('mine', { id, owner });
+  if (!site) return no();
+  try {
+    const url = cardLink(link, site.url);
+    const res = await (env.PICTURE_FETCH ?? fetch)(url, { redirect: 'manual', signal: AbortSignal.timeout(10_000), headers: { 'user-agent': UA, accept: 'image/*' } });
+    const type = (res.headers.get('content-type') || '').split(';')[0].trim();
+    if (res.status !== 200 || !/^image\/(png|jpeg|webp)$/.test(type) || !res.body) { res.body?.cancel?.().catch(() => {}); return no(); }
+    const parts = [];
+    let size = 0;
+    // The length is not taken on their word.
+    for await (const part of res.body) {
+      size += part.length;
+      if (size > PICTURE_BYTES) return no();
+      parts.push(part);
+    }
+    return new Response(new Blob(parts), { headers: { 'content-type': type, 'cache-control': 'no-store', 'content-security-policy': "default-src 'none'" } });
+  } catch {
+    return no();
+  }
 }
 
 async function readForm(request) {
@@ -246,6 +274,8 @@ export async function handle(request, env, ctx) {
   try {
     // The key is shown in this one answer and never again, so it is not a form that leads to a page.
     if (path === '/api/key' && !get) return json({ key: await newKey(call, user) });
+    const picture = new RegExp(`^/api/sites/(${ID})/picture$`).exec(path);
+    if (get && picture) return await theirPicture(picture[1], url.searchParams.get('url'), user.id, env, call);
     if (get) {
       const seen = await look(path, user, reviewer, env, call);
       return seen ? json(seen) : json({ error: 'This does not exist.' }, 404);

@@ -54,6 +54,19 @@ describe('a partner with its own ad manager (docs/adr/0022)', () => {
     expect((await s.get('/api/review', 1)).pages).toHaveLength(1);
   });
 
+  test('the picture an invitation names comes from their own site, and nothing else does', async () => {
+    const s = await partner();
+    const asked = [];
+    const env = { PICTURE_FETCH: async (url) => { asked.push(url); return url.endsWith('.jpg') ? new Response(new Uint8Array([0xff, 0xd8, 0xff]), { headers: { 'content-type': 'image/jpeg' } }) : new Response('<p>', { headers: { 'content-type': 'text/html' } }); } };
+    const get = (url, as = 2) => s.send(`/api/sites/${s.id}/picture?url=${encodeURIComponent(url)}`, { as, env });
+    const res = await get(`${URL_}share/a.jpg`);
+    expect([res.status, res.headers.get('content-type'), (await res.arrayBuffer()).byteLength]).toEqual([200, 'image/jpeg', 3]);
+    expect((await get(`${URL_}page`)).status).toBe(404);
+    expect((await get('https://elsewhere.example.org/a.jpg')).status).toBe(404);
+    expect((await get(`${URL_}share/a.jpg`, 3)).status).toBe(404);
+    expect(asked).toHaveLength(2);
+  });
+
   test('a page our program proved before says its own error, and nobody is asked', async () => {
     const s = await partner();
     s.pages[`${URL_}play`] = `<a href="${(await s.mine()).materials.link}">Course</a>`;

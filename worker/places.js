@@ -28,7 +28,7 @@ export const COURSE = {
   image: '/course.png',
   link: 'https://learn.flisk.si/courses/node-react',
 };
-/** For a partner with its own ad manager (docs/adr/0022): our card as fields and pictures. It adds the link, with their own code. */
+/** For a partner with its own ad manager (docs/adr/0022): our ad as fields and pictures. It adds the link, with their own code. */
 export const MATERIALS = {
   title: COURSE.title,
   button: 'Start free course',

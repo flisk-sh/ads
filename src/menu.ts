@@ -35,7 +35,7 @@ export function liveOf({ isSignedIn, isReviewer, known: { sites = [], products, 
       options: sites.map((s) => ({ label: titleOf(s), to: pathOf(s), about: s.name, status: { variant: s.tone, label: s.stateText } })),
     } : undefined,
     first: [{ title: 'Flisk Partners', isTitleHidden: true, items }],
-    // On the page of that card the way to put it right is already open.
+    // On the page of that ad the way to put it right is already open.
     alert: broken && broken !== now ? { title: titleOf(broken), detail: broken.stateText, action: 'Put it right', to: pathOf(broken) } : undefined,
   };
 }

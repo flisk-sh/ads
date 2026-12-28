@@ -1,4 +1,4 @@
-// Opens a partner's page and looks for our card (docs/adr/0004, part 3).
+// Opens a partner's page and looks for our ad (docs/adr/0004, part 3).
 import { address, Problem } from './rules.js';
 import { COURSE } from './places.js';
 
@@ -52,7 +52,7 @@ export function visible(html) {
 const decode = (s) => s.replace(/&(amp|#38|#x26);/gi, '&').trim();
 const attr = (tag, name) => new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s"'>]+))`, 'i').exec(tag);
 
-/** Is our card with this code on the page, where people can see it? */
+/** Is our ad with this code on the page, where people can see it? */
 export function hasCard(html, code) {
   const s = visible(html);
   const course = new URL(COURSE.link);
@@ -89,13 +89,13 @@ export async function checkPage(pageUrl, code, fetchImpl = fetch) {
         url = address(to.href).href;
         continue;
       }
-      if (res.status !== 200) { res.body?.cancel?.().catch(() => {}); return { ok: false, note: `Your page answered ${res.status} instead of 200.` }; }
+      if (res.status !== 200) { res.body?.cancel?.().catch(() => {}); return { ok: false, note: `We could not open your page (error ${res.status}). Check that it loads, then try again.` }; }
       if (!/html/i.test(res.headers.get('content-type') || '')) { res.body?.cancel?.().catch(() => {}); return { ok: false, note: 'That address is not an HTML page.' }; }
       const { text, cut } = await readSome(res);
-      if (hasCard(text, code)) return { ok: true, note: 'Our card is on your page.' };
-      if (cut) return { ok: false, note: 'Your page is bigger than 1 MB. We read only the first 1 MB and our card is not in it. Put our card higher in the HTML, before any big script or picture.' };
-      // `unread`: the page opened and our card is not in its HTML, which a script could explain.
-      return { ok: false, unread: true, note: 'We opened your page and did not find our card. It must be in the HTML that your server sends, not added later by a script, and it must be visible. Did you change the page just now? Some hosts, such as GitHub Pages, send the old one for about ten minutes. Then try again.' };
+      if (hasCard(text, code)) return { ok: true, note: 'Our ad is on your page.' };
+      if (cut) return { ok: false, note: 'Your page is bigger than 1 MB. We read only the first 1 MB and our ad is not in it. Put our ad higher in the HTML, before any big script or picture.' };
+      // `unread`: the page opened and our ad is not in its HTML, which a script could explain.
+      return { ok: false, unread: true, note: 'We opened your page and did not find our ad. It must be in the HTML that your server sends, not added later by a script, and it must be visible. Did you change the page just now? Some hosts, such as GitHub Pages, send the old one for about ten minutes. Then try again.' };
     }
   } catch (e) {
     if (e instanceof Problem) return { ok: false, note: 'Your page sends us on to an address that we do not open.' };

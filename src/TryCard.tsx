@@ -1,4 +1,4 @@
-// A card to try before signing in. What is typed, and the picture, stay in the browser.
+// An ad to try before signing in. What is typed, and the picture, stay in the browser.
 import { useEffect, useMemo, useState } from 'react';
 import { FileInput } from '@astryxdesign/core/FileInput';
 import { Grid } from '@astryxdesign/core/Grid';
@@ -35,7 +35,7 @@ export function TryCard() {
         <FileInput label="Picture" accept="image/png,image/jpeg,image/webp" value={file} onChange={(f) => void choose(f)}
           status={isBad ? { type: 'error', message: 'This file is not a picture that your browser can open.' } : undefined} />
       </Grid>
-      <Preview title="Your card on the four sites" looks={Object.keys(PLACES)} card={{ title: title.trim() || 'Your title here', text: text.trim() || 'One line that says why to open it', image: image || '/empty.svg', by }} />
+      <Preview title="Your ad on the four sites" looks={Object.keys(PLACES)} card={{ title: title.trim() || 'Your title here', text: text.trim() || 'One line that says why to open it', image: image || '/empty.svg', by }} />
     </VStack>
   );
 }

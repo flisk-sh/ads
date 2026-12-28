@@ -29,7 +29,7 @@ export function KeywordPicker({ picker, chosen, onChange }: { picker: Picker; ch
       <Text type="label">{`Keywords (up to ${picker.most}, optional)`}</Text>
       <Collapsible defaultIsOpen={false} trigger={`Choose keywords: ${chosen.map((id) => names.get(id) ?? id).join(', ') || 'None picked'}`}>
         <VStack gap={3}>
-          <Text type="supporting">{picker.intro.map(([stands, rest], i) => <Text key={i} type="supporting">{stands && <Text type="supporting" weight="bold">{`${stands} `}</Text>}{`${rest} `}</Text>)}A keyword is never about the visitor. A person looks at your keywords with your card.</Text>
+          <Text type="supporting">{picker.intro.map(([stands, rest], i) => <Text key={i} type="supporting">{stands && <Text type="supporting" weight="bold">{`${stands} `}</Text>}{`${rest} `}</Text>)}A keyword is never about the visitor. A person looks at your keywords with your ad.</Text>
           {picker.rising.length > 0 && (
             <HStack gap={2} wrap="wrap" vAlign="center">
               <Text type="label">Up this week</Text>

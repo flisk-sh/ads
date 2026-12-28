@@ -9,11 +9,11 @@ import { Page } from '../../kit/Page.tsx';
 
 const Part = ({ title, children }: { title: string; children: ReactNode }) => <VStack gap={3}><Heading level={2}>{title}</Heading>{children}</VStack>;
 const KEPT = [
-  ['Your GitHub name and number', 'Until you delete your last site, product and API key'], ['Your sites, their categories, your cards and pictures', 'Until you delete the site. Of older cards only the last accepted one is kept'],
-  ['The keywords of your card (up to 3, from our list)', 'As long as the card'], ['The results of the last 30 looks at your page', 'Until you delete the site'], ['Who said yes or no to your card, when and why', 'Until you delete the site'],
+  ['Your GitHub name and number', 'Until you delete your last site, product and API key'], ['Your sites, their categories, your ads and pictures', 'Until you delete the site. Of older ads only the last accepted one is kept'],
+  ['The keywords of your ad (up to 3, from our list)', 'As long as the ad'], ['The results of the last 30 looks at your page', 'Until you delete the site'], ['Who said yes or no to your ad, when and why', 'Until you delete the site'],
   ['Your products in Affiliates: name, address and reward', 'Until you delete the product'], ['Their codes, the label of each code and the sales you wrote', 'Until you delete the code or the product'],
   ['An API key, only as a hash, and how many calls it made today', 'Until you delete the key'],
-  ['With an own ad manager: the page that shows our card, and when a person saw it there', 'Until you delete the site'],
+  ['With an own ad manager: the page that shows our ad, and when a person saw it there', 'Until you delete the site'],
 ].map(([what, long]) => ({ what: what!, long: long! }));
 const COOKIES = [
   { name: '__Host-flisk_ads', holds: 'Your GitHub name and number, and a signature. It keeps you signed in', long: '7 days' },
@@ -25,12 +25,12 @@ export default function Data() {
   return (
     <Page title="What Partners keeps" width="mixed" about="What partners.flisk.si keeps, and who can see it.">
       <VStack gap={8}>
-        <Part title="When you see a card"><Text display="block">Nothing about you is kept. Every visitor of a page gets the same list of cards. We do not count who saw one. Cloudflare, which runs this site, gets your IP address to send you the picture. Flisk Analytics counts clicks on Flisk sites, without cookies.</Text></Part>
+        <Part title="When you see an ad"><Text display="block">Nothing about you is kept. Every visitor of a page gets the same list of cards. We do not count who saw one. Cloudflare, which runs this site, gets your IP address to send you the picture. Flisk Analytics counts clicks on Flisk sites, without cookies.</Text></Part>
         <Part title="When you are a partner">
           <Table data={KEPT} columns={[{ key: 'what', header: 'What' }, { key: 'long', header: 'How long' }]} idKey="what" />
-          <Text display="block">Everybody can see your card and the name of your site. Only you and the people who review cards see the rest about your sites. Your products and codes are shown to nobody else; the people who review cards see only how many people have a product.</Text>
+          <Text display="block">Everybody can see your ad and the name of your site. Only you and the people who check ads see the rest about your sites. Your products and codes are shown to nobody else; the people who check ads see only how many people have a product.</Text>
         </Part>
-        <Part title="When you report a card"><Text display="block">We keep your GitHub number and what you wrote until a person has settled the report, or until you press Delete everything on <Link href="/">Cards</Link>.</Text></Part>
+        <Part title="When you report an ad"><Text display="block">We keep your GitHub number and what you wrote until a person has settled the report, or until you press Delete everything on <Link href="/">Your sites</Link>.</Text></Part>
         <Part title="When a page breaks"><Text display="block">If a script of one of our pages fails in your browser, it tells partners.flisk.si, which writes a row to traces.flisk.si: the type of the error, a fixed sentence about its kind, the script and line, and the first part of the page’s path. It never holds words of the error message, your name or IP address or anything you typed, and it is deleted after 14 days.</Text></Part>
         <Part title="Cookies">
           <Table data={COOKIES} columns={[{ key: 'name', header: 'Cookie', renderCell: (c) => <Code>{c.name}</Code> }, { key: 'holds', header: 'What it holds' }, { key: 'long', header: 'How long' }]} idKey="name" />

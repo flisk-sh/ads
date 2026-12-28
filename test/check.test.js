@@ -5,7 +5,7 @@ import { snippet } from '../worker/words.js';
 const link = 'https://learn.flisk.si/courses/node-react?utm_source=a.com&amp;utm_medium=partner&amp;utm_campaign=x-1';
 const page = (body, init = {}) => new Response(body, { ...init, headers: { 'content-type': 'text/html', ...init.headers } });
 
-describe('is our card there?', () => {
+describe('is our ad there?', () => {
   test('the snippet that we hand out is found, with its own code only', () => {
     const html = `<!doctype html><body>${snippet({ url: 'https://a.com/', code: 'x-1' })}</body>`;
     expect(hasCard(html, 'x-1')).toBe(true);
@@ -19,7 +19,7 @@ describe('is our card there?', () => {
     for (const html of [`<!-- ${a} -->`, `<script>"${a}"</script>`, `<template>${a}</template>`, `<noscript>${a}</noscript>`, `<!-- never closed ${a}`,
       `<a hidden href="${link}">`, `<a style="display: none" href="${link}">`, `<a data-href="${link}">`, `<a href="${link.replace('learn.flisk.si', 'learn.flisk.si.evil.com')}">`, `<p>${link}</p>`]) expect(hasCard(html, 'x-1')).toBe(false);
   });
-  test('a script with "<!--" in it, or an <svg/>, does not hide the card after it', () => {
+  test('a script with "<!--" in it, or an <svg/>, does not hide the ad after it', () => {
     for (const before of ['<script>const a = "<!--"</script>', '<svg width="1"/>', '<style>/* <script> */</style>']) expect(hasCard(`${before}<a href="${link}">x</a>`, 'x-1')).toBe(true);
     expect(hasCard(`<svg><a href="${link}">x</a></svg>`, 'x-1')).toBe(false);
   });
@@ -49,7 +49,7 @@ describe('opening the page', () => {
       expect(v.asked).toEqual(['https://a.com/']);
     }
   });
-  test('a page over 1 MB: found when our card comes first, and says why when it does not', async () => {
+  test('a page over 1 MB: found when our ad comes first, and says why when it does not', async () => {
     const big = `<script>${'x'.repeat(1_200_000)}</script>`, a = `<a href="${link}">x</a>`;
     // In small pieces, as a server sends it.
     const sent = (html) => async () => { const b = new TextEncoder().encode(html); let i = 0; return page(new ReadableStream({ pull(c) { if (i >= b.length) return c.close(); c.enqueue(b.slice(i, i += 16_384)); } })); };
@@ -60,7 +60,7 @@ describe('opening the page', () => {
   });
   test('says that http is the reason, and that a host can send the old page for a while', async () => {
     expect((await checkPage('https://me.github.io/', 'x-1', via([to('http://koi.com/')]).fetch)).note).toContain('Enforce HTTPS');
-    expect((await checkPage('https://me.github.io/', 'x-1', async () => page('no card'))).note).toContain('ten minutes');
+    expect((await checkPage('https://me.github.io/', 'x-1', async () => page('no ad'))).note).toContain('ten minutes');
   });
   test('says what went wrong', async () => {
     expect((await checkPage('https://a.com/', 'x', async () => new Response('', { status: 503 }))).note).toContain('503');

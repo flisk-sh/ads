@@ -24,7 +24,7 @@ const NEVER = [
 
 export default function Rules() {
   return (
-    <Page title="Rules" width="mixed" about="Your card shows on our sites while our card shows on your page. Every partner gets the same share, big or small.">
+    <Page title="Rules" width="mixed" about="Your ad shows on our sites while our ad shows on your page. Every partner gets the same share, big or small.">
       <VStack gap={8}>
         <VStack gap={3}><Heading level={2}>Where each category shows</Heading><Table<Row> data={rows} columns={columns} idKey="id" /></VStack>
         <VStack gap={3}><Heading level={2}>What we do not show</Heading><Points items={NEVER} /></VStack>
@@ -34,17 +34,17 @@ export default function Rules() {
             <>Pick up to 3 from our list, which follows <Link href="https://trends.flisk.si/">Flisk Trends</Link>. You cannot type your own.</>,
             keywordsToday(undefined).map(([stands, rest]) => `${stands} ${rest}`.trim()).join(' '),
             'A keyword never gives you a place that your category does not have.',
-            'The rules above still apply. A person looks at the keywords with the card, and a no is a no to the whole card.',
+            'The rules above still apply. A person looks at the keywords with the ad, and a no is a no to the whole card.',
           ]} />
         </VStack>
         <VStack gap={3}>
-          <Heading level={2}>Our card on your page</Heading>
+          <Heading level={2}>Our ad on your page</Heading>
           <Points items={[
             <>Leave it as it is, with the word "Partner" and with <Code>rel="sponsored"</Code>. Search engines ask for that on exchanged links.</>,
             'Put it where people see it. Do not ask anybody to click it, and do not click it yourself to help us.',
           ]} />
         </VStack>
-        <Text display="block">We can stop a card that breaks a rule. We say why on your page here. <Link href="/data">What Partners keeps</Link> · <Link href="https://flisk.si/privacy/">Privacy</Link></Text>
+        <Text display="block">We can stop an ad that breaks a rule. We say why on your page here. <Link href="/data">What Partners keeps</Link> · <Link href="https://flisk.si/privacy/">Privacy</Link></Text>
       </VStack>
     </Page>
   );

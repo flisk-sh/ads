@@ -29,7 +29,7 @@ export interface Products { products: Product[]; most: { products: number; codes
 /** Something the menu counts may be different now. */
 export const CHANGED = 'ads:changed';
 
-/** What /api/sites answers: the cards, and what the menu says next to its other rows. `waiting` is only for a reviewer. */
+/** What /api/sites answers: the ads, and what the menu says next to its other rows. `waiting` is only for a reviewer. */
 export interface Sites { sites: Site[]; most: number; menu?: { products?: number; waiting?: number } }
 
 const SHARED_MS = 10_000;

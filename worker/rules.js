@@ -34,7 +34,7 @@ export function address(value, what = 'The address') {
   return u;
 }
 
-// Ship (<repo>-<owner>.app.flisk.si) and Founder (<name>.app.flisk.si) put other people's sites here. Whose it is, our card on the page proves.
+// Ship (<repo>-<owner>.app.flisk.si) and Founder (<name>.app.flisk.si) put other people's sites here. Whose it is, our ad on the page proves.
 const HOSTED = /^[a-z0-9-]+\.app\.flisk\.si$/;
 export function siteAddress(value) {
   const u = address(value, 'The page');
@@ -46,7 +46,7 @@ export function siteAddress(value) {
 
 export const category = (value) => (Object.hasOwn(CATEGORIES, String(value)) ? String(value) : no('Choose a category.'));
 
-/** Said when a site is added twice; the page then offers the way to the card. */
+/** Said when a site is added twice; the page then offers the way to the ad. */
 export const ADDED_BEFORE = 'You have this site already.';
 
 /** The number of sales of a code, as the maker counted them. */
@@ -68,7 +68,7 @@ export function words(value, max, what) {
 export const plainHost = (url) => new URL(url).hostname.replace(/^www\./, '');
 export const sameSite = (a, b) => plainHost(a) === plainHost(b) && new URL(a).pathname === new URL(b).pathname && new URL(a).search === new URL(b).search;
 
-/** The link of a card goes to the partner's own site. */
+/** The link of an ad goes to the partner's own site. */
 export function cardLink(value, siteUrl) {
   const u = address(value, 'The link');
   if (plainHost(u.href) !== plainHost(siteUrl)) no(`The link must go to ${new URL(siteUrl).hostname}, the site you added.`);

@@ -1,4 +1,4 @@
-// The address "/": a visitor sees what this is, a partner sees their cards.
+// The address "/": a visitor sees what this is, a partner sees their ads.
 import { useSession } from '../../kit/session.tsx';
 import Cards from './Cards.tsx';
 import Landing from './Landing.tsx';

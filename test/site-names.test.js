@@ -2,7 +2,7 @@
 import { expect, test } from 'bun:test';
 import { site } from './helpers.js';
 
-test('a site is named by its whole address, and the card by its domain', async () => {
+test('a site is named by its whole address, and the ad by its domain', async () => {
   const s = site();
   const one = await s.addSite(2, 'https://me.github.io/one/');
   await s.addSite(2, 'https://me.github.io/two/');

@@ -15,7 +15,7 @@ describe('what a partner may send', () => {
     expect(siteAddress('a.com/play').href).toBe('https://a.com/play');
     for (const bad of ['', 'a.com:81', 'http://a.com', 'https://localhost', 'https://10.0.0.1', 'https://a.com:81', 'https://me:pw@a.com', 'https://pages.flisk.si/x', 'https://flisk.sh', 'javascript:alert(1)']) expect(() => siteAddress(bad)).toThrow();
   });
-  test('the link of a card stays on that site', () => {
+  test('the link of an ad stays on that site', () => {
     expect(cardLink('https://a.com/game', 'https://a.com/')).toBe('https://a.com/game');
     for (const bad of ['https://b.com/', 'https://a.com.b.com/', 'http://a.com/']) expect(() => cardLink(bad, 'https://a.com/')).toThrow();
   });

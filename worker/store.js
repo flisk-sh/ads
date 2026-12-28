@@ -7,7 +7,7 @@ const HOUR = 3600_000;
 const DAY = 24 * HOUR;
 export const SEEN = 30 * 24 * 3600_000; // how long a person's look at a page counts (docs/adr/0022)
 const EARLY = 5 * 24 * 3600_000; // the next look is asked for this long before
-export const MISSES = 2; // days in a row without our card, after which theirs stops
+export const MISSES = 2; // days in a row without our ad, after which theirs stops
 const GIVE_UP = 30; // days in a row after which we stop opening the page by ourselves
 
 const SCHEMA = [
@@ -42,7 +42,7 @@ export class Store {
     this.now = now;
     for (const q of SCHEMA) sql(q);
     if (!sql('PRAGMA table_info(card)').some((c) => c.name === 'topics')) sql("ALTER TABLE card ADD COLUMN topics TEXT NOT NULL DEFAULT '[]'");
-    // A partner with its own ad manager (docs/adr/0022): the page that shows our card, and when a person last saw it there.
+    // A partner with its own ad manager (docs/adr/0022): the page that shows our ad, and when a person last saw it there.
     const columns = sql('PRAGMA table_info(site)').map((c) => c.name);
     for (const [name, type] of [['manager', 'INTEGER NOT NULL DEFAULT 0'], ['page', 'TEXT'], ['confirmed', 'INTEGER']]) if (!columns.includes(name)) sql(`ALTER TABLE site ADD COLUMN ${name} ${type}`);
   }
@@ -91,14 +91,14 @@ export class Store {
 
   /** May this person press Check now? Counts the press. */
   mayCheck({ id, owner }) {
-    const site = this.one('SELECT id, url, code, manager, page FROM site WHERE id = ? AND owner = ?', id, owner);
+    const site = this.one('SELECT id, url, code, manager, page, proved, misses, confirmed FROM site WHERE id = ? AND owner = ?', id, owner);
     if (!site) return null;
     const n = this.one('SELECT count(*) n FROM look WHERE site = ? AND asked = 1 AND at > ?', id, this.now() - HOUR).n;
     if (n >= LIMITS.checksAnHour) throw new Problem(`You can check ${LIMITS.checksAnHour} times an hour. Please wait a little.`, 429, 3600);
     return site;
   }
 
-  /** The page that shows our card, for a partner with its own ad manager. Another page has to be proved again. */
+  /** The page that shows our ad, for a partner with its own ad manager. Another page has to be proved again. */
   setPage({ id, owner, page }) {
     const site = this.one('SELECT url, page FROM site WHERE id = ? AND owner = ? AND manager = 1', id, owner);
     if (!site) return null;
@@ -112,9 +112,9 @@ export class Store {
     if (!this.one('SELECT 1 x FROM site WHERE id = ? AND manager = 1 AND page = ?', id, page)) throw new Problem('The partner changed the page. Reload and look again.');
     if (there) {
       this.sql('UPDATE site SET confirmed = ? WHERE id = ?', this.now(), id);
-      return this.looked({ id, ok: true, note: 'A person at Flisk saw our card on your page.' });
+      return this.looked({ id, ok: true, note: 'A person at Flisk saw our ad on your page.' });
     }
-    this.looked({ id, ok: false, note: `A person at Flisk did not see our card, with our link, on ${page}. Put it there and press the button again.`, asked: true });
+    this.looked({ id, ok: false, note: `A person at Flisk did not see our ad, with our link, on ${page}. Put it there and press the button again.`, asked: true });
     this.sql('UPDATE site SET page = NULL, proved = NULL, checked = NULL, misses = 0, confirmed = NULL WHERE id = ?', id);
     return { ok: true };
   }
@@ -129,8 +129,8 @@ export class Store {
     const site = this.one('SELECT * FROM site WHERE id = ?', id);
     if (!site) return null;
     const now = this.now();
-    // Scripts draw the card on some pages, so a look that misses says nothing while a person saw it lately (docs/adr/0022).
-    if (!ok && site.manager && site.confirmed > now - SEEN) { ok = true; note = 'A person at Flisk saw our card on your page.'; }
+    // Scripts draw the ad on some pages, so a look that misses says nothing while a person saw it lately (docs/adr/0022).
+    if (!ok && site.manager && site.confirmed > now - SEEN) { ok = true; note = 'A person at Flisk saw our ad on your page.'; }
     this.sql('INSERT INTO look (site, at, ok, note, asked) VALUES (?, ?, ?, ?, ?)', id, now, ok ? 1 : 0, note, asked ? 1 : 0);
     this.sql('DELETE FROM look WHERE site = ? AND id NOT IN (SELECT id FROM look WHERE site = ? ORDER BY id DESC LIMIT 30)', id, id);
     if (ok) this.sql('UPDATE site SET proved = coalesce(proved, ?), checked = ?, misses = 0 WHERE id = ?', now, now, id);
@@ -154,7 +154,7 @@ export class Store {
     return this.sql(`SELECT card.*, site.url, site.category, site.login, site.proved, site.misses, site.held FROM card JOIN site ON site.id = card.site
       WHERE card.state = 'waiting' ORDER BY (site.proved IS NULL), card.id LIMIT 50`);
   }
-  /** How much waits for the owner. Numbers only: this answer is public. A card counts once its partner has put ours up. */
+  /** How much waits for the owner. Numbers only: this answer is public. An ad counts once its partner has put ours up. */
   todo() {
     return {
       cards: this.one("SELECT count(*) n FROM card JOIN site ON site.id = card.site WHERE card.state = 'waiting' AND site.proved IS NOT NULL").n + this.unseen().length,
@@ -168,7 +168,7 @@ export class Store {
 
   decide({ card, yes, reason, by, category }) {
     const row = this.one("SELECT id, site FROM card WHERE id = ? AND state = 'waiting'", card);
-    if (!row) throw new Problem('That card is not waiting any more. Its owner may have changed it.');
+    if (!row) throw new Problem('That ad is not waiting any more. Its owner may have changed it.');
     if (!yes && !reason) throw new Problem('Say why, so the partner knows what to change.');
     this.sql('UPDATE card SET state = ?, reason = ?, decided_by = ?, decided = ? WHERE id = ?', yes ? 'yes' : 'no', reason || null, by, this.now(), card);
     if (category) this.sql('UPDATE site SET category = ? WHERE id = ?', category, row.site);
@@ -181,7 +181,7 @@ export class Store {
     return { ok: true };
   }
 
-  /** A person stops a card that runs, or lets it run again. Its reports are settled with that. */
+  /** A person stops an ad that runs, or lets it run again. Its reports are settled with that. */
   hold({ id, reason }) {
     this.sql('UPDATE site SET held = ? WHERE id = ?', reason || null, id);
     this.sql('DELETE FROM report WHERE site = ?', id);
@@ -191,12 +191,12 @@ export class Store {
   report({ id, by, reason }) {
     if (!this.one('SELECT 1 x FROM site WHERE id = ?', id)) return null;
     this.sql('INSERT OR REPLACE INTO report (site, by, reason, at) VALUES (?, ?, ?, ?)', id, by, reason, this.now());
-    if (this.one('SELECT count(*) n FROM report WHERE site = ?', id).n >= 3) this.sql('UPDATE site SET held = coalesce(held, ?) WHERE id = ?', 'Three people reported this card. A person will look at it.', id);
+    if (this.one('SELECT count(*) n FROM report WHERE site = ?', id).n >= 3) this.sql('UPDATE site SET held = coalesce(held, ?) WHERE id = ?', 'Three people reported this ad. A person will look at it.', id);
     return { ok: true };
   }
 
   /** Up to 20 cards for a place, in an order that changes each day, so that everybody has the same chance.
-   * Each comes with its keywords. The site chooses: among the cards that match what it shows, or among all when none does (docs/adr/0008). */
+   * Each comes with its keywords. The site chooses: among the ads that match what it shows, or among all when none does (docs/adr/0008). */
   cards({ place }) {
     const takes = PLACES[place].takes;
     const day = Math.floor(this.now() / DAY);

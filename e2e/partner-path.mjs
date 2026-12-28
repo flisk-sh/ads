@@ -1,4 +1,4 @@
-// A partner's whole path: sign in, add a site, make a card, paste ours, check, get a yes, show on Games, take ours away again.
+// A partner's whole path: sign in, add a site, make an ad, paste ours, check, get a yes, show on Games, take ours away again.
 // The built Worker runs in Cloudflare's own runtime (workerd), the built pages are served with their own headers, and a phone-sized Chrome
 // clicks through it. Nothing real is opened:
 // the partner's page is pretend, login.flisk.si's signature is made here, and any other address fails.
@@ -85,10 +85,10 @@ const step = (text) => console.log(`ok  ${text}`);
 try {
   const stranger = await open();
   await stranger.goto(SITE);
-  await stranger.getByRole('heading', { name: 'Show our card. We show yours.' }).waitFor();
-  await stranger.frameLocator('iframe[title="Our card on the four sites"]').locator('.mock').nth(3).waitFor();
+  await stranger.getByRole('heading', { name: 'Show our ad. We show yours.' }).waitFor();
+  await stranger.frameLocator('iframe[title="Our ad on the four sites"]').locator('.mock').nth(3).waitFor();
   await stranger.fill('[name=try-title]', 'Tried <b>here</b>');
-  await stranger.frameLocator('iframe[title="Your card on the four sites"]').getByText('Tried <b>here</b>').first().waitFor();
+  await stranger.frameLocator('iframe[title="Your ad on the four sites"]').getByText('Tried <b>here</b>').first().waitFor();
   await stranger.goto(`${SITE}/rules`);
   await see(stranger, 'What we do not show');
   await stranger.goto(`${SITE}/sites/abcdefghij`);
@@ -135,7 +135,7 @@ try {
   await partner.getByRole('option', { name: 'Games', exact: true }).click();
   await button(partner, 'Add site').click();
   await partner.waitForURL(/\/sites\//);
-  await says(partner, 'Put our card on your page');
+  await says(partner, 'Put our ad on your page');
   step('signed in and added a site');
 
   // Pressing Check, or a no from us, must never empty the form (it did until 2026-12-26).
@@ -144,16 +144,16 @@ try {
     await see(partner, 'course.png is ready');
   };
   await partner.fill('[name=title]', 'The <i>Koi</i> Pond');
-  await partner.frameLocator('iframe[title="How your card looks"]').getByText('The <i>Koi</i> Pond').waitFor();
+  await partner.frameLocator('iframe[title="How your ad looks"]').getByText('The <i>Koi</i> Pond').waitFor();
   await partner.fill('[name=title]', 'The Koi Pond');
   await picture();
   await button(partner, 'Check my page').click();
   await partner.waitForURL(/done=missing/);
-  await see(partner, 'not saved yet: press Save your card');
-  await see(partner, 'We opened your page and did not find our card');
+  await see(partner, 'not saved yet: press Save your ad');
+  await see(partner, 'We opened your page and did not find our ad');
   await partner.fill('[name=text]', 'A quiet village to walk in');
   await partner.fill('[name=link]', 'https://other.example.org/');
-  await button(partner, 'Save your card').click();
+  await button(partner, 'Save your ad').click();
   await see(partner, 'The link must go to koi.example.org');
   assert.equal(await partner.inputValue('[name=title]'), 'The Koi Pond');
   await see(partner, 'card.jpg');
@@ -173,37 +173,37 @@ try {
   await partner.getByRole('button', { name: /^Driving and flying/ }).click();
   for (const name of ['Racing', 'Drifting', 'Flying']) await partner.getByRole('checkbox', { name, exact: true }).check();
   assert.equal(await partner.getByRole('checkbox', { name: 'Docking', exact: true }).isDisabled(), true);
-  await button(partner, 'Save your card').click();
+  await button(partner, 'Save your ad').click();
   await partner.waitForURL(/done=saved/);
-  await says(partner, 'Put our card on your page');
-  step('made a card');
+  await says(partner, 'Put our ad on your page');
+  step('made an ad');
 
   await button(partner, 'Check my page').click();
-  await see(partner, 'We did not find our card on your page');
-  await says(partner, 'Put our card on your page');
-  step('a page without our card is not accepted');
+  await see(partner, 'We did not find our ad on your page');
+  await says(partner, 'Put our ad on your page');
+  step('a page without our ad is not accepted');
 
   const before = page;
   page += await partner.locator('pre code').innerText();
   await button(partner, 'Check my page').click();
   await partner.waitForURL(/done=found/);
-  await says(partner, 'Waiting for a person to look at your card');
+  await says(partner, 'Waiting for a person to look at your ad');
   assert.deepEqual(opened.filter((u) => u === PARTNER), [PARTNER, PARTNER, PARTNER]); // the other address is the public Trends file, read for the picker
-  step('pasted our card, and Check found it');
+  step('pasted our ad, and Check found it');
 
   const visitor = await (await browser.newContext()).newPage();
   await visitor.route('**/*', serve);
   await visitor.goto(PARTNER);
   const ours = await visitor.locator('a[rel~=sponsored]').boundingBox();
-  assert.ok(ours.width > 200 && ours.height > 150, 'our card has a size on their page');
+  assert.ok(ours.width > 200 && ours.height > 150, 'our ad has a size on their page');
   await visitor.waitForFunction(() => document.querySelector('a[rel~=sponsored] img').naturalWidth > 0);
-  step('a visitor sees our card and its picture');
+  step('a visitor sees our ad and its picture');
 
   assert.deepEqual(await games(), []);
   const owner = await person('owner', 1);
   await owner.goto(`${SITE}/review`);
-  // The card's picture comes in a frame of its own, sometimes after the page is ready. It is waited for, so it is not counted below.
-  await owner.frameLocator('iframe[title="The card of koi.example.org"]').locator('.card img').evaluate((img) => img.decode());
+  // The ad's picture comes in a frame of its own, sometimes after the page is ready. It is waited for, so it is not counted below.
+  await owner.frameLocator('iframe[title="The ad of koi.example.org"]').locator('.card img').evaluate((img) => img.decode());
   await owner.fill('[name=reason]', 'Not sure yet');
   ran.length = 0;
   await owner.press('[name=reason]', 'Enter');
@@ -211,16 +211,16 @@ try {
   assert.deepEqual(ran, []);
   step('Enter in the reason decides nothing');
   await button(owner, 'Yes, show it').click();
-  await see(owner, 'No card is waiting');
+  await see(owner, 'No ad is waiting');
   await partner.reload();
   await says(partner, 'Live');
   const [card] = await games();
   assert.deepEqual([card.title, card.by, card.label], ['The Koi Pond', 'koi.example.org', 'Partner']);
   const image = await worker.dispatchFetch(card.image);
   assert.equal(image.headers.get('content-type'), 'image/jpeg');
-  step('the owner said yes, and Games gets the card and its picture');
+  step('the owner said yes, and Games gets the ad and its picture');
   assert.equal(card.topics.length, 3);
-  step('the card comes with the keywords the partner picked');
+  step('the ad comes with the keywords the partner picked');
 
   // Switched to another account in another tab: the change is refused, and what is typed stays.
   await partner.context().addCookies(await signIn('other', 3));
@@ -237,7 +237,7 @@ try {
   await button(partner, 'Check my page').click();
   await partner.waitForURL(/done=missing/);
   assert.equal((await games()).length, 1); // a failed press is no missed day; the daily look is in test/exchange.test.js
-  step('taking our card away is noticed, and one failed press does not stop theirs');
+  step('taking our ad away is noticed, and one failed press does not stop theirs');
   // Affiliates (docs/adr/0015): a product, a code for one place that shares it, and its sales.
   partner.on('dialog', (d) => d.accept());
   await partner.goto(`${SITE}/affiliates`);
@@ -277,7 +277,7 @@ try {
   const link = `${SITE}/new?${new URLSearchParams({ url: 'https://pond.example.org/', name: 'Pond Pro' })}`;
   const invited = await open();
   await invited.goto(link);
-  assert.match(await invited.getByRole('link', { name: 'Continue with GitHub' }).getAttribute('href'), /next=%2Fnew%3Furl%3D/);
+  assert.match(await invited.getByRole('link', { name: 'Sign in with GitHub to start' }).getAttribute('href'), /next=%2Fnew%3Furl%3D/);
   await invited.context().close();
   await partner.goto(link);
   assert.equal(await partner.inputValue('[name=url]'), 'https://pond.example.org/');
@@ -285,9 +285,9 @@ try {
   await partner.getByRole('option', { name: 'Games', exact: true }).click();
   await button(partner, 'Add site').click();
   await partner.waitForURL(/\/sites\//);
-  await says(partner, 'Put our card on your page');
+  await says(partner, 'Put our ad on your page');
   assert.equal(await partner.inputValue('[name=title]'), 'Pond Pro');
-  // The same button a second time leads on to the cards, not into a dead end.
+  // The same button a second time leads on to the ads, not into a dead end.
   await partner.goto(link);
   await partner.getByRole('combobox', { name: 'What it is about' }).click();
   await partner.getByRole('option', { name: 'Games', exact: true }).click();
@@ -301,10 +301,10 @@ try {
   await swap.goto(`${SITE}/new?${new URLSearchParams({ url: 'https://ads.example.org/', category: 'games', manager: '1', name: 'Striker', text: 'A free game.' })}`);
   await button(swap, 'Add site').click();
   await swap.waitForURL(/\/sites\//);
-  await see(swap, 'Put these into your ad manager.');
+  await see(swap, 'Copy these into your tool for ads.');
   assert.equal(await swap.inputValue('[name=title]'), 'Striker');
   assert.equal(await swap.inputValue('[name=text]'), 'A free game.');
-  const [download] = await Promise.all([swap.waitForEvent('download'), swap.getByRole('link', { name: 'Download 640 × 200' }).click()]);
+  const [download] = await Promise.all([swap.waitForEvent('download'), swap.getByRole('link', { name: 'Download picture 640 × 200' }).click()]);
   assert.equal(download.suggestedFilename(), 'flisk-640x200.png');
   assert.equal(await swap.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, 'nothing is wider than the phone');
   await swap.context().close();

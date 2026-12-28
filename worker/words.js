@@ -11,18 +11,18 @@ const host = (url) => new URL(url).hostname;
 /** What the partner calls a site: with its path, because one domain can hold several of them. */
 export const siteName = (url) => { const u = new URL(url); return u.hostname + u.pathname.replace(/\/$/, '') + u.search; };
 
-export const DONE = { asked: 'A person at Flisk will look at your page.', unkeyed: 'The key is deleted.', added: 'The product is added.', code: 'The code is added.', removed: 'The product and its codes are deleted.', uncoded: 'The code is deleted.', saved: 'Saved.', found: 'We found our card on your page.', missing: 'We did not find our card on your page. The reason is below.', deleted: 'The site is deleted.', forgotten: 'Everything about you here is deleted.', reported: 'Thank you. A person will look at it.' };
+export const DONE = { asked: 'A person at Flisk will look at your page.', unkeyed: 'The key is deleted.', added: 'The product is added.', code: 'The code is added.', removed: 'The product and its codes are deleted.', uncoded: 'The code is deleted.', saved: 'Saved.', found: 'We found our ad on your page.', missing: 'We did not find our ad on your page. The reason is below.', deleted: 'The site is deleted.', forgotten: 'Everything about you here is deleted.', reported: 'Thank you. A person will look at it.' };
 
 /** tone: what the label says with its colour, next to its words. */
 const STATES = {
-  live: ['Live', 'success'], waiting: ['Waiting for a person to look at your card', 'warning'], no: ['Not accepted', 'error'], card: ['Make your own card', 'warning'],
-  snippet: ['Put our card on your page', 'warning'], stopped: ['Stopped: our card is gone from your page', 'error'], held: ['On hold', 'error'], category: ['No place for this category yet', 'neutral'],
+  live: ['Live', 'success'], waiting: ['Waiting for a person to look at your ad', 'warning'], no: ['Not accepted', 'error'], card: ['Make your own ad', 'warning'],
+  snippet: ['Put our ad on your page', 'warning'], stopped: ['Stopped: our ad is gone from your page', 'error'], held: ['On hold', 'error'], category: ['No place for this category yet', 'neutral'],
 };
 export function stateOf(s) {
   if (s.held) return 'held';
   // Ours goes up first (their step 1), then they make theirs (step 2).
   if (!s.last) return !s.proved ? 'snippet' : s.misses >= MISSES ? 'stopped' : 'card';
-  // A no comes first: with a card that is refused, nobody should have to put ours up to hear it.
+  // A no comes first: with an ad that is refused, nobody should have to put ours up to hear it.
   if (s.last.state === 'no' && !s.live) return 'no';
   if (!s.proved) return 'snippet';
   if (s.misses >= MISSES && s.live) return 'stopped';
@@ -46,11 +46,11 @@ const keywordNames = (c) => topicsOf(c).map(label);
 /** What keywords do today: pairs of what stands out and the rest. It follows PLACES[..].keywords, so it never says more than the sites do. */
 const usesKeywords = (category) => Object.entries(PLACES).filter(([, p]) => p.keywords && (!category || p.takes.includes(category)));
 export function keywordsToday(category) {
-  if (!usesKeywords().length) return [['No site uses keywords yet.', 'You can pick them now and we keep them with your card, but today they do not change where or how often it shows. Flisk Videos comes first.']];
-  if (category && !usesKeywords(category).length) return [['Keywords do nothing for your card today.', `They work on ${usesKeywords().map(([, p]) => p.site).join(' and ')}, and those do not show your category.`]];
+  if (!usesKeywords().length) return [['No site uses keywords yet.', 'You can pick them now and we keep them with your ad, but today they do not change where or how often it shows. Flisk Videos comes first.']];
+  if (category && !usesKeywords(category).length) return [['Keywords do nothing for your ad today.', `They work on ${usesKeywords().map(([, p]) => p.site).join(' and ')}, and those do not show your category.`]];
   const words = {
-    'games-list': ['On Flisk Games', 'your card can also show in the list of a kind you pick, for example Racing. Only cards with that keyword show there.'],
-    'videos-home': ['On Flisk Videos', 'the home page has a film of the day. When cards have a subject of that film as a keyword, one of those cards shows that day. When none has, every card has the same chance.'],
+    'games-list': ['On Flisk Games', 'your ad can also show in the list of a kind you pick, for example Racing. Only ads with that keyword show there.'],
+    'videos-home': ['On Flisk Videos', 'the home page has a film of the day. When ads have a subject of that film as a keyword, one of those ads shows that day. When none has, every ad has the same chance.'],
   };
   const off = Object.values(PLACES).filter((p) => !p.keywords).map((p) => p.site);
   return [...usesKeywords(category).map(([k]) => words[k]), ...(off.length ? [['', `${new Intl.ListFormat('en-GB').format(off)} ${off.length > 1 ? 'do' : 'does'} not use keywords yet.`]] : [])];
@@ -81,17 +81,17 @@ export function picker(site, chosen, trends) {
 
 const cardOf = (c, url) => c && { title: c.title, text: c.text, link: c.link, image: `/i/${c.image}`, by: host(url), state: c.state, reason: c.reason };
 
-/** Our card for a partner with its own ad manager, with the link that carries their code. */
+/** Our ad for a partner with its own ad manager, with the link that carries their code. */
 export const materials = (site) => ({ title: MATERIALS.title, button: MATERIALS.button, link: courseLink(host(site.url), site.code), pictures: MATERIALS.pictures });
 
-/** A partner with its own ad manager said where our card is, and a person has not looked yet. */
+/** A partner with its own ad manager said where our ad is, and a person has not looked yet. */
 const asked = (s, state) => state === 'snippet' && Boolean(s.manager && s.page) && !(s.confirmed > Date.now() - SEEN);
 
 const siteView = (s) => {
   const state = stateOf(s);
   return {
     id: s.id, url: s.url, name: siteName(s.url), host: host(s.url), category: s.category,
-    state, stateText: asked(s, state) ? 'Waiting for a person to see our card' : STATES[state][0], tone: STATES[state][1],
+    state, stateText: asked(s, state) ? 'We are checking your page' : STATES[state][0], tone: STATES[state][1],
     manager: Boolean(s.manager), page: s.manager ? s.page ?? s.url : null,
     places: placesFor(s.category), placeKeys: Object.keys(PLACES).filter((k) => PLACES[k].takes.includes(s.category)),
     proved: Boolean(s.proved), misses: s.misses, checked: s.checked, card: cardOf(s.last, s.url), keywords: keywordNames(s.last),
@@ -104,14 +104,14 @@ export function detailView(s, trends) {
   const c = s.last;
   const state = stateOf(s);
   const says = {
-    live: `Your card shows on ${new Intl.ListFormat('en-GB').format(placesFor(s.category))} while our card is on your page.${c?.state === 'waiting' ? ' Your change is waiting for a person. The card that was accepted shows until then.' : ''}${c?.state === 'no' ? ` Your last change was not accepted: ${c.reason}` : ''}`,
-    waiting: 'You are done. A person looks at every new card. You see the answer here.',
-    no: `${c?.reason ?? ''} Change the card and save it, and we look again.`,
-    card: 'Our card is on your site. Now step 2: make your own card.', snippet: s.last ? 'Your card is saved. Now step 1: show our card on your site.' : 'Start with step 1: show our card on your site.', held: `We stopped your card: ${s.held} Put it right, then change your card and save it, and a person looks again.`,
-    stopped: s.manager ? 'Put our card back in your ad manager, then press "It is on this page".' : s.last ? 'Put our card back and press Check. Yours starts again at once.' : 'Put our card back and press Check.', category: 'A person will move your site to a category that has a place, or tell you why not.',
+    live: `Your ad shows on ${new Intl.ListFormat('en-GB').format(placesFor(s.category))} while our ad is on your page.${c?.state === 'waiting' ? ' Your change is waiting for a person. The ad that was accepted shows until then.' : ''}${c?.state === 'no' ? ` Your last change was not accepted: ${c.reason}` : ''}`,
+    waiting: 'You are done. A person looks at every new ad. You see the answer here.',
+    no: `${c?.reason ?? ''} Change the ad and save it, and we look again.`,
+    card: 'Our ad is on your site. Now step 2: make your own ad.', snippet: s.last ? 'Your ad is saved. Now step 1: show our ad on your site.' : 'Start with step 1: show our ad on your site.', held: `We stopped your ad: ${s.held} Put it right, then change your ad and save it, and a person looks again.`,
+    stopped: s.manager ? 'Put our ad back into your tool for ads, then press "Our ad is on my page, check it".' : s.last ? 'Put our ad back and press Check. Yours starts again at once.' : 'Put our ad back and press Check.', category: 'A person will move your site to a category that has a place, or tell you why not.',
   }[state];
   return {
-    ...siteView(s), says: asked(s, state) ? 'You are done for now. A person at Flisk will look at your page. You see the answer here.' : says, asked: asked(s, state), materials: s.manager ? materials(s) : null,
+    ...siteView(s), says: asked(s, state) ? (s.last ? 'You are done. ' : 'Now make your ad in step 2. ') + 'A person at Flisk will open your page, and you see the answer here.' : says, asked: asked(s, state), materials: s.manager ? materials(s) : null,
     step: { snippet: 1, stopped: 1, card: 2, no: 2, held: 2, waiting: 3, category: 3, live: 5 }[state],
     snippet: snippet(s), looks: s.looks.map((l) => ({ at: l.at, ok: Boolean(l.ok), note: l.note })),
     picker: picker(s, topicsOf(c), trends),

@@ -11,7 +11,7 @@ const host = (url) => new URL(url).hostname;
 /** What the partner calls a site: with its path, because one domain can hold several of them. */
 export const siteName = (url) => { const u = new URL(url); return u.hostname + u.pathname.replace(/\/$/, '') + u.search; };
 
-export const DONE = { added: 'The product is added.', code: 'The code is added.', removed: 'The product and its codes are deleted.', uncoded: 'The code is deleted.', saved: 'Saved.', found: 'We found our card on your page.', missing: 'We did not find our card on your page. The reason is below.', deleted: 'The site is deleted.', forgotten: 'Everything about you here is deleted.', reported: 'Thank you. A person will look at it.' };
+export const DONE = { unkeyed: 'The key is deleted.', added: 'The product is added.', code: 'The code is added.', removed: 'The product and its codes are deleted.', uncoded: 'The code is deleted.', saved: 'Saved.', found: 'We found our card on your page.', missing: 'We did not find our card on your page. The reason is below.', deleted: 'The site is deleted.', forgotten: 'Everything about you here is deleted.', reported: 'Thank you. A person will look at it.' };
 
 /** tone: what the label says with its colour, next to its words. */
 const STATES = {

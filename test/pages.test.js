@@ -9,7 +9,7 @@ const ASSETS = { fetch: async (r) => new Response(files[new URL(r.url).pathname]
 
 test('each page names its own address as canonical', async () => {
   const s = site();
-  for (const path of ['/', '/rules', '/data']) {
+  for (const path of ['/', '/rules', '/data', '/developers']) {
     const html = await (await s.send(`${path}?x=1`, { env: { ASSETS } })).text();
     expect(html).toContain(`<link rel="canonical" href="${ORIGIN}${path}">`);
   }

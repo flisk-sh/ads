@@ -27,6 +27,8 @@ const SCHEMA = [
   'CREATE INDEX IF NOT EXISTS product_owner ON product (owner)',
   'CREATE TABLE IF NOT EXISTS code (id TEXT PRIMARY KEY, product TEXT NOT NULL, code TEXT NOT NULL, label TEXT NOT NULL, sales INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL)',
   'CREATE INDEX IF NOT EXISTS code_product ON code (product)',
+  // API keys (docs/adr/0021): one for a person, and only its hash. `day` and `used` count today's calls.
+  'CREATE TABLE IF NOT EXISTS apikey (owner INTEGER PRIMARY KEY, login TEXT NOT NULL, hash TEXT NOT NULL UNIQUE, created INTEGER NOT NULL, day INTEGER NOT NULL DEFAULT 0, used INTEGER NOT NULL DEFAULT 0)',
 ];
 
 const random = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join('');
@@ -87,7 +89,7 @@ export class Store {
     const site = this.one('SELECT id, url, code FROM site WHERE id = ? AND owner = ?', id, owner);
     if (!site) return null;
     const n = this.one('SELECT count(*) n FROM look WHERE site = ? AND asked = 1 AND at > ?', id, this.now() - HOUR).n;
-    if (n >= LIMITS.checksAnHour) throw new Problem(`You can check ${LIMITS.checksAnHour} times an hour. Please wait a little.`);
+    if (n >= LIMITS.checksAnHour) throw new Problem(`You can check ${LIMITS.checksAnHour} times an hour. Please wait a little.`, 429, 3600);
     return site;
   }
 
@@ -228,6 +230,37 @@ export class Store {
     this.sql('DELETE FROM code WHERE id = ?', code);
     return { ok: true };
   }
+  makeKey({ owner, login, hash }) {
+    const old = this.one('SELECT day, used FROM apikey WHERE owner = ?', owner);
+    if (!old && this.one('SELECT count(*) n FROM apikey').n >= LIMITS.keys) throw new Problem('No more keys for now. Please come back later.');
+    // A new key does not start the day's count again.
+    this.sql('INSERT OR REPLACE INTO apikey (owner, login, hash, created, day, used) VALUES (?, ?, ?, ?, ?, ?)', owner, login, hash, this.now(), old?.day ?? 0, old?.used ?? 0);
+    return { ok: true };
+  }
+  keyOf({ owner }) {
+    const k = this.one('SELECT created, day, used FROM apikey WHERE owner = ?', owner);
+    return { made: k?.created ?? null, usedToday: k && k.day === Math.floor(this.now() / DAY) ? k.used : 0 };
+  }
+  removeKey({ owner }) {
+    this.sql('DELETE FROM apikey WHERE owner = ?', owner);
+    return { ok: true };
+  }
+  /** Who holds this key, and counts the call: each key has a day's limit, and all keys together have one. */
+  useKey({ hash }) {
+    const k = this.one('SELECT owner, login, day, used FROM apikey WHERE hash = ?', hash);
+    if (!k) return null;
+    const day = Math.floor(this.now() / DAY);
+    const wait = Math.ceil(((day + 1) * DAY - this.now()) / 1000);
+    const used = k.day === day ? k.used : 0;
+    if (used >= LIMITS.keyCallsADay) throw new Problem(`This key has made ${LIMITS.keyCallsADay} calls today. It can call again tomorrow (UTC).`, 429, wait);
+    const [on, all] = (this.one("SELECT value FROM setting WHERE name = 'api_day'")?.value ?? '0:0').split(':').map(Number);
+    const total = on === day ? all : 0;
+    if (total >= LIMITS.allCallsADay) throw new Problem('The API is at its limit for today. It opens again tomorrow (UTC).', 429, wait);
+    this.sql('UPDATE apikey SET day = ?, used = ? WHERE owner = ?', day, used + 1, k.owner);
+    this.sql("INSERT OR REPLACE INTO setting (name, value) VALUES ('api_day', ?)", `${day}:${total + 1}`);
+    return { owner: k.owner, login: k.login };
+  }
+
   /** How many people have a product, for the 30 days in docs/adr/0015. */
   makers() { return this.one('SELECT count(DISTINCT owner) n FROM product').n; }
 
@@ -236,6 +269,7 @@ export class Store {
     for (const s of this.sql('SELECT id FROM site WHERE owner = ?', owner)) this.remove({ id: s.id, owner });
     for (const p of this.sql('SELECT id FROM product WHERE owner = ?', owner)) this.removeProduct({ id: p.id, owner });
     this.sql('DELETE FROM report WHERE by = ?', owner);
+    this.removeKey({ owner });
     return { ok: true };
   }
 }

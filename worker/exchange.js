@@ -7,7 +7,8 @@ const DAY = 24 * 3600_000;
 // The free plan allows 50 outgoing requests in one run, and one look can need 4 of them (three redirects).
 const IN_ONE_RUN = 12;
 const METHODS = new Set(['secret', 'addSite', 'mine', 'sitesOf', 'saveCard', 'waiting', 'todo', 'running', 'decide', 'hold', 'report', 'cards', 'picture', 'remove', 'forget',
-  'addProduct', 'productsOf', 'editProduct', 'removeProduct', 'addCode', 'setSales', 'removeCode', 'makers']);
+  'addProduct', 'productsOf', 'editProduct', 'removeProduct', 'addCode', 'setSales', 'removeCode', 'makers',
+  'makeKey', 'keyOf', 'removeKey', 'useKey']);
 
 export class Exchange {
   constructor(state, env, deps = {}) {
@@ -23,7 +24,7 @@ export class Exchange {
     try {
       return Response.json({ value: await (method === 'check' ? this.check(args) : this.store[method](args ?? {})) });
     } catch (e) {
-      if (e instanceof Problem) return Response.json({ problem: e.message });
+      if (e instanceof Problem) return Response.json({ problem: e.message, status: e.status, retryAfter: e.retryAfter });
       throw e;
     }
   }
@@ -51,7 +52,7 @@ export class Exchange {
 }
 
 // What only reads, or gives the same when asked twice. A change is never sent again: it may have arrived the first time.
-const AGAIN = new Set(['secret', 'mine', 'sitesOf', 'waiting', 'todo', 'running', 'cards', 'picture', 'productsOf', 'makers']);
+const AGAIN = new Set(['secret', 'mine', 'sitesOf', 'waiting', 'todo', 'running', 'cards', 'picture', 'productsOf', 'makers', 'keyOf']);
 const WAITS = [100, 400]; // ms before the second and the third try
 
 /** The Worker's side of the door. */
@@ -70,7 +71,7 @@ export const exchange = (env) => async (method, args) => {
       await new Promise((done) => setTimeout(done, WAITS[i]));
       continue;
     }
-    if (answer.problem) throw new Problem(answer.problem);
+    if (answer.problem) throw new Problem(answer.problem, answer.status, answer.retryAfter);
     return answer.value;
   }
 };

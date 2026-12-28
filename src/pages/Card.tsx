@@ -40,7 +40,7 @@ const short = (text: string, max: number) => {
 const todo = (s: Detail) => [
   ['1. You put our ad on your site', s.proved && !s.misses ? 'Done' : s.asked ? 'We are checking' : 'To do'],
   ['2. You make your ad here', s.card ? 'Done' : 'To do'],
-  ['3. We say yes to your ad', s.card?.state === 'yes' ? 'Done' : s.card?.state === 'no' ? 'Not accepted' : s.card ? 'We are checking' : 'Later'],
+  ['3. We say yes to your ad', s.state === 'held' ? 'On hold' : s.card?.state === 'yes' ? 'Done' : s.card?.state === 'no' ? 'Not accepted' : s.card ? 'We are checking' : 'Later'],
 ] as const;
 type Said = { status: 'success' | 'error'; title: string } | null;
 

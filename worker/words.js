@@ -107,7 +107,7 @@ export function detailView(s, trends) {
     live: `Your ad shows on ${new Intl.ListFormat('en-GB').format(placesFor(s.category))} while our ad is on your page.${c?.state === 'waiting' ? ' Your change is waiting for a person. The ad that was accepted shows until then.' : ''}${c?.state === 'no' ? ` Your last change was not accepted: ${c.reason}` : ''}`,
     waiting: 'You are done. A person looks at every new ad. You see the answer here.',
     no: `${c?.reason ?? ''} Change the ad and save it, and we look again.`,
-    card: 'Our ad is on your site. Now step 2: make your own ad.', snippet: s.last ? 'Your ad is saved. Now step 1: show our ad on your site.' : 'Start with step 1: show our ad on your site.', held: `We stopped your ad: ${s.held} Put it right, then change your ad and save it, and a person looks again.`,
+    card: 'Our ad is on your site. Now step 2: make your own ad.', snippet: s.last ? 'Your ad is saved. Now step 1: show our ad on your site.' : 'Start with step 1: show our ad on your site.', held: `We stopped your ad: ${s.held?.replace(/[^.!?]$/, '$&.')} Put it right, then change your ad and save it, and a person looks again.`,
     stopped: s.manager ? 'Put our ad back into your tool for ads, then press "Our ad is on my page, check it".' : s.last ? 'Put our ad back and press Check. Yours starts again at once.' : 'Put our ad back and press Check.', category: 'A person will move your site to a category that has a place, or tell you why not.',
   }[state];
   return {

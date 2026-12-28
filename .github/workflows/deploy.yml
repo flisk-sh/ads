@@ -19,7 +19,7 @@ jobs:
     with:
       url: https://partners.flisk.si
       checks: |
-        / 200 Show our card. We show yours.
+        / 200 Show our ad. We show yours.
         /rules 200 What we do not show
         /api/todo 200
         /course.png 200

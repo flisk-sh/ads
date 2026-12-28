@@ -1,6 +1,6 @@
 # 0022. A partner with its own ad manager does it all on Partners
 
-Status: Proposed (2026-12-28). Nothing is built before the owner's yes.
+Status: Accepted by the owner (2026-12-28).
 
 ## In short
 

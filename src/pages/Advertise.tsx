@@ -85,7 +85,7 @@ export default function Advertise() {
   const { who } = useSession();
   const done = useRoute().query.get('done');
   return (
-    <Page title="Pay to be shown" width="text" about={`You pay us, and your ad shows on Flisk sites. You do not have to put our ad on your site. The free way stays: show our ad, and we show yours.`}>
+    <Page title="Advertise" width="text" about="You pay for a month, we show your ad on Flisk Games, Videos, Voto and Ranker. Nothing to put on your site.">
       <VStack gap={6}>
         {done && done in DONE && <Banner status="success" title={DONE[done as keyof typeof DONE]} />}
         <List header="How it works">{HOW.map(([label, text]) => <ListItem key={label} label={label} description={<Text type="supporting" display="block">{text}</Text>} />)}</List>

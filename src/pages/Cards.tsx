@@ -56,7 +56,7 @@ function Leave() {
   return (
     <Collapsible trigger="Leave Flisk Partners" defaultIsOpen={false}>
       <VStack gap={3} hAlign="start">
-        <Text>Deletes your sites, your ads, your products and codes in Affiliates, the ads you paid for, your offers to pay and email, your API key, and the reports you sent.</Text>
+        <Text>Deletes your sites, your ads, your products and codes in Affiliates, your ad costs, your offers to pay and email, your API key, and the reports you sent.</Text>
         <CheckboxInput label="Yes, delete everything about me here" value={sure} onChange={setSure} />
         {error && <Banner status="error" title={error} />}
         <Button variant="destructive" label="Delete everything" clickAction={forget} />
@@ -74,7 +74,7 @@ export default function Cards() {
   const count = (...states: string[]) => sites.filter((s) => states.includes(s.state)).length;
   const full = data ? sites.length >= data.most : false;
   return (
-    <Page title="Your sites" width="wide" about={data ? (sites.length ? `${sites.length} of ${data.most} sites` : 'You have no site here yet.') : undefined}
+    <Page title="Cross-promotion" width="wide" about={data ? `You show our ad on your site, we show yours on ours. ${sites.length ? `${sites.length} of ${data.most} sites.` : 'You have no site here yet.'}` : undefined}
       // Beside the menu there is the button already; on a phone the menu is closed.
       actions={isPhone && sites.length && !full ? <Button variant="primary" label="Add your site" href="/new" /> : undefined}>
       <VStack gap={6}>

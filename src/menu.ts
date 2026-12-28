@@ -1,7 +1,7 @@
 // The menu says how the partner's cards are doing. Only what the Worker answered.
 import { useEffect, useMemo, useState } from 'react';
-import { BanknotesIcon, CheckCircleIcon, HomeIcon, MegaphoneIcon, RectangleStackIcon, TicketIcon } from '@heroicons/react/24/outline';
-import { BanknotesIcon as BanknotesSolid, CheckCircleIcon as CheckCircleSolid, HomeIcon as HomeSolid, MegaphoneIcon as MegaphoneSolid, RectangleStackIcon as RectangleStackSolid, TicketIcon as TicketSolid } from '@heroicons/react/24/solid';
+import { CheckCircleIcon, HomeIcon, MegaphoneIcon, RectangleStackIcon, TicketIcon } from '@heroicons/react/24/outline';
+import { CheckCircleIcon as CheckCircleSolid, HomeIcon as HomeSolid, MegaphoneIcon as MegaphoneSolid, RectangleStackIcon as RectangleStackSolid, TicketIcon as TicketSolid } from '@heroicons/react/24/solid';
 import type { Live, MenuItem, Signal } from '../kit/config.ts';
 import { useRoute } from '../kit/router.ts';
 import { useSession } from '../kit/session.tsx';
@@ -12,7 +12,7 @@ const pathOf = (s: Site) => `/sites/${encodeURIComponent(s.id)}`;
 const titleOf = (s: Site) => s.card?.title ?? (s.host || s.name);
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 
-/** Next to "Your sites": first what needs the partner, then what runs. */
+/** Next to "Cross-promotion": first what needs the partner, then what runs. */
 export function cardsSignal(sites?: Site[]): Signal | undefined {
   if (!sites?.length) return undefined;
   const count = (tone: Site['tone']) => sites.filter((s) => s.tone === tone).length;
@@ -24,19 +24,25 @@ export function cardsSignal(sites?: Site[]): Signal | undefined {
 export function liveOf({ isSignedIn, isReviewer, known: { sites = [], products, waiting }, path }: { isSignedIn: boolean; isReviewer: boolean; known: Known; path: string }): Live {
   const now = sites.find((s) => pathOf(s) === path);
   const broken = sites.find((s) => s.tone === 'error');
-  const items: MenuItem[] = isSignedIn ? [
-    { label: 'Your sites', to: '/', icon: RectangleStackIcon, selectedIcon: RectangleStackSolid, picture: 'stack', signal: cardsSignal(sites) },
-    { label: 'Affiliates', to: '/affiliates', icon: TicketIcon, selectedIcon: TicketSolid, picture: 'business', signal: products ? { text: plural(products, 'product'), tone: 'quiet' } : undefined },
-    { label: 'Ads you paid for', to: '/spend', icon: BanknotesIcon, selectedIcon: BanknotesSolid, picture: 'business' },
-    { label: 'Pay to be shown', to: '/advertise', icon: MegaphoneIcon, selectedIcon: MegaphoneSolid, picture: 'websites' },
-    ...(isReviewer ? [{ label: 'Review', to: '/review', icon: CheckCircleIcon, selectedIcon: CheckCircleSolid, picture: 'checks', signal: waiting === undefined ? undefined : waiting ? { text: `${waiting} waiting`, tone: 'warn' as const } : { text: 'All done', tone: 'good' as const } }] : []),
-  ] : [{ label: 'Start', to: '/', icon: HomeIcon, selectedIcon: HomeSolid, picture: 'websites' }, { label: 'Pay to be shown', to: '/advertise', icon: MegaphoneIcon, selectedIcon: MegaphoneSolid, picture: 'websites' }];
+  // What each one costs stands at the end of its row, until there is something of the person's own to say there.
+  const tag = (text: string): Signal => ({ text, tone: 'quiet' });
+  const advertise: MenuItem = { label: 'Advertise', to: '/advertise', icon: MegaphoneIcon, selectedIcon: MegaphoneSolid, picture: 'websites', signal: tag('paid') };
+  const sections = isSignedIn ? [
+    { title: 'Get visitors', items: [
+      { label: 'Cross-promotion', to: '/', icon: RectangleStackIcon, selectedIcon: RectangleStackSolid, picture: 'stack', signal: cardsSignal(sites) ?? tag('free') },
+      advertise,
+    ] },
+    { title: 'Get sales', items: [
+      { label: 'Affiliates', to: '/affiliates', icon: TicketIcon, selectedIcon: TicketSolid, picture: 'business', signal: products ? tag(plural(products, 'product')) : tag('pay per sale') },
+    ] },
+    ...(isReviewer ? [{ title: 'Flisk', isTitleHidden: true, items: [{ label: 'Review', to: '/review', icon: CheckCircleIcon, selectedIcon: CheckCircleSolid, picture: 'checks', signal: waiting === undefined ? undefined : waiting ? { text: `${waiting} waiting`, tone: 'warn' as const } : { text: 'All done', tone: 'good' as const } }] }] : []),
+  ] : [{ title: 'Flisk Partners', isTitleHidden: true, items: [{ label: 'Start', to: '/', icon: HomeIcon, selectedIcon: HomeSolid, picture: 'websites' }, advertise] }];
   return {
     scope: sites.length ? {
       label: 'Your sites', placeholder: 'Choose a site', now: now && pathOf(now), all: { label: 'All your sites', to: '/' },
       options: sites.map((s) => ({ label: titleOf(s), to: pathOf(s), about: s.name, status: { variant: s.tone, label: s.stateText } })),
     } : undefined,
-    first: [{ title: 'Flisk Partners', isTitleHidden: true, items }],
+    first: sections,
     // On the page of that ad the way to put it right is already open.
     alert: broken && broken !== now ? { title: titleOf(broken), detail: broken.stateText, action: 'Put it right', to: pathOf(broken) } : undefined,
   };

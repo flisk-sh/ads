@@ -38,7 +38,7 @@ export default function Landing() {
             <Button size="lg" label="Read the rules" href="/rules" />
           </HStack>
           <Text type="supporting">Swapping ads is free. No tracking.</Text>
-          <Text type="supporting">Do not want our ad on your site? <Link href="/advertise">Pay to be shown</Link>.</Text>
+          <Text type="supporting">Do not want our ad on your site? <Link href="/advertise">Advertise</Link> and pay instead.</Text>
         </VStack>
       )}>
       <Part title="Where your ad shows" about="Four sites, each in its own look. These are the real layouts, with the ad we show ourselves.">

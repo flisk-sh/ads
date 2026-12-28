@@ -29,6 +29,7 @@ export default function Data() {
           <Text display="block">Everybody can see your card and the name of your site. Only you and the people who review cards see the rest about your sites. Your products and codes are shown to nobody else; the people who review cards see only how many people have a product.</Text>
         </Part>
         <Part title="When you report a card"><Text display="block">We keep your GitHub number and what you wrote until a person has settled the report, or until you press Delete everything on <Link href="/">Cards</Link>.</Text></Part>
+        <Part title="When a page breaks"><Text display="block">If a script of one of our pages fails in your browser, it tells partners.flisk.si, which writes a row to traces.flisk.si: the type of the error, a fixed sentence about its kind, the script and line, and the first part of the page’s path. It never holds words of the error message, your name or IP address or anything you typed, and it is deleted after 14 days.</Text></Part>
         <Part title="Cookies">
           <Table data={COOKIES} columns={[{ key: 'name', header: 'Cookie', renderCell: (c) => <Code>{c.name}</Code> }, { key: 'holds', header: 'What it holds' }, { key: 'long', header: 'How long' }]} idKey="name" />
           <Text display="block">The Flisk bar at the top sets its own cookies for all flisk.si sites, for the look and the products you opened. Flisk Analytics keeps a random visit id in <Code>sessionStorage</Code> until you close the tab.</Text>

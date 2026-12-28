@@ -40,6 +40,17 @@ LOGIN_PUBLIC_KEY = "g_3cGlqaMDf4mM4Bgfv8EO6js7yW_bcSW7cOUpSwLc0"
 # GitHub numbers, comma separated, of the people who say yes or no to a new card.
 REVIEWERS = "24225497"
 
+# A script of a page that fails goes to traces.flisk.si (flisk-sh/gel ADR 0098). Cloudflare passes the name on, so there is no key.
+[[services]]
+binding = "TRACES"
+service = "flisk-traces"
+entrypoint = "Intake"
+props = { app = "partners" }
+
+# The commit of this version: the shared deploy tags it.
+[version_metadata]
+binding = "CF_VERSION_METADATA"
+
 # Stored logs: errors and console lines, not a record of every request (invocation_logs).
 [observability.logs]
 enabled = true

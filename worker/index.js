@@ -85,7 +85,7 @@ async function change(path, request, user, reviewer, call) {
   }
   if (path === '/api/review' || path === '/api/review/hold' || path === '/api/review/seen') {
     if (!reviewer) return null;
-    if (path === '/api/review/seen') { await call('seen', { id: text('site') }); return '/review?done=seen'; }
+    if (path === '/api/review/seen') { await call('seen', { id: text('site'), page: text('page'), there: text('answer') === 'yes' }); return '/review'; }
     if (path === '/api/review/hold') await call('hold', { id: text('site'), reason: text('reason') ? words(text('reason'), LIMITS.reason, 'The reason') : null });
     else await call('decide', { card: Number(text('card')), yes: text('answer') === 'yes', reason: text('reason') ? words(text('reason'), LIMITS.reason, 'The reason') : '', by: user.login, category: category(text('category')) });
     return '/review';
@@ -95,15 +95,13 @@ async function change(path, request, user, reviewer, call) {
   if (!m) return null;
   const [, id, what] = m;
   if (what === 'check') {
-    let manager = false;
     if (form.has('page')) {
       const site = await call('mine', { id, owner });
       if (!site) return null;
-      manager = Boolean(site.manager);
-      if (manager) await setPage(call, site, owner, text('page'));
+      if (site.manager) await setPage(call, site, owner, text('page'));
     }
     const found = await call('check', { id, owner });
-    return found && `/sites/${id}?done=${found.ok ? 'found' : manager ? 'asked' : 'missing'}`;
+    return found && `/sites/${id}?done=${found.ok ? 'found' : found.asked ? 'asked' : 'missing'}`;
   }
   if (what === 'delete') { if (text('sure') !== 'yes') throw new Problem('Tick the box first.'); return (await call('remove', { id, owner })) && '/?done=deleted'; }
   const site = await call('mine', { id, owner });

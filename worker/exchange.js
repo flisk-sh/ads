@@ -9,7 +9,7 @@ const IN_ONE_RUN = 12;
 const METHODS = new Set(['secret', 'addSite', 'mine', 'sitesOf', 'saveCard', 'waiting', 'todo', 'running', 'decide', 'hold', 'report', 'cards', 'picture', 'remove', 'forget',
   'addProduct', 'productsOf', 'editProduct', 'removeProduct', 'addCode', 'setSales', 'removeCode', 'makers',
   'makeKey', 'keyOf', 'removeKey', 'useKey',
-  'setPage', 'seen', 'unseen']);
+  'setPage', 'unseen']);
 
 export class Exchange {
   constructor(state, env, deps = {}) {
@@ -21,9 +21,9 @@ export class Exchange {
 
   async fetch(request) {
     const { method, args } = await request.json();
-    if (method !== 'check' && !METHODS.has(method)) return Response.json({ problem: 'No such call.' }, { status: 400 });
+    if (method !== 'check' && method !== 'seen' && !METHODS.has(method)) return Response.json({ problem: 'No such call.' }, { status: 400 });
     try {
-      return Response.json({ value: await (method === 'check' ? this.check(args) : this.store[method](args ?? {})) });
+      return Response.json({ value: await (method === 'check' || method === 'seen' ? this[method](args) : this.store[method](args ?? {})) });
     } catch (e) {
       if (e instanceof Problem) return Response.json({ problem: e.message, status: e.status, retryAfter: e.retryAfter });
       throw e;
@@ -34,12 +34,23 @@ export class Exchange {
   async check({ id, owner }) {
     const site = this.store.mayCheck({ id, owner });
     if (!site) return null;
-    let found = await checkPage(site.page ?? site.url, site.code, this.fetch_);
+    // Without a page of its own, the site's address is the page that shows our card.
+    const page = site.page ?? site.url;
+    if (site.manager && !site.page) this.store.setPage({ id, owner, page });
+    let found = await checkPage(page, site.code, this.fetch_);
     // An ad manager often draws with scripts, which we do not run. Then a person looks (docs/adr/0022).
-    if (!found.ok && site.manager) found = { ok: false, note: 'We cannot read our card on that page, because a script may draw it. A person at Flisk will look. There is nothing else for you to do.' };
-    this.store.looked({ id, ...found, asked: true });
-    if (found.ok) await this.wake();
-    return found;
+    const asked = Boolean(site.manager && found.unread);
+    if (asked) found = { ok: false, note: 'We cannot read our card on that page, because a script may draw it. A person at Flisk will look. There is nothing else for you to do.' };
+    const counted = this.store.looked({ id, ok: found.ok, note: found.note, asked: true });
+    if (counted.ok) await this.wake();
+    return { ...counted, asked: asked && !counted.ok };
+  }
+
+  /** The owner's look at a page. A card it proves is looked at daily from then on. */
+  async seen(args) {
+    this.store.seen(args);
+    await this.wake();
+    return { ok: true };
   }
 
   async wake() {

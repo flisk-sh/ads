@@ -13,6 +13,7 @@ const KEPT = [
   ['The keywords of your card (up to 3, from our list)', 'As long as the card'], ['The results of the last 30 looks at your page', 'Until you delete the site'], ['Who said yes or no to your card, when and why', 'Until you delete the site'],
   ['Your products in Affiliates: name, address and reward', 'Until you delete the product'], ['Their codes, the label of each code and the sales you wrote', 'Until you delete the code or the product'],
   ['An API key, only as a hash, and how many calls it made today', 'Until you delete the key'],
+  ['With an own ad manager: the page that shows our card, and when a person saw it there', 'Until you delete the site'],
 ].map(([what, long]) => ({ what: what!, long: long! }));
 const COOKIES = [
   { name: '__Host-flisk_ads', holds: 'Your GitHub name and number, and a signature. It keeps you signed in', long: '7 days' },

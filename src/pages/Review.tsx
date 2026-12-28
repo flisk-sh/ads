@@ -4,6 +4,7 @@ import { Badge } from '@astryxdesign/core/Badge';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
+import { CodeBlock } from '@astryxdesign/core/CodeBlock';
 import { Grid } from '@astryxdesign/core/Grid';
 import { Link } from '@astryxdesign/core/Link';
 import { List, ListItem } from '@astryxdesign/core/List';
@@ -108,10 +109,10 @@ function Runs({ item, onDone }: { item: Running; onDone: () => Promise<unknown> 
 /** A partner with its own ad manager: open the page, see our card, say so (docs/adr/0022). */
 function See({ item, onDone }: { item: PageToSee; onDone: () => Promise<unknown> }) {
   const [error, setError] = useState('');
-  const seen = async () => {
+  const seen = async (answer: 'yes' | 'no') => {
     setError('');
     try {
-      await send('/api/review/seen', { site: item.id });
+      await send('/api/review/seen', { site: item.id, page: item.page, answer });
       await onDone();
     } catch (e) {
       setError(wordsOf(e));
@@ -122,9 +123,13 @@ function See({ item, onDone }: { item: PageToSee; onDone: () => Promise<unknown>
       <VStack gap={3}>
         <Text display="block">{`${item.login} says our card is on this page:`}</Text>
         <Link href={item.page} isExternalLink rel="noopener noreferrer nofollow">{item.page}</Link>
+        <CodeBlock code={item.link} title="Our card there must lead to this link" isWrapped width="100%" />
+        <Preview title="Our card" looks={['card']} card={{ ...OURS, label: 'Partner' }} />
         {error && <Banner status="error" title={error} />}
-        <HStack><Button variant="primary" label="I see our card there" clickAction={seen} /></HStack>
-        <Text type="supporting">Not there? Press nothing. Their card does not show until you do.</Text>
+        <HStack gap={2} wrap="wrap">
+          <Button variant="primary" label="I see our card there" clickAction={() => seen('yes')} />
+          <Button variant="destructive" label="Not there" clickAction={() => seen('no')} />
+        </HStack>
       </VStack>
     </Card>
   );

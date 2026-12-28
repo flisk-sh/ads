@@ -6,6 +6,7 @@ import { isTopic } from './topics.js';
 const HOUR = 3600_000;
 const DAY = 24 * HOUR;
 export const SEEN = 30 * 24 * 3600_000; // how long a person's look at a page counts (docs/adr/0022)
+const EARLY = 5 * 24 * 3600_000; // the next look is asked for this long before
 export const MISSES = 2; // days in a row without our card, after which theirs stops
 const GIVE_UP = 30; // days in a row after which we stop opening the page by ourselves
 
@@ -90,31 +91,40 @@ export class Store {
 
   /** May this person press Check now? Counts the press. */
   mayCheck({ id, owner }) {
-    const site = this.one('SELECT id, url, code, manager, page, confirmed FROM site WHERE id = ? AND owner = ?', id, owner);
+    const site = this.one('SELECT id, url, code, manager, page FROM site WHERE id = ? AND owner = ?', id, owner);
     if (!site) return null;
+    // A person is asked to look at a page only for a site with a card, so the card comes first.
+    if (site.manager && !this.one('SELECT 1 x FROM card WHERE site = ?', id)) throw new Problem('Save your card first, in step 1.');
     const n = this.one('SELECT count(*) n FROM look WHERE site = ? AND asked = 1 AND at > ?', id, this.now() - HOUR).n;
     if (n >= LIMITS.checksAnHour) throw new Problem(`You can check ${LIMITS.checksAnHour} times an hour. Please wait a little.`, 429, 3600);
     return site;
   }
 
-  /** The page that shows our card, for a partner with its own ad manager. A new page needs a new look by a person. */
+  /** The page that shows our card, for a partner with its own ad manager. Another page has to be proved again. */
   setPage({ id, owner, page }) {
-    if (!this.one('SELECT 1 x FROM site WHERE id = ? AND owner = ? AND manager = 1', id, owner)) return null;
-    this.sql('UPDATE site SET confirmed = CASE WHEN page = ? THEN confirmed END, page = ? WHERE id = ?', page, page, id);
+    const site = this.one('SELECT url, page FROM site WHERE id = ? AND owner = ? AND manager = 1', id, owner);
+    if (!site) return null;
+    if (site.page !== null && site.page !== page) this.sql('UPDATE site SET proved = NULL, checked = NULL, misses = 0, confirmed = NULL WHERE id = ?', id);
+    this.sql('UPDATE site SET page = ? WHERE id = ?', page, id);
     return { ok: true };
   }
 
-  /** The owner opened the page and our card is there. It counts for SEEN. */
-  seen({ id }) {
-    if (!this.one('SELECT 1 x FROM site WHERE id = ? AND manager = 1 AND page IS NOT NULL', id)) throw new Problem('That page is not waiting for a look any more.');
-    this.sql('UPDATE site SET confirmed = ? WHERE id = ?', this.now(), id);
-    return this.looked({ id, ok: true, note: 'A person at Flisk saw our card on your page.' });
+  /** The owner opened `page`. There: it counts for SEEN. Not there: the partner is told, and nobody is asked again until they are. */
+  seen({ id, page, there }) {
+    if (!this.one('SELECT 1 x FROM site WHERE id = ? AND manager = 1 AND page = ?', id, page)) throw new Problem('The partner changed the page. Reload and look again.');
+    if (there) {
+      this.sql('UPDATE site SET confirmed = ? WHERE id = ?', this.now(), id);
+      return this.looked({ id, ok: true, note: 'A person at Flisk saw our card on your page.' });
+    }
+    this.looked({ id, ok: false, note: `A person at Flisk did not see our card, with our link, on ${page}. Put it there and press the button again.`, asked: true });
+    this.sql('UPDATE site SET page = NULL, proved = NULL, checked = NULL, misses = 0, confirmed = NULL WHERE id = ?', id);
+    return { ok: true };
   }
 
-  /** Pages that the daily look cannot read and no person has seen lately. */
+  /** Pages that the daily look cannot read: never seen by a person, or the look is about to end. */
   unseen() {
-    return this.sql(`SELECT id, login, page, code, url FROM site WHERE manager = 1 AND page IS NOT NULL AND (proved IS NULL OR misses > 0)
-      AND (confirmed IS NULL OR confirmed <= ?) AND EXISTS (SELECT 1 FROM card WHERE card.site = site.id) ORDER BY created LIMIT 50`, this.now() - SEEN);
+    return this.sql(`SELECT id, login, page, code, url FROM site WHERE manager = 1 AND page IS NOT NULL AND (proved IS NULL OR misses > 0 OR confirmed IS NOT NULL)
+      AND (confirmed IS NULL OR confirmed <= ?) AND EXISTS (SELECT 1 FROM card WHERE card.site = site.id) ORDER BY confirmed, created LIMIT 50`, this.now() - SEEN + EARLY);
   }
 
   looked({ id, ok, note, asked = false }) {
@@ -128,7 +138,8 @@ export class Store {
     if (ok) this.sql('UPDATE site SET proved = coalesce(proved, ?), checked = ?, misses = 0 WHERE id = ?', now, now, id);
     // A press on Check that fails is no missed day: only the daily look counts.
     else if (!asked) this.sql('UPDATE site SET checked = ?, misses = misses + 1 WHERE id = ?', now, id);
-    return { ok: true };
+    // What counted, which is not always what the look found.
+    return { ok, note };
   }
 
   /** Sites whose daily look is due, and when the next one is. */

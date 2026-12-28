@@ -11,7 +11,7 @@ const host = (url) => new URL(url).hostname;
 /** What the partner calls a site: with its path, because one domain can hold several of them. */
 export const siteName = (url) => { const u = new URL(url); return u.hostname + u.pathname.replace(/\/$/, '') + u.search; };
 
-export const DONE = { asked: 'A person at Flisk will look at your page.', seen: 'Noted.', unkeyed: 'The key is deleted.', added: 'The product is added.', code: 'The code is added.', removed: 'The product and its codes are deleted.', uncoded: 'The code is deleted.', saved: 'Saved.', found: 'We found our card on your page.', missing: 'We did not find our card on your page. The reason is below.', deleted: 'The site is deleted.', forgotten: 'Everything about you here is deleted.', reported: 'Thank you. A person will look at it.' };
+export const DONE = { asked: 'A person at Flisk will look at your page.', unkeyed: 'The key is deleted.', added: 'The product is added.', code: 'The code is added.', removed: 'The product and its codes are deleted.', uncoded: 'The code is deleted.', saved: 'Saved.', found: 'We found our card on your page.', missing: 'We did not find our card on your page. The reason is below.', deleted: 'The site is deleted.', forgotten: 'Everything about you here is deleted.', reported: 'Thank you. A person will look at it.' };
 
 /** tone: what the label says with its colour, next to its words. */
 const STATES = {
@@ -107,7 +107,7 @@ export function detailView(s, trends) {
     waiting: 'You are done. A person looks at every new card. You see the answer here.',
     no: `${c?.reason ?? ''} Change the card and save it, and we look again.`,
     card: 'Start with step 1.', snippet: 'Your card is saved. Now step 2.', held: `We stopped your card: ${s.held} Put it right, then change your card and save it, and a person looks again.`,
-    stopped: 'Put our card back and press Check. Yours starts again at once.', category: 'A person will move your site to a category that has a place, or tell you why not.',
+    stopped: s.manager ? 'Put our card back in your ad manager, then press "It is on this page".' : 'Put our card back and press Check. Yours starts again at once.', category: 'A person will move your site to a category that has a place, or tell you why not.',
   }[state];
   return {
     ...siteView(s), says: asked(s, state) ? 'You are done for now. A person at Flisk will look at your page. You see the answer here.' : says, asked: asked(s, state), materials: s.manager ? materials(s) : null,

@@ -10,7 +10,7 @@ const VERSIONS = [MODERN, ...LEGACY];
 const META_VERSION = 'io.modelcontextprotocol/protocolVersion';
 const META_SERVER = 'io.modelcontextprotocol/serverInfo';
 const CACHE = { ttlMs: 3600_000, cacheScope: 'public' };
-const INSTRUCTIONS = 'Flisk Partners swaps cards: a site shows our card, and its own card shows on Flisk sites. To add one: list_sites, then add_site, then save_card, then give the person the snippet to paste on their page, then check_site. A person at Flisk says yes to every new card before it shows. Calls need the API key from https://partners.flisk.si/developers as a Bearer token.';
+const INSTRUCTIONS = 'Flisk Partners swaps cards: a site shows our card, and its own card shows on Flisk sites. To add one: list_sites, then add_site, then save_card, then give the person the snippet to paste on their page, then check_site. A site that places ads itself is added with ownAdManager true: give the person its materials, not the snippet, and pass check_site the page that shows them. A person at Flisk says yes to every new card before it shows. Calls need the API key from https://partners.flisk.si/developers as a Bearer token.';
 
 const id = { type: 'string', description: 'The id of the site, from list_sites or add_site.' };
 const object = (properties, required = []) => ({ type: 'object', properties, required, additionalProperties: false });

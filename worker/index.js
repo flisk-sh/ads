@@ -122,7 +122,11 @@ async function changeProduct(path, owner, text, call) {
 
 /** What a signed-in person's page asks for, or null. */
 async function look(path, user, reviewer, env, call) {
-  if (path === '/api/sites') return listView(await call('sitesOf', { owner: user.id }));
+  // One request answers the Cards page and the whole menu: `menu` is what stands next to its other rows.
+  if (path === '/api/sites') {
+    const sites = listView(await call('sitesOf', { owner: user.id }));
+    return { ...sites, menu: { products: (await call('productsOf', { owner: user.id })).length, ...(reviewer && { waiting: (await call('waiting')).length }) } };
+  }
   if (path === '/api/review') return reviewer ? reviewView(await call('waiting'), await call('running'), await call('makers')) : null;
   if (path === '/api/products') return productsView(await call('productsOf', { owner: user.id }));
   const m = new RegExp(`^/api/sites/(${ID})$`).exec(path);

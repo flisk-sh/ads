@@ -260,7 +260,7 @@ try {
   let asked = 0;
   partner.on('dialog', (d) => { asked++; void d.dismiss(); });
   await partner.setViewportSize({ width: 1280, height: 800 }); // the menu
-  await partner.getByRole('link', { name: 'Cards', exact: true }).first().click();
+  await partner.getByRole('link', { name: /^Cards/ }).first().click();
   await partner.setViewportSize({ width: 375, height: 760 });
   assert.equal(asked, 1, 'asked before leaving');
   assert.match(partner.url(), /\/affiliates/);

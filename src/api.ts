@@ -23,13 +23,32 @@ export interface Code { id: string; code: string; label: string; sales: number }
 export interface Product { id: string; name: string; url: string; reward: string; codes: Code[] }
 export interface Products { products: Product[]; most: { products: number; codes: number } }
 
+/** Something the menu counts may be different now. */
+export const CHANGED = 'ads:changed';
+
+/** What /api/sites answers: the cards, and what the menu says next to its other rows. `waiting` is only for a reviewer. */
+export interface Sites { sites: Site[]; most: number; menu?: { products?: number; waiting?: number } }
+
+const SHARED_MS = 10_000;
+let shared: { at: number; answer: Promise<Sites> } | null = null;
+/** The menu and the Cards page want the same answer when a page opens. They get it from one request. */
+export function readSites(): Promise<Sites> {
+  if (!shared || Date.now() - shared.at > SHARED_MS) {
+    const answer = call<Sites>('/api/sites');
+    const mine = { at: Date.now(), answer };
+    shared = mine;
+    answer.catch(() => { if (shared === mine) shared = null; });
+  }
+  return shared.answer;
+}
+
 /** One answer of the Worker. A reload keeps what is shown until the new one is here, so nothing on the page is built again. */
 export function useLoad<T>(path: string) {
   const [data, setData] = useState<T>();
   const [error, setError] = useState('');
   const load = useCallback(async () => {
     try {
-      const got = await call<T>(path);
+      const got = path === '/api/sites' ? await readSites() as T : await call<T>(path);
       setData(got);
       setError('');
       return got;
@@ -42,14 +61,12 @@ export function useLoad<T>(path: string) {
   return { data, error, load };
 }
 
-/** Something the menu counts may be different now. */
-export const CHANGED = 'ads:changed';
-
 /** One form. A file goes with it as it is. The answer says where to go next, or it fails with words for the person. */
 export async function send(path: string, fields: Record<string, string | Blob | string[] | null>) {
   const form = new FormData();
   for (const [name, value] of Object.entries(fields)) for (const v of Array.isArray(value) ? value : [value]) if (v !== null) form.append(name, v);
   const answer = await call<{ to: string }>(path, { method: 'POST', body: form });
+  shared = null;
   dispatchEvent(new Event(CHANGED));
   return answer;
 }

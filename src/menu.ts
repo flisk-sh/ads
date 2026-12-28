@@ -4,8 +4,8 @@ import { CheckCircleIcon, HomeIcon, RectangleStackIcon, TicketIcon } from '@hero
 import { CheckCircleIcon as CheckCircleSolid, HomeIcon as HomeSolid, RectangleStackIcon as RectangleStackSolid, TicketIcon as TicketSolid } from '@heroicons/react/24/solid';
 import type { Live, MenuItem, Signal } from '../kit/config.ts';
 import { useRoute } from '../kit/router.ts';
-import { call, useSession } from '../kit/session.tsx';
-import { CHANGED, type Products, type Reviews, type Site } from './api.ts';
+import { useSession } from '../kit/session.tsx';
+import { CHANGED, readSites, type Site } from './api.ts';
 
 export interface Known { sites?: Site[]; products?: number; waiting?: number }
 const pathOf = (s: Site) => `/sites/${encodeURIComponent(s.id)}`;
@@ -40,13 +40,10 @@ export function liveOf({ isSignedIn, isReviewer, known: { sites = [], products, 
   };
 }
 
-async function read(isReviewer: boolean): Promise<Known> {
-  const [sites, products, reviews] = await Promise.allSettled([call<{ sites?: Site[] }>('/api/sites'), call<Partial<Products>>('/api/products'), isReviewer ? call<Partial<Reviews> | null>('/api/review') : null]);
-  return {
-    sites: sites.status === 'fulfilled' ? sites.value.sites : undefined,
-    products: products.status === 'fulfilled' ? products.value.products?.length : undefined,
-    waiting: reviews.status === 'fulfilled' ? reviews.value?.waiting?.length : undefined,
-  };
+async function read(): Promise<Known> {
+  // A call that failed leaves the rows without words.
+  const answer = await readSites().catch(() => undefined);
+  return { sites: answer?.sites, ...answer?.menu };
 }
 
 /** The menu follows who is signed in. The Worker checks a reviewer again for every answer. */
@@ -58,10 +55,10 @@ export function useLive(): Live {
   useEffect(() => {
     if (!login) return;
     let isOn = true;
-    const ask = () => { void read(isReviewer).then((k) => { if (isOn) setKnown(k); }); };
+    const ask = () => { void read().then((k) => { if (isOn) setKnown(k); }); };
     ask();
     addEventListener(CHANGED, ask);
     return () => { isOn = false; removeEventListener(CHANGED, ask); };
-  }, [login, isReviewer]);
+  }, [login]);
   return useMemo(() => liveOf({ isSignedIn: Boolean(login), isReviewer, known: login ? known : {}, path }), [login, isReviewer, known, path]);
 }

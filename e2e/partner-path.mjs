@@ -288,6 +288,13 @@ try {
   await partner.waitForURL(/\/sites\//);
   await says(partner, 'Make your card');
   assert.equal(await partner.inputValue('[name=title]'), 'Pond Pro');
+  // The same button a second time leads on to the cards, not into a dead end.
+  await partner.goto(link);
+  await partner.getByRole('combobox', { name: 'What it is about' }).click();
+  await partner.getByRole('option', { name: 'Games', exact: true }).click();
+  await button(partner, 'Add site').click();
+  await see(partner, 'You have this site already.');
+  assert.equal(await partner.getByRole('link', { name: 'Open your cards' }).getAttribute('href'), '/');
   step('an invitation link fills in the address and the name');
 
   assert.deepEqual(errors, []);

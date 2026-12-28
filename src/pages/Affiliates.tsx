@@ -85,7 +85,7 @@ function CodeRow({ product, sold, reload }: { product: Product; sold: Sold; relo
   const at = `/api/products/${product.id}/codes/${sold.id}`;
   useUnsaved(sales !== String(sold.sales));
   // " 07 " is saved as 7: the field shows that, so it does not look unsaved.
-  const save = useOnce(async () => { if (await submit(`${at}/sales`, { sales })) setSales(String(Number(sales))); });
+  const save = useOnce(async () => { if (await submit(`${at}/sales`, { sales })) setSales((now) => (now === sales ? String(Number(sales)) : now)); });
   return (
     <VStack gap={2} role="listitem">
       <HStack gap={3} wrap="wrap" vAlign="end">

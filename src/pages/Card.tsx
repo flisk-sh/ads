@@ -7,14 +7,12 @@ import { CheckboxInput } from '@astryxdesign/core/CheckboxInput';
 import { CodeBlock } from '@astryxdesign/core/CodeBlock';
 import { Collapsible } from '@astryxdesign/core/Collapsible';
 import { FileInput } from '@astryxdesign/core/FileInput';
-import { Grid } from '@astryxdesign/core/Grid';
 import { Link } from '@astryxdesign/core/Link';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import { HStack, VStack } from '@astryxdesign/core/Stack';
 import { Step, Stepper } from '@astryxdesign/core/Stepper';
 import { Heading, Text } from '@astryxdesign/core/Text';
 import { TextInput } from '@astryxdesign/core/TextInput';
-import { Thumbnail } from '@astryxdesign/core/Thumbnail';
 import { useMediaQuery } from '@astryxdesign/core/hooks';
 import { Page } from '../../kit/Page.tsx';
 import { Failed, LoadingRows } from '../../kit/states.tsx';
@@ -66,14 +64,11 @@ function Materials({ of, page, onPage, onCheck }: { of: NonNullable<Detail['mate
       <CodeBlock code={of.title} title="Title" isWrapped width="100%" />
       <CodeBlock code={of.button} title="Button text" isWrapped width="100%" />
       <CodeBlock code={of.link} title="Link" isWrapped width="100%" />
-      <Grid columns={{ minWidth: 200, max: 3 }} gap={3}>
-        {of.pictures.map((p) => (
-          <VStack key={p.path} gap={2} hAlign="start">
-            <Thumbnail src={p.path} alt={`Our picture, ${p.width} by ${p.height}`} label={`${p.width} × ${p.height}`} />
-            <Link href={p.path} download={`flisk-${p.width}x${p.height}.png`}>{`Download ${p.width} × ${p.height}`}</Link>
-          </VStack>
-        ))}
-      </Grid>
+      <VStack gap={2} hAlign="start">
+        <Text weight="semibold">Our pictures</Text>
+        {of.pictures.map((p) => <Link key={p.path} href={p.path} download={`flisk-${p.width}x${p.height}.png`}>{`Download ${p.width} × ${p.height}`}</Link>)}
+      </VStack>
+      <Preview title="Our card" looks={['card']} card={{ ...OURS, label: 'Partner' }} />
       <TextInput label="The page that shows our card" htmlName="page" inputMode="url" autoCapitalize="none" hasSpellCheck={false} value={page} onChange={onPage} />
       <HStack><Button variant="primary" label="It is on this page" clickAction={onCheck} /></HStack>
     </VStack>

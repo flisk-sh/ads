@@ -18,7 +18,6 @@ export function AddSite() {
   // An invitation fills this in: /new?url=…&name=… (docs/adr/0017), and more for a swap: category, manager, text, link (0022). Nothing is sent until the person presses the button.
   const { query } = useRoute();
   const [url, setUrl] = useState(() => query.get('url') ?? '');
-  const name = query.get('name');
   const carried = ['name', 'text', 'link'].flatMap((k) => (query.get(k) ? [[k, query.get(k)!]] : []));
   const [category, setCategory] = useState(() => (Object.hasOwn(CATEGORIES, query.get('category') ?? '') ? query.get('category')! : ''));
   // A partner with its own ad manager takes our materials instead of the HTML (docs/adr/0022). A link can choose it: ?manager=1.

@@ -38,7 +38,7 @@ const short = (text: string, max: number) => {
 };
 /** The three things between a new site and a live ad, and where each stands. */
 const todo = (s: Detail) => [
-  ['1. You put our ad on your site', s.proved && !s.misses ? 'Done' : s.asked ? 'We are checking' : 'To do'],
+  ['1. You put our ad on your site', s.paidUntil ? 'Not needed, paid' : s.proved && !s.misses ? 'Done' : s.asked ? 'We are checking' : 'To do'],
   ['2. You make your ad here', s.card ? 'Done' : 'To do'],
   ['3. We say yes to your ad', s.state === 'held' ? 'On hold' : s.card?.state === 'yes' ? 'Done' : s.card?.state === 'no' ? 'Not accepted' : s.card ? 'We are checking' : 'Later'],
 ] as const;
@@ -102,7 +102,7 @@ function CardScreen({ site, reload, stale }: { site: Detail; reload: () => Promi
 
   const local = useMemo(() => (file ? URL.createObjectURL(file) : ''), [file]);
   useEffect(() => () => { if (local) URL.revokeObjectURL(local); }, [local]);
-  const shown = { title: values.title || 'Your title', text: values.text || 'Your text', image: local || site.card?.image || '/empty.svg', by: site.host };
+  const shown = { title: values.title || 'Your title', text: values.text || 'Your text', image: local || site.card?.image || '/empty.svg', by: site.host, label: site.paidUntil ? 'Sponsored' : 'Partner' };
 
   const choose = async (picked: File | File[] | null) => {
     const one = Array.isArray(picked) ? picked[0] : picked;
@@ -228,6 +228,7 @@ function CardScreen({ site, reload, stale }: { site: Detail; reload: () => Promi
             </>
           )}
           {checked && <Banner status={checked.status} title={checked.title} />}
+          {!site.paidUntil && <Text type="supporting" display="block">You do not want our ad on your site? <Link href="/advertise">Pay to be shown</Link> instead.</Text>}
           {site.looks.length > 0 && !site.asked && (
             <VStack gap={3} role="list" aria-label="What we found">
               {site.looks.map((l) => (

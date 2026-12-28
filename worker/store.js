@@ -1,5 +1,5 @@
 // Everything the exchange keeps, in the SQLite of one Durable Object. `sql(query, ...values)` gives rows, so the tests run it on Bun's SQLite.
-import { LIMITS, Problem, sameSite, ADDED_BEFORE } from './rules.js';
+import { ahead, LIMITS, Problem, sameSite, ADDED_BEFORE } from './rules.js';
 import { PLACES } from './places.js';
 import { isTopic } from './topics.js';
 
@@ -29,6 +29,9 @@ const SCHEMA = [
   'CREATE INDEX IF NOT EXISTS product_owner ON product (owner)',
   'CREATE TABLE IF NOT EXISTS code (id TEXT PRIMARY KEY, product TEXT NOT NULL, code TEXT NOT NULL, label TEXT NOT NULL, sales INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL)',
   'CREATE INDEX IF NOT EXISTS code_product ON code (product)',
+  // Media buying (docs/adr/0023): what a person wrote down about an ad they paid for somewhere. Money in cents.
+  'CREATE TABLE IF NOT EXISTS buy (id TEXT PRIMARY KEY, owner INTEGER NOT NULL, place TEXT NOT NULL, cost INTEGER NOT NULL, visitors INTEGER NOT NULL, sales INTEGER NOT NULL, created INTEGER NOT NULL)',
+  'CREATE INDEX IF NOT EXISTS buy_owner ON buy (owner)',
   // API keys (docs/adr/0021): one for a person, and only its hash. `day` and `used` count today's calls.
   'CREATE TABLE IF NOT EXISTS apikey (owner INTEGER PRIMARY KEY, login TEXT NOT NULL, hash TEXT NOT NULL UNIQUE, created INTEGER NOT NULL, day INTEGER NOT NULL DEFAULT 0, used INTEGER NOT NULL DEFAULT 0)',
 ];
@@ -44,7 +47,7 @@ export class Store {
     if (!sql('PRAGMA table_info(card)').some((c) => c.name === 'topics')) sql("ALTER TABLE card ADD COLUMN topics TEXT NOT NULL DEFAULT '[]'");
     // A partner with its own ad manager (docs/adr/0022): the page that shows our ad, and when a person last saw it there.
     const columns = sql('PRAGMA table_info(site)').map((c) => c.name);
-    for (const [name, type] of [['manager', 'INTEGER NOT NULL DEFAULT 0'], ['page', 'TEXT'], ['confirmed', 'INTEGER']]) if (!columns.includes(name)) sql(`ALTER TABLE site ADD COLUMN ${name} ${type}`);
+    for (const [name, type] of [['manager', 'INTEGER NOT NULL DEFAULT 0'], ['page', 'TEXT'], ['confirmed', 'INTEGER'], ['offer', 'INTEGER'], ['contact', 'TEXT'], ['paid_until', 'INTEGER']]) if (!columns.includes(name)) sql(`ALTER TABLE site ADD COLUMN ${name} ${type}`);
   }
   one(q, ...v) { return this.sql(q, ...v)[0] ?? null; }
 
@@ -67,7 +70,7 @@ export class Store {
   mine({ id, owner }) {
     const site = this.one('SELECT * FROM site WHERE id = ? AND owner = ?', id, owner);
     if (!site) return null;
-    return { ...site, live: this.live(id), last: this.one('SELECT * FROM card WHERE site = ? ORDER BY id DESC LIMIT 1', id), looks: this.sql('SELECT at, ok, note FROM look WHERE site = ? ORDER BY id DESC LIMIT 5', id) };
+    return { ...site, paid: site.paid_until > this.now(), live: this.live(id), last: this.one('SELECT * FROM card WHERE site = ? ORDER BY id DESC LIMIT 1', id), looks: this.sql('SELECT at, ok, note FROM look WHERE site = ? ORDER BY id DESC LIMIT 5', id) };
   }
   live(site) { return this.one("SELECT * FROM card WHERE site = ? AND state = 'yes' ORDER BY id DESC LIMIT 1", site); }
   sitesOf({ owner }) { return this.sql('SELECT id FROM site WHERE owner = ? ORDER BY created', owner).map((s) => this.mine({ id: s.id, owner })); }
@@ -151,19 +154,21 @@ export class Store {
   }
 
   waiting() {
-    return this.sql(`SELECT card.*, site.url, site.category, site.login, site.proved, site.misses, site.held FROM card JOIN site ON site.id = card.site
-      WHERE card.state = 'waiting' ORDER BY (site.proved IS NULL), card.id LIMIT 50`);
+    return this.sql(`SELECT card.*, site.url, site.category, site.login, site.proved, site.misses, site.held, site.offer, site.paid_until FROM card JOIN site ON site.id = card.site
+      WHERE card.state = 'waiting' ORDER BY (site.proved IS NULL AND site.offer IS NULL AND site.paid_until IS NULL), card.id LIMIT 50`)
+      .map((c) => ({ ...c, paid: c.paid_until > this.now() }));
   }
   /** How much waits for the owner. Numbers only: this answer is public. An ad counts once its partner has put ours up. */
   todo() {
     return {
-      cards: this.one("SELECT count(*) n FROM card JOIN site ON site.id = card.site WHERE card.state = 'waiting' AND site.proved IS NOT NULL").n + this.unseen().length,
+      cards: this.one("SELECT count(*) n FROM card JOIN site ON site.id = card.site WHERE card.state = 'waiting' AND (site.proved IS NOT NULL OR site.offer IS NOT NULL OR site.paid_until > ?)", this.now()).n + this.unseen().length,
+      offers: this.one('SELECT count(*) n FROM site WHERE offer IS NOT NULL AND (paid_until IS NULL OR paid_until <= ?)', this.now()).n,
       reported: this.one('SELECT count(DISTINCT site) n FROM report').n,
     };
   }
   running() {
-    return this.sql("SELECT id, url, category, login, misses, held FROM site WHERE proved IS NOT NULL ORDER BY (held IS NULL), created DESC LIMIT 200")
-      .map((s) => ({ ...s, card: this.live(s.id), reports: this.sql('SELECT reason, at FROM report WHERE site = ?', s.id) })).filter((s) => s.card);
+    return this.sql('SELECT id, url, category, login, proved, misses, held, paid_until FROM site WHERE proved IS NOT NULL OR paid_until > ? ORDER BY (held IS NULL), created DESC LIMIT 200', this.now())
+      .map((s) => ({ ...s, paid: s.paid_until > this.now(), card: this.live(s.id), reports: this.sql('SELECT reason, at FROM report WHERE site = ?', s.id) })).filter((s) => s.card);
   }
 
   decide({ card, yes, reason, by, category }) {
@@ -201,10 +206,10 @@ export class Store {
     const takes = PLACES[place].takes;
     const day = Math.floor(this.now() / DAY);
     const rank = (id) => { let h = day; for (const c of id) h = (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0; return Math.imul(h, 2654435761) >>> 0; };
-    return this.sql(`SELECT id, url, category FROM site WHERE proved IS NOT NULL AND misses < ? AND held IS NULL AND category IN (${takes.map(() => '?').join(',')})`, MISSES, ...takes)
-      .map((s) => ({ ...s, card: this.live(s.id) })).filter((s) => s.card)
+    return this.sql(`SELECT id, url, category, paid_until FROM site WHERE ((proved IS NOT NULL AND misses < ?) OR paid_until > ?) AND held IS NULL AND category IN (${takes.map(() => '?').join(',')})`, MISSES, this.now(), ...takes)
+      .map((s) => ({ ...s, paid: s.paid_until > this.now(), card: this.live(s.id) })).filter((s) => s.card)
       .sort((a, b) => rank(a.id) - rank(b.id)).slice(0, 20)
-      .map(({ id, url, card }) => ({ id, title: card.title, text: card.text, link: card.link, image: card.image, by: new URL(url).hostname, topics: JSON.parse(card.topics || '[]').filter(isTopic) }));
+      .map(({ id, url, paid, card }) => ({ id, paid, title: card.title, text: card.text, link: card.link, image: card.image, by: new URL(url).hostname, topics: JSON.parse(card.topics || '[]').filter(isTopic) }));
   }
 
   picture({ id }) {
@@ -265,6 +270,57 @@ export class Store {
     this.sql('DELETE FROM code WHERE id = ?', code);
     return { ok: true };
   }
+  // Pay to be shown (docs/adr/0023). No money passes through here: a person at Flisk sends an invoice and writes the date it is paid to.
+  offer({ id, owner, amount, email }) {
+    const site = this.mine({ id, owner });
+    if (!site) return null;
+    if (!site.last) throw new Problem('Make your ad first, on the page of your site.');
+    this.sql('UPDATE site SET offer = ?, contact = ? WHERE id = ?', amount, email, id);
+    return { ok: true };
+  }
+  withdraw({ id, owner }) {
+    if (!this.one('SELECT 1 x FROM site WHERE id = ? AND owner = ?', id, owner)) return null;
+    // A paid time that runs stays: it is paid for.
+    this.sql('UPDATE site SET offer = NULL, contact = NULL WHERE id = ?', id);
+    return { ok: true };
+  }
+  offers() {
+    return this.sql('SELECT id, url, category, login, offer, contact, paid_until FROM site WHERE offer IS NOT NULL OR paid_until > ? ORDER BY (paid_until IS NOT NULL), created LIMIT 100', this.now())
+      .map((s) => ({ ...s, paid: s.paid_until > this.now(), card: this.one('SELECT * FROM card WHERE site = ? ORDER BY id DESC LIMIT 1', s.id), live: Boolean(this.live(s.id)) }));
+  }
+  /** A person at Flisk will not take the offer. The email goes with it. */
+  decline({ id }) {
+    if (!this.one('SELECT 1 x FROM site WHERE id = ?', id)) return null;
+    this.sql('UPDATE site SET offer = NULL, contact = NULL WHERE id = ?', id);
+    return { ok: true };
+  }
+  /** `until`: the last moment that is paid, or null to end it. */
+  setPaid({ id, until }) {
+    if (!this.one('SELECT 1 x FROM site WHERE id = ?', id)) return null;
+    if (until !== null) ahead(until, this.now());
+    this.sql('UPDATE site SET paid_until = ? WHERE id = ?', until, id);
+    return { ok: true };
+  }
+
+  // Ads you paid for (docs/adr/0023).
+  buysOf({ owner }) { return this.sql('SELECT id, place, cost, visitors, sales FROM buy WHERE owner = ? ORDER BY created, rowid', owner); }
+  addBuy({ owner, place, cost, visitors, sales }) {
+    if (this.one('SELECT count(*) n FROM buy WHERE owner = ?', owner).n >= LIMITS.buys) throw new Problem(`You can keep ${LIMITS.buys} ads here. Delete one first.`);
+    if (this.one('SELECT count(*) n FROM buy').n >= LIMITS.allBuys) throw new Problem('This page is full for now. Please come back later.');
+    this.sql('INSERT INTO buy (id, owner, place, cost, visitors, sales, created) VALUES (?, ?, ?, ?, ?, ?, ?)', random(10), owner, place, cost, visitors, sales, this.now());
+    return { ok: true };
+  }
+  editBuy({ id, owner, place, cost, visitors, sales }) {
+    if (!this.one('SELECT 1 x FROM buy WHERE id = ? AND owner = ?', id, owner)) return null;
+    this.sql('UPDATE buy SET place = ?, cost = ?, visitors = ?, sales = ? WHERE id = ?', place, cost, visitors, sales, id);
+    return { ok: true };
+  }
+  removeBuy({ id, owner }) {
+    if (!this.one('SELECT 1 x FROM buy WHERE id = ? AND owner = ?', id, owner)) return null;
+    this.sql('DELETE FROM buy WHERE id = ?', id);
+    return { ok: true };
+  }
+
   makeKey({ owner, login, hash }) {
     const old = this.one('SELECT day, used FROM apikey WHERE owner = ?', owner);
     if (!old && this.one('SELECT count(*) n FROM apikey').n >= LIMITS.keys) throw new Problem('No more keys for now. Please come back later.');
@@ -304,6 +360,7 @@ export class Store {
     for (const s of this.sql('SELECT id FROM site WHERE owner = ?', owner)) this.remove({ id: s.id, owner });
     for (const p of this.sql('SELECT id FROM product WHERE owner = ?', owner)) this.removeProduct({ id: p.id, owner });
     this.sql('DELETE FROM report WHERE by = ?', owner);
+    this.sql('DELETE FROM buy WHERE owner = ?', owner);
     this.removeKey({ owner });
     return { ok: true };
   }

@@ -1,6 +1,6 @@
 # 0020. Ads program: later, and first ask who would pay
 
-Status: Proposed (2026-12-27). Not to be built before its gate ([0016](0016-four-growth-programs-and-their-order.md)). Taking money changes [0001](0001-one-home-for-ads-media-buying-and-affiliates.md), and needs the owner's yes then.
+Status: Replaced for now by [0023](0023-ads-you-paid-for-and-pay-to-be-shown.md) (2026-12-28): the owner asked for paid ads with an invoice by hand, before the gate.
 
 ## In short
 

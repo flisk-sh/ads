@@ -18,7 +18,7 @@ const STEPS = [
 export default function NewCard() {
   const { who } = useSession();
   return (
-    <Page title="Add your site" width="text" trail={[{ label: 'Your sites', to: '/' }]} about="A free swap of ads: your site shows our ad, and our sites show yours. No money either way.">
+    <Page title="Add your site" width="text" trail={[{ label: 'Your sites', to: '/' }]} about="A free swap of ads: your site shows our ad, and our sites show yours. No money either way. Would you pay instead of showing our ad? Add your site here, then open the Pay to be shown page.">
       {who === undefined ? <LoadingRows /> : who ? <VStack gap={4}><Heading level={2}>Your site</Heading><AddSite /></VStack> : (
         <VStack gap={5}>
           <List header="How it works">{STEPS.map(([label, about]) => <ListItem key={label} label={label} description={<Text type="supporting" display="block">{about}</Text>} />)}</List>

@@ -19,7 +19,7 @@ const STEPS = [
   ['Paste our ad', 'One piece of HTML, with no script and no cookie.'], ['A person says yes', 'Then your ad is live. You see it here, and we send no email.'],
 ] as const;
 const SAME = [
-  ['No bids, no ranking', 'Nobody pays, and nobody can buy a better place. A site picks one ad at random among those that fit.'], ['No tracking', 'Every visitor of a page gets the same ads. We do not count who saw one.'],
+  ['No bids, no ranking', 'Nobody can buy a better place. A site picks one ad at random among those that fit, and a paid ad says "Sponsored".'], ['No tracking', 'Every visitor of a page gets the same ads. We do not count who saw one.'],
   ['Looked at by a person', 'Each ad has to be fine for a child to see.'], ['Yours to end', 'Take our ad down, or delete your site here. That is all.'],
 ] as const;
 
@@ -37,7 +37,8 @@ export default function Landing() {
             <Button variant="primary" size="lg" label="Start with GitHub" href={signInUrl('/')} />
             <Button size="lg" label="Read the rules" href="/rules" />
           </HStack>
-          <Text type="supporting">No money on either side. No tracking.</Text>
+          <Text type="supporting">Swapping ads is free. No tracking.</Text>
+          <Text type="supporting">Do not want our ad on your site? <Link href="/advertise">Pay to be shown</Link>.</Text>
         </VStack>
       )}>
       <Part title="Where your ad shows" about="Four sites, each in its own look. These are the real layouts, with the ad we show ourselves.">

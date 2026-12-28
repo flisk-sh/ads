@@ -15,11 +15,11 @@ import { forgetWho, whoCookie } from '../kit/server/who.js';
 import { isOldTab } from './old-tab.js';
 import { withSecurityHeaders } from './security-headers.js';
 import { exchange } from './exchange.js';
-import { category, LIMITS, Problem, siteAddress, words, address, sales, cardLink } from './rules.js';
+import { category, LIMITS, Problem, siteAddress, words, address, sales, cardLink, count, money, amount, email, paidDay } from './rules.js';
 import { UA } from './check.js';
 import { loadTrends } from './trends.js';
 import { COURSE, courseLink, PLACES } from './places.js';
-import { detailView, listView, productsView, reviewView } from './words.js';
+import { advertiseView, detailView, listView, productsView, reviewView, spendView } from './words.js';
 import { api, apiError, isProgram, newKey, saveCard, setPage } from './api.js';
 import { mcp } from './mcp.js';
 
@@ -30,13 +30,13 @@ const OLD_HOST = 'ads.flisk.si'; // it answers for cards and pictures as before;
 const auth = fliskSession({ slug: 'ads', days: DAYS });
 const ID = '[a-z0-9]{10}';
 // The addresses that are pages. A browser gets them from the static files without this Worker; a robot or a check may come here.
-const PAGES = new RegExp(`^/(new|rules|data|review|report|affiliates|developers|sites/${ID})?$`);
+const PAGES = new RegExp(`^/(new|rules|data|review|report|affiliates|spend|advertise|developers|sites/${ID})?$`);
 let secret; // the same for the whole life of the object, so one request for each start of the Worker
 
 const json = (body, status = 200, headers = {}) => Response.json(body, { status, headers: { 'cache-control': 'no-store', 'x-robots-tag': 'noindex', 'content-security-policy': "default-src 'none'; frame-ancestors 'none'", ...headers } });
 const CLOSED = 'Sign-in and your sites are not available right now. Please come back later.';
 
-const cardOf = (origin) => (c) => ({ id: c.id, title: c.title, text: c.text, link: c.link, image: `${origin}/i/${c.image}`, by: c.by, label: 'Partner', topics: c.topics, report: `${origin}/report?card=${c.id}` });
+const cardOf = (origin) => (c) => ({ id: c.id, title: c.title, text: c.text, link: c.link, image: `${origin}/i/${c.image}`, by: c.by, label: c.paid ? 'Sponsored' : 'Partner', topics: c.topics, report: `${origin}/report?card=${c.id}` });
 /** The picture and the report link have the address that was asked: Voto and Ranker refuse an ad that points to another one. */
 async function placeAnswer(place, origin, call) {
   const own = { id: 'course', title: COURSE.title, text: COURSE.text, link: courseLink('flisk', place), image: origin + COURSE.image, by: 'learn.flisk.si', label: 'From Flisk' };
@@ -115,17 +115,22 @@ async function change(path, request, user, reviewer, call) {
     const done = await call('report', { id: text('site'), by: owner, reason: words(text('reason'), LIMITS.reason, 'What is wrong') });
     return done && '/?done=reported';
   }
-  if (path === '/api/review' || path === '/api/review/hold' || path === '/api/review/seen') {
+  if (['/api/review', '/api/review/hold', '/api/review/seen', '/api/review/paid', '/api/review/decline'].includes(path)) {
     if (!reviewer) return null;
+    if (path === '/api/review/decline') return (await call('decline', { id: text('site') })) && '/review';
+    if (path === '/api/review/paid') return (await call('setPaid', { id: text('site'), until: text('until') ? paidDay(text('until')) : null })) && '/review';
     if (path === '/api/review/seen') { await call('seen', { id: text('site'), page: text('page'), there: text('answer') === 'yes' }); return '/review'; }
     if (path === '/api/review/hold') await call('hold', { id: text('site'), reason: text('reason') ? words(text('reason'), LIMITS.reason, 'The reason') : null });
     else await call('decide', { card: Number(text('card')), yes: text('answer') === 'yes', reason: text('reason') ? words(text('reason'), LIMITS.reason, 'The reason') : '', by: user.login, category: category(text('category')) });
     return '/review';
   }
   if (path === '/api/products' || path.startsWith('/api/products/')) return changeProduct(path, owner, text, call);
-  const m = new RegExp(`^/api/sites/(${ID})/(card|check|delete)$`).exec(path);
+  if (path === '/api/spend' || path.startsWith('/api/spend/')) return changeBuy(path, owner, text, call);
+  const m = new RegExp(`^/api/sites/(${ID})/(card|check|delete|offer|withdraw)$`).exec(path);
   if (!m) return null;
   const [, id, what] = m;
+  if (what === 'offer') return (await call('offer', { id, owner, amount: amount(text('amount')), email: email(text('email')) })) && '/advertise?done=offered';
+  if (what === 'withdraw') return (await call('withdraw', { id, owner })) && '/advertise?done=withdrawn';
   if (what === 'check') {
     if (form.has('page')) {
       const site = await call('mine', { id, owner });
@@ -163,15 +168,27 @@ async function changeProduct(path, owner, text, call) {
   return done(await call('removeCode', { id, owner, code }), 'uncoded');
 }
 
+/** The forms of "Ads you paid for" (docs/adr/0023). */
+async function changeBuy(path, owner, text, call) {
+  const fields = () => ({ place: words(text('place'), LIMITS.place, 'Where you paid'), cost: money(text('cost')), visitors: count(text('visitors'), 'the visitors'), sales: count(text('sales'), 'the sales') });
+  if (path === '/api/spend') return (await call('addBuy', { owner, ...fields() })) && '/spend?done=noted';
+  const m = new RegExp(`^/api/spend/(${ID})(/delete)?$`).exec(path);
+  if (!m) return null;
+  if (m[2]) return (await call('removeBuy', { id: m[1], owner })) && '/spend?done=unnoted';
+  return (await call('editBuy', { id: m[1], owner, ...fields() })) && '/spend?done=saved';
+}
+
 /** What a signed-in person's page asks for, or null. */
 async function look(path, user, reviewer, env, call) {
   // One request answers the Cards page and the whole menu: `menu` is what stands next to its other rows.
   if (path === '/api/sites') {
     const sites = listView(await call('sitesOf', { owner: user.id }));
-    return { ...sites, menu: { products: (await call('productsOf', { owner: user.id })).length, ...(reviewer && { waiting: (await call('waiting')).length + (await call('unseen')).length }) } };
+    return { ...sites, menu: { products: (await call('productsOf', { owner: user.id })).length, ...(reviewer && { waiting: (await call('waiting')).length + (await call('unseen')).length + (await call('offers')).filter((o) => !o.paid).length }) } };
   }
   if (path === '/api/key') return call('keyOf', { owner: user.id });
-  if (path === '/api/review') return reviewer ? reviewView(await call('waiting'), await call('running'), await call('makers'), await call('unseen')) : null;
+  if (path === '/api/review') return reviewer ? reviewView(await call('waiting'), await call('running'), await call('makers'), await call('unseen'), await call('offers')) : null;
+  if (path === '/api/spend') return spendView(await call('buysOf', { owner: user.id }));
+  if (path === '/api/advertise') return advertiseView(await call('sitesOf', { owner: user.id }));
   if (path === '/api/products') return productsView(await call('productsOf', { owner: user.id }));
   const m = new RegExp(`^/api/sites/(${ID})$`).exec(path);
   if (!m) return null;

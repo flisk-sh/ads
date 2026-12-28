@@ -1,6 +1,6 @@
 # 0019. Media buying: later, and first only a log
 
-Status: Proposed (2026-12-27). Not to be built before its gate ([0016](0016-four-growth-programs-and-their-order.md)).
+Status: Step 1 is built by [0023](0023-ads-you-paid-for-and-pay-to-be-shown.md) (2026-12-28), at the owner's ask, before its gate.
 
 ## In short
 

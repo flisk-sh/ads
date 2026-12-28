@@ -1,7 +1,7 @@
 // The menu says how the partner's cards are doing. Only what the Worker answered.
 import { useEffect, useMemo, useState } from 'react';
-import { CheckCircleIcon, HomeIcon, RectangleStackIcon, TicketIcon } from '@heroicons/react/24/outline';
-import { CheckCircleIcon as CheckCircleSolid, HomeIcon as HomeSolid, RectangleStackIcon as RectangleStackSolid, TicketIcon as TicketSolid } from '@heroicons/react/24/solid';
+import { BanknotesIcon, CheckCircleIcon, HomeIcon, MegaphoneIcon, RectangleStackIcon, TicketIcon } from '@heroicons/react/24/outline';
+import { BanknotesIcon as BanknotesSolid, CheckCircleIcon as CheckCircleSolid, HomeIcon as HomeSolid, MegaphoneIcon as MegaphoneSolid, RectangleStackIcon as RectangleStackSolid, TicketIcon as TicketSolid } from '@heroicons/react/24/solid';
 import type { Live, MenuItem, Signal } from '../kit/config.ts';
 import { useRoute } from '../kit/router.ts';
 import { useSession } from '../kit/session.tsx';
@@ -27,8 +27,10 @@ export function liveOf({ isSignedIn, isReviewer, known: { sites = [], products, 
   const items: MenuItem[] = isSignedIn ? [
     { label: 'Your sites', to: '/', icon: RectangleStackIcon, selectedIcon: RectangleStackSolid, picture: 'stack', signal: cardsSignal(sites) },
     { label: 'Affiliates', to: '/affiliates', icon: TicketIcon, selectedIcon: TicketSolid, picture: 'business', signal: products ? { text: plural(products, 'product'), tone: 'quiet' } : undefined },
+    { label: 'Ads you paid for', to: '/spend', icon: BanknotesIcon, selectedIcon: BanknotesSolid, picture: 'business' },
+    { label: 'Pay to be shown', to: '/advertise', icon: MegaphoneIcon, selectedIcon: MegaphoneSolid, picture: 'websites' },
     ...(isReviewer ? [{ label: 'Review', to: '/review', icon: CheckCircleIcon, selectedIcon: CheckCircleSolid, picture: 'checks', signal: waiting === undefined ? undefined : waiting ? { text: `${waiting} waiting`, tone: 'warn' as const } : { text: 'All done', tone: 'good' as const } }] : []),
-  ] : [{ label: 'Start', to: '/', icon: HomeIcon, selectedIcon: HomeSolid, picture: 'websites' }];
+  ] : [{ label: 'Start', to: '/', icon: HomeIcon, selectedIcon: HomeSolid, picture: 'websites' }, { label: 'Pay to be shown', to: '/advertise', icon: MegaphoneIcon, selectedIcon: MegaphoneSolid, picture: 'websites' }];
   return {
     scope: sites.length ? {
       label: 'Your sites', placeholder: 'Choose a site', now: now && pathOf(now), all: { label: 'All your sites', to: '/' },

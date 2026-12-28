@@ -1,4 +1,4 @@
-// Flisk Ads: its name, its menu and its screens. A new screen is one file in src/pages and one line here.
+// Flisk Partners: its name, its menu and its screens. A new screen is one file in src/pages and one line here.
 import { lazy } from 'react';
 import { CodeBracketIcon, CommandLineIcon, DocumentTextIcon, MegaphoneIcon, QuestionMarkCircleIcon, ScaleIcon, ShieldCheckIcon } from '@heroicons/react/24/outline';
 import { CommandLineIcon as CommandLineSolid, ScaleIcon as ScaleSolid } from '@heroicons/react/24/solid';
@@ -6,7 +6,7 @@ import { definePortal } from './kit/config.ts';
 import { useLive } from './src/menu.ts';
 
 export default definePortal({
-  name: 'Flisk Ads',
+  name: 'Flisk Partners',
   slug: 'ads',
   icon: MegaphoneIcon,
   color: 'purple',
@@ -20,7 +20,7 @@ export default definePortal({
     { path: '/sites/:id', title: 'Your site', page: lazy(() => import('./src/pages/Card.tsx')), needsSignIn: true, isHidden: true },
     { path: '/developers', title: 'API', page: lazy(() => import('./src/pages/Developers.tsx')), words: ['key', 'mcp', 'agent', 'program'] },
     { path: '/rules', title: 'Rules', page: lazy(() => import('./src/pages/Rules.tsx')), words: ['categories', 'keywords', 'forbidden'] },
-    { path: '/data', title: 'What Ads keeps', page: lazy(() => import('./src/pages/Data.tsx')), words: ['privacy', 'cookies', 'data'] },
+    { path: '/data', title: 'What Partners keeps', page: lazy(() => import('./src/pages/Data.tsx')), words: ['privacy', 'cookies', 'data'] },
     { path: '/review', title: 'Review', page: lazy(() => import('./src/pages/Review.tsx')), needsSignIn: true, isHidden: true },
     { path: '/report', title: 'Report a card', page: lazy(() => import('./src/pages/Report.tsx')), needsSignIn: true, isHidden: true },
   ],

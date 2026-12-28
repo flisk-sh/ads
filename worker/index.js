@@ -194,7 +194,7 @@ export async function handle(request, env, ctx) {
 
   if (url.hostname === OLD_HOST) {
     if (get && path.startsWith('/auth/')) return new Response(null, { status: 302, headers: { location: env.PUBLIC_ORIGIN + path + url.search, 'cache-control': 'no-store' } });
-    return json({ error: `Flisk Ads has moved to ${new URL(env.PUBLIC_ORIGIN).host}. Open your page there.` }, 410);
+    return json({ error: `Flisk Partners has moved to ${new URL(env.PUBLIC_ORIGIN).host}. Open your page there.` }, 410);
   }
   if (!get && !auth.fromOurPages(request, env)) return json({ error: 'This request did not come from partners.flisk.si.' }, 403);
 

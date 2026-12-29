@@ -15,7 +15,7 @@ test('after a switch the old tab changes nothing, and says why', async () => {
   expect(s.object.store.one('SELECT COUNT(*) AS n FROM site').n).toBe(0);
   const read = await s.send('/api/sites', { as: 3, headers: { 'x-flisk-account': '2' } });
   expect(read.status).toBe(409);
-  const out = await s.send('/auth/logout?as=2', { as: 3, form: {} });
+  const out = await s.send('/auth/signout?as=2', { as: 3, form: {} });
   expect(out.status).toBe(409);
   expect(out.headers.getSetCookie()).toEqual([]);
 });

@@ -250,10 +250,10 @@ describe('who is signed in', () => {
   });
   test('signing out, or a session that is over, clears it', async () => {
     const s = site();
-    for (const res of [await s.send('/auth/logout', { as: 2, form: {} }), await s.send('/api/sites')]) {
+    for (const res of [await s.send('/auth/signout', { as: 2, form: {} }), await s.send('/auth/logout', { as: 2, form: {} }), await s.send('/api/sites')]) {
       expect(res.headers.getSetCookie().join()).toContain('__Host-flisk_ads_who=;');
     }
-    expect((await s.send('/auth/logout', { as: 2, form: {}, origin: 'https://evil.example' })).status).toBe(403);
+    expect((await s.send('/auth/signout', { as: 2, form: {}, origin: 'https://evil.example' })).status).toBe(403);
   });
 });
 

@@ -7,7 +7,7 @@
 //   GET  /api/sites/<id>/about  /picture   what their own page says, to fill in the ad (docs/adr/0023)
 //   GET  /api/sites  /api/sites/<id>  /api/review    what a signed-in person's pages show
 //   POST /api/sites  /api/sites/<id>/card|check|delete  /api/review  /api/review/hold  /api/report  /api/forget    only from our own pages
-//   /auth/start  /auth/done  /auth/logout
+//   /auth/start  /auth/done  /auth/signout
 //   /v1/*  /mcp               programs, with an API key (docs/adr/0021, public/openapi.json)
 import { fliskSession } from '../kit/server/flisk-session.js';
 import { fromBrowser } from '../kit/server/trace.js';
@@ -280,7 +280,7 @@ export async function handle(request, env, ctx) {
   const switched = isOldTab(url, user) || (Boolean(user) && header !== null && header !== String(user.id));
   if (switched) return json({ error: `You switched to another account in another tab, so nothing was changed. You are signed in as ${user.login} now. Reload this page to go on.`, needs: 'reload' }, 409);
 
-  if (path === '/auth/logout' && !get) {
+  if ((path === '/auth/signout' || path === '/auth/logout') && !get) { // /auth/logout is the old address
     const res = json({ ok: true }, 200, { 'set-cookie': auth.signOut(site) });
     res.headers.append('set-cookie', forgetWho(site, 'ads'));
     return res;

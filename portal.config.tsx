@@ -2,8 +2,7 @@
 import { lazy } from 'react';
 import { CodeBracketIcon, CommandLineIcon, DocumentTextIcon, MegaphoneIcon, QuestionMarkCircleIcon, ScaleIcon, ShieldCheckIcon } from '@heroicons/react/24/outline';
 import { CommandLineIcon as CommandLineSolid, ScaleIcon as ScaleSolid } from '@heroicons/react/24/solid';
-import '@astryxdesign/theme-butter/theme.css';
-import { butterTheme } from '@astryxdesign/theme-butter/built';
+import { fliskTheme } from './kit/theme.ts';
 import { definePortal } from './kit/config.ts';
 import { useLive } from './src/menu.ts';
 
@@ -12,7 +11,7 @@ export default definePortal({
   slug: 'ads',
   icon: MegaphoneIcon,
   color: 'purple',
-  theme: butterTheme,
+  theme: fliskTheme,
   whoFromCookie: true,
   create: { label: 'Add your site', to: '/new', needsSignIn: true },
   menu: [{ title: 'About', isTitleHidden: true, items: [{ label: 'Rules', to: '/rules', icon: ScaleIcon, selectedIcon: ScaleSolid, picture: 'doc' }, { label: 'API', to: '/developers', icon: CommandLineIcon, selectedIcon: CommandLineSolid, picture: 'doc' }] }],

@@ -43,7 +43,7 @@ Ranker lists products; a **brand** is the company or maker behind one or more of
 
 Same "Sponsored" card and the same edge endpoint as ranker and grow, one placement id per site.
 
-- [ ] [flisk-tools](https://github.com/flisk-sh/flisk-tools) (tools.flisk.si): a sponsored tool card in the store list, matched to the tool's category.
+- [ ] [awesome-claude-skills](https://github.com/flisk-sh/awesome-claude-skills) (tools.flisk.si): a sponsored tool card in the store list, matched to the tool's category.
 - [ ] [studio](https://github.com/flisk-sh/studio) (studio.flisk.si): one quiet card after a batch finishes, never during the work.
 - [ ] [readme-score](https://github.com/flisk-sh/readme-score) (readme.flisk.si): a sponsored tip next to the score, for dev tools that fix a miss.
 - [ ] [learn.flisk.si](https://learn.flisk.si/): a sponsored card beside lessons and at the end of a lab, for courses and tools for learners.

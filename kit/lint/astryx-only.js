@@ -67,7 +67,7 @@ const noOwnStyle = {
     schema: [],
     messages: {
       prop: '"{{name}}" is a style of our own. Use the component\'s own props (variant, size, gap, padding, color) or another component.',
-      sheet: 'No stylesheet of our own. The four Astryx sheets and the two sheets of the kit are loaded once, in kit/theme.ts. A theme of the portal\'s own is loaded in portal.config.tsx.',
+      sheet: 'No stylesheet of our own. The four Astryx sheets and the three sheets of the kit are loaded once, in kit/theme.ts. A theme of the portal\'s own is loaded in portal.config.tsx.',
     },
   },
   create(context) {
@@ -75,7 +75,7 @@ const noOwnStyle = {
     const sheet = (node) => {
       const from = node.source?.value;
       if (typeof from !== 'string') return;
-      const inKit = (from.startsWith('@astryxdesign/') || ['./flisk-sans.css', './show.css'].includes(from)) && /kit[\\/]theme\.ts$/.test(context.filename);
+      const inKit = (from.startsWith('@astryxdesign/') || ['./flisk.css', './flisk-sans.css', './show.css'].includes(from)) && /kit[\\/]theme\.ts$/.test(context.filename);
       // A portal with a theme of its own loads that theme's sheet next to the config that names it (docs/adr/0011).
       const ownTheme = /^@astryxdesign\/theme-[a-z0-9]+\/theme\.css$/.test(from) && /(^|[\\/])portal\.config\.tsx$/.test(context.filename);
       const ours = /\.(css|scss|sass|less|styl)(\?|$)/.test(from) && !(inKit || ownTheme);

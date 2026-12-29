@@ -19,7 +19,7 @@ export default function NewCard() {
   const { who } = useSession();
   return (
     <Page title="Add your site" width="text" trail={[{ label: 'Cross-promotion', to: '/' }]} about="A free swap of ads: your site shows our ad, and our sites show yours. No money either way. Would you pay instead of showing our ad? Add your site here, then open Advertise.">
-      {who === undefined ? <LoadingRows /> : who ? <VStack gap={4}><Heading level={2}>Your site</Heading><AddSite /></VStack> : (
+      {who === undefined ? <LoadingRows /> : who ? <VStack gap={4}><Heading level={2}>Your site</Heading><AddSite hasAutoFocus /></VStack> : (
         <VStack gap={5}>
           <List header="How it works">{STEPS.map(([label, about]) => <ListItem key={label} label={label} description={<Text type="supporting" display="block">{about}</Text>} />)}</List>
           <Preview title="Our ad" looks={['card']} card={{ ...OURS, label: 'Partner' }} />

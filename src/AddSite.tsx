@@ -14,7 +14,7 @@ import { CATEGORIES } from '../worker/places.js';
 import { send, useOnce } from './api.ts';
 import { ADDED_BEFORE } from '../worker/rules.js';
 
-export function AddSite() {
+export function AddSite({ hasAutoFocus }: { hasAutoFocus?: boolean }) {
   // An invitation fills this in: /new?url=…&name=… (docs/adr/0017), and more for a swap: category, manager, text, link (0022). Nothing is sent until the person presses the button.
   const { query } = useRoute();
   const [url, setUrl] = useState(() => query.get('url') ?? '');
@@ -35,7 +35,7 @@ export function AddSite() {
   });
   return (
     <VStack gap={4}>
-      <TextInput label="The page that will show our ad" htmlName="url" inputMode="url" autoCapitalize="none" autoComplete="url" hasSpellCheck={false}
+      <TextInput label="The page that will show our ad" htmlName="url" hasAutoFocus={hasAutoFocus} inputMode="url" autoCapitalize="none" autoComplete="url" hasSpellCheck={false}
         value={url} onChange={setUrl} onEnter={() => void add()} placeholder="https://your-site.com/" isRequired
         description="Your home page is the best one. We open this page to check." />
       <Selector label="What it is about" placeholder="Choose" isRequired value={category} onChange={(v) => setCategory(v ?? '')}

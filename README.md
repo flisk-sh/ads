@@ -13,7 +13,7 @@ Why it is built this way: [docs/adr](docs/adr), from [ADR 1](docs/adr/0001-one-h
 
 ## Cards for a Flisk site
 
-`GET https://partners.flisk.si/api/place/<place>` answers with `cards` (partners, up to 20) and `own` (ours, for when there is none). It is the same for every visitor and may be kept for an hour. Places and their categories are in [worker/places.js](worker/places.js).
+`GET https://partners.flisk.si/api/place/<place>` answers with `cards` (up to 20: Flisk Ship and the partners, or the course when there is no partner) and `own` (the course, for a site that got no card). It is the same for every visitor and may be kept for an hour. Places and their categories are in [worker/places.js](worker/places.js).
 
 ## Work on it
 

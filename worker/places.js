@@ -28,6 +28,15 @@ export const COURSE = {
   image: '/course.png',
   link: 'https://learn.flisk.si/courses/node-react',
 };
+// Flisk Ship, shown beside the partners' cards on every place (docs/adr/0024). It has no topics, so it is never picked for a keyword.
+export const SHIP = {
+  id: 'ship',
+  title: 'Deploy in one click',
+  text: 'Pick a GitHub repo and Flisk Ship puts it online, with a link to share.',
+  image: '/ship.png',
+  link: 'https://ship.flisk.si/',
+};
+export const shipLink = (campaign) => `${SHIP.link}?utm_source=flisk&utm_medium=partner&utm_campaign=${encodeURIComponent(campaign)}`;
 /** For a partner with its own ad manager (docs/adr/0022): our ad as fields and pictures. It adds the link, with their own code. */
 export const MATERIALS = {
   title: COURSE.title,

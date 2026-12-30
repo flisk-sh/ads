@@ -16,7 +16,7 @@ it('a place shows our own ad, and is asked again soon', async () => {
   expect(res.status).toBe(200);
   expect(res.headers.get('cache-control')).toBe('public, max-age=60');
   const { cards, own } = await res.json();
-  expect(cards).toEqual([]);
+  expect(cards.map((c) => c.id)).toEqual(['ship', 'course']);
   expect(own.id).toBe('course');
 });
 it('what needs the object says that it is not there, and does not pretend', async () => {

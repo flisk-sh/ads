@@ -31,7 +31,8 @@ export function site() {
   const addSite = async (as, url = 'https://game.example.com/', category = 'games') => (await to(await send('/api/sites', { as, form: { url, category } })))?.split('/').pop();
   const card = (over = {}) => ({ title: 'Koi Pond', text: 'A quiet village to walk in', link: 'https://game.example.com/play', image: PNG, ...over });
   const row = (id) => object.store.one('SELECT * FROM site WHERE id = ?', id);
-  const place = async (name = 'games-list') => (await (await send(`/api/place/${name}`)).json()).cards;
+  // The partners' cards only. Ours are beside them (docs/adr/0024).
+  const place = async (name = 'games-list') => (await (await send(`/api/place/${name}`)).json()).cards.filter((c) => c.label !== 'From Flisk');
   const snippet = (id) => `<main><a href="https://learn.flisk.si/courses/node-react?utm_source=x&amp;utm_medium=partner&amp;utm_campaign=${row(id).code}">course</a></main>`;
   const yes = (more = {}) => { const c = object.store.waiting()[0]; return send('/api/review', { as: 1, form: { card: String(c.id), answer: 'yes', category: c.category, ...more } }); };
   // A partner who is live.

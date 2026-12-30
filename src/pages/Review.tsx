@@ -20,7 +20,7 @@ import { Empty, Failed, LoadingRows } from '../../kit/states.tsx';
 import { wordsOf } from '../../kit/session.tsx';
 import { LIMITS } from '../../worker/rules.js';
 import { day, send, useLoad, type Offer, type PageToSee, type Reviews, type Running, type Waiting } from '../api.ts';
-import { OURS, Preview } from '../Preview.tsx';
+import { OURS, Preview, SHIP_AD } from '../Preview.tsx';
 
 function Ask({ item, categories, onDone }: { item: Waiting; categories: Reviews['categories']; onDone: () => Promise<unknown> }) {
   const [category, setCategory] = useState(item.category);
@@ -207,7 +207,8 @@ export default function Review() {
             {data.running.map((r) => <Runs key={r.id} item={r} onDone={load} />)}
             {!data.running.length && (
               <VStack gap={3}>
-                <Empty icon={MegaphoneIcon} title="No partner is live yet" message="Until then, our sites show our own ad:" />
+                <Empty icon={MegaphoneIcon} title="No partner is live yet" message="Until then, our sites show our own ads:" />
+                <Preview title="Flisk Ship" looks={['card']} card={SHIP_AD} />
                 <Preview title="Our own ad" looks={['card']} card={OURS} />
               </VStack>
             )}

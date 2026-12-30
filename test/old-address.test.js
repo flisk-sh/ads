@@ -9,9 +9,11 @@ test('our sites get cards whose picture and report link have the address they as
   await s.live();
   for (const at of [OLD, ORIGIN]) {
     const { cards, own } = await (await s.send('/api/place/games-list', { at })).json();
-    expect(cards).toHaveLength(1);
-    for (const address of [cards[0].image, cards[0].report, own.image]) expect(new URL(address).origin).toBe(at);
-    expect((await s.send(new URL(cards[0].image).pathname, { at })).headers.get('content-type')).toBe('image/png');
+    expect(cards.map((c) => c.id)).toContain('ship');
+    expect(cards).toHaveLength(2);
+    const partner = cards.find((c) => c.report);
+    for (const address of [cards[0].image, partner.image, partner.report, own.image]) expect(new URL(address).origin).toBe(at);
+    expect((await s.send(new URL(partner.image).pathname, { at })).headers.get('content-type')).toBe('image/png');
   }
 });
 

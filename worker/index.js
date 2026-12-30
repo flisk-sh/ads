@@ -18,7 +18,7 @@ import { exchange } from './exchange.js';
 import { category, LIMITS, Problem, siteAddress, words, address, sales, cardLink, count, money, amount, email, paidDay } from './rules.js';
 import { UA } from './check.js';
 import { loadTrends } from './trends.js';
-import { COURSE, courseLink, PLACES } from './places.js';
+import { COURSE, courseLink, PLACES, SHIP, shipLink } from './places.js';
 import { advertiseView, detailView, listView, productsView, reviewView, spendView } from './words.js';
 import { api, apiError, isProgram, newKey, saveCard, setPage } from './api.js';
 import { mcp } from './mcp.js';
@@ -39,10 +39,13 @@ const CLOSED = 'Sign-in and your sites are not available right now. Please come 
 const cardOf = (origin) => (c) => ({ id: c.id, title: c.title, text: c.text, link: c.link, image: `${origin}/i/${c.image}`, by: c.by, label: c.paid ? 'Sponsored' : 'Partner', topics: c.topics, report: `${origin}/report?card=${c.id}` });
 /** The picture and the report link have the address that was asked: Voto and Ranker refuse an ad that points to another one. */
 async function placeAnswer(place, origin, call) {
-  const own = { id: 'course', title: COURSE.title, text: COURSE.text, link: courseLink('flisk', place), image: origin + COURSE.image, by: 'learn.flisk.si', label: 'From Flisk' };
-  // Without the object there are no partners' cards, and our own still shows. Asked again after a minute.
+  const own = { id: 'course', title: COURSE.title, text: COURSE.text, link: courseLink('flisk', place), image: origin + COURSE.image, by: 'learn.flisk.si', label: 'From Flisk', topics: [] };
+  const ship = { id: SHIP.id, title: SHIP.title, text: SHIP.text, link: shipLink(place), image: origin + SHIP.image, by: 'ship.flisk.si', label: 'From Flisk', topics: [] };
+  // Without the object there are no partners' cards, and ours still show. Asked again after a minute.
   const cards = await call('cards', { place }).catch((e) => { console.error('no ads', e?.message); return null; });
-  return Response.json({ place, cards: (cards ?? []).map(cardOf(origin)), own }, { headers: { 'access-control-allow-origin': '*', 'cache-control': `public, max-age=${cards ? 3600 : 60}` } });
+  // A site picks one of `cards` at random. Ship is one of them, and with no partner the course takes the other share.
+  const partners = (cards ?? []).map(cardOf(origin));
+  return Response.json({ place, cards: [ship, ...(partners.length ? partners : [own])].slice(0, 20), own }, { headers: { 'access-control-allow-origin': '*', 'cache-control': `public, max-age=${cards ? 3600 : 60}` } });
 }
 
 async function image(id, call) {

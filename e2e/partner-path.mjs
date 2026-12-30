@@ -76,7 +76,8 @@ async function open(cookies) {
   return tab;
 }
 const person = async (login, id) => open(await signIn(login, id));
-const games = async () => (await (await worker.dispatchFetch(GAMES)).json()).cards;
+// The partners' ads only. Ours are beside them (docs/adr/0024).
+const games = async () => (await (await worker.dispatchFetch(GAMES)).json()).cards.filter((c) => c.label !== 'From Flisk');
 const says = (tab, state) => tab.locator('.show-mark', { hasText: state }).waitFor();
 const see = (tab, text) => tab.getByText(text).first().waitFor();
 const button = (tab, name) => tab.getByRole('button', { name, exact: true });
